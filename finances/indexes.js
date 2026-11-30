@@ -8,7 +8,9 @@
 //     members: [...],          // GET /api/members/public, for the owner indexes
 //     notes:   { ATL: { '2026-10-28': ['L by 1 v MIA'] } },           // what happened, for the hover card
 //     onPick:  team => {},     // a team in an open index was clicked
+//     onCompare: ticker => {}, // "compare EAST" in an open index was clicked
 //   })
+//   FinIndexes.build({ series, end, members })  // the levels alone, for finances/compare.js
 //
 // Clicking an index opens its price chart, drawn like a team's on the Market
 // tab (the fv-* classes in finances/index.html): hover a day to see which of
@@ -235,18 +237,19 @@
     return chart;
   }
 
-  function mount(el, opts) {
-    injectCss();
-    const notes = opts.notes || {};
+  // Every index's daily levels up to `end`, in GROUPS order:
+  // [{ ticker, name, group, div, pts: [{date, level, moves}], now, moves }].
+  // finances/compare.js puts these on its chart beside the teams.
+  function build(opts) {
     const end = opts.end, series = opts.series || {};
-    if (!end) { el.innerHTML = ''; return; }
+    if (!end) return { rows: [], dates: [] };
     const prices = {}, dateSet = new Set();
     for (const [team, pts] of Object.entries(series)) {
       prices[team] = {};
       for (const p of pts) if (p.date <= end) { prices[team][p.date] = p.price; dateSet.add(p.date); }
     }
     const dates = [...dateSet].sort();
-    if (dates.length < 2) { el.innerHTML = ''; return; }
+    if (dates.length < 2) return { rows: [], dates };
 
     const rows = [];
     for (const g of GROUPS) {
@@ -259,6 +262,15 @@
         rows.push({ ...r, group: g.label, pts, now, moves: WINDOWS.map(w => change(pts, w.days)) });
       }
     }
+    return { rows, dates };
+  }
+
+  function mount(el, opts) {
+    injectCss();
+    const notes = opts.notes || {};
+    const end = opts.end, series = opts.series || {};
+    const { rows, dates } = opts.built || build(opts);
+    if (!rows.length) { el.innerHTML = ''; return; }
     // A team's own moves over the same windows, for the open index's chips.
     const teamMove = (team, days) => {
       const pts = (series[team] || []).filter(p => p.date <= end);
@@ -286,7 +298,7 @@
             <div class="fv-read">
               <span class="fv-read-val">${last.toFixed(2)}</span>
               <span class="fv-read-chg ${cls(since)}">${fmt(since)}</span>
-              <span class="fv-read-sub">since ${esc(shortDate(dates[0]))} · hover a day to see which teams moved it</span>
+              <span class="fv-read-sub">since ${esc(shortDate(dates[0]))} · hover a day to see which teams moved it${opts.onCompare ? ` · <a href="#compare" data-compare-ix="${r.ticker}">compare ${r.ticker}</a>` : ''}</span>
             </div>
             <div class="fv-chart"><canvas id="ix-canvas" aria-label="${esc(r.name)} index by day"></canvas><div class="fv-tt" id="ix-tt" hidden></div></div>
             <div class="ix-chips">${r.now.map(t => {
@@ -321,6 +333,8 @@
     }).observe(el);
 
     el.addEventListener('click', e => {
+      const cmp = e.target.closest('[data-compare-ix]');
+      if (cmp) { e.preventDefault(); opts.onCompare(cmp.dataset.compareIx); return; }
       const chip = e.target.closest('.ix-chip');
       if (chip) { if (opts.onPick) opts.onPick(chip.dataset.team); return; }
       const tr = e.target.closest('tr.ix-row');
@@ -335,5 +349,5 @@
     render();
   }
 
-  window.FinIndexes = { mount };
+  window.FinIndexes = { mount, build };
 })();
