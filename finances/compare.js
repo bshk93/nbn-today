@@ -1,12 +1,17 @@
-// Compare franchises: up to eight share prices on one chart, as NB¥ or as the
-// change since opening night. Used by the Market tab of /finances
+// Compare franchises and indexes: up to eight lines on one chart, as NB¥ or as
+// the change since opening night. Used by the Market tab of /finances
 // (finances/market.js), which hands over the run's teams (with the figures it
-// has already worked out: mkt, ...) and the daily history.
+// has already worked out: mkt, ...), the daily history and the index levels
+// (FinIndexes.build in finances/indexes.js).
 //
-//   FinCompare.mount(el, { teams, history, events, a: 'PHX' })
-//   FinCompare.set('PHX')        // add PHX to the chart and scroll to it
+//   FinCompare.mount(el, { teams, history, events, indexes, a: 'PHX' })
+//   FinCompare.set('PHX')        // add PHX (or an index: 'EAST') and scroll to it
 //
-// The set is kept in the URL as ?vs=PHX,LAL,BOS (replaceState: it is a view,
+// The NBN 30 (the average price of all 30, as in the Market tab's chip) is
+// priced in NB¥ and shares the price axis. The other indexes start at 100, so
+// in NB¥ mode they get an axis of their own on the left.
+//
+// The set is kept in the URL as ?vs=PHX,EAST,NBN30 (replaceState: it is a view,
 // not an item), so a comparison can be linked. The page's own url() keeps it.
 (function () {
   const MAX = 8;
@@ -20,6 +25,7 @@
   .cmp-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; margin-bottom: 0.5rem; }
   .cmp-chip { display: inline-flex; align-items: center; gap: 0.35rem; background: var(--bg-page); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 0.1rem 0.25rem 0.1rem 0.55rem; font-size: var(--text-sm); }
   .cmp-chip i { display: inline-block; width: 0.9rem; height: 0; border-top: 3px solid; }
+  .cmp-chip .cmp-ix { font-weight: 700; }
   .cmp-chip b { font-family: var(--font-mono); font-weight: 600; font-size: var(--text-xs); }
   .cmp-chip button { background: none; border: none; color: var(--text-muted); cursor: pointer; padding: 0 0.25rem; font-size: var(--text-sm); line-height: 1; }
   .cmp-chip button:hover { color: var(--text-primary); }
@@ -78,9 +84,31 @@
       t.since = first ? (t.mkt / px(first.teams[t.team]) - 1) * 100 : null;
     }
 
+    // Indexes, by ticker: a value for each date, the latest value and the
+    // change since the first day. `yen` puts it on the price axis.
+    const mean = vs => vs.length ? vs.reduce((a, b) => a + b, 0) / vs.length : null;
+    const byIx = {};
+    if (teams.length) {
+      const at = {};
+      for (const d of history) { const v = mean(Object.values(d.teams).map(px)); if (v != null) at[d.date] = v; }
+      const first = history.find(d => at[d.date] != null);
+      const now = mean(teams.map(t => t.mkt));
+      byIx.NBN30 = { ticker: 'NBN30', name: 'NBN 30', yen: true, at, now, since: first ? (now / at[first.date] - 1) * 100 : null };
+    }
+    for (const r of opts.indexes || []) {
+      if (r.pts.length < 2) continue;
+      const last = r.pts[r.pts.length - 1].level;
+      byIx[r.ticker] = { ticker: r.ticker, name: r.name, at: Object.fromEntries(r.pts.map(p => [p.date, p.level])), now: last, since: (last / r.pts[0].level - 1) * 100 };
+    }
+    const tickers = Object.keys(byIx);
+    const known = k => byTeam[k] || byIx[k];
+    // One line's value on one day, or null.
+    const val = (k, d) => byIx[k] ? (byIx[k].at[d.date] ?? null) : d.teams[k] ? px(d.teams[k]) : null;
+    const onYen = k => !byIx[k] || byIx[k].yen;
+
     // ?vs= first; otherwise the team the page asked for and the nearest
     // market cap, the franchise it is most often weighed against.
-    const fromUrl = [...new Set((new URLSearchParams(location.search).get('vs') || '').toUpperCase().split(','))].filter(t => byTeam[t]).slice(0, MAX);
+    const fromUrl = [...new Set((new URLSearchParams(location.search).get('vs') || '').toUpperCase().split(','))].filter(known).slice(0, MAX);
     const byCap = [...teams].sort((x, y) => y.mcap - x.mcap).map(t => t.team);
     const nearest = a => { const i = byCap.indexOf(a); return byCap[i === 0 ? 1 : i - 1]; };
     let picked = fromUrl;
@@ -100,14 +128,21 @@
     function render() {
       const cols = colours(picked);
       const chips = picked.map((t, i) => {
-        const T = byTeam[t];
-        return `<span class="cmp-chip" data-team="${t}"><i style="border-color:${cols[i]}"></i><a href="/teams/${t}/">${t}</a>
-          <b>NB¥${T.mkt.toFixed(2)}</b> <b class="${cls(T.since)}">${pct(T.since)}</b>
+        const X = byIx[t], T = byTeam[t];
+        const head = X ? `<span class="cmp-ix" title="${X.name}">${X.ticker === 'NBN30' ? 'NBN 30' : X.ticker}</span>` : `<a href="/teams/${t}/">${t}</a>`;
+        const now = X && !X.yen ? X.now.toFixed(2) : 'NB¥' + (X ? X.now : T.mkt).toFixed(2);
+        const since = (X || T).since;
+        return `<span class="cmp-chip" data-team="${t}"><i style="border-color:${cols[i]}"></i>${head}
+          <b>${now}</b> <b class="${cls(since)}">${pct(since)}</b>
           <button data-remove="${t}" title="Remove ${t}" aria-label="Remove ${t}">×</button></span>`;
       }).join('');
       const left = abbrs.filter(t => !picked.includes(t));
-      const add = picked.length < MAX && left.length
-        ? `<select class="ui-select" data-add aria-label="Add a team"><option value="">+ Add team</option>${left.map(t => `<option value="${t}">${t}</option>`).join('')}</select>`
+      const leftIx = tickers.filter(t => !picked.includes(t));
+      const add = picked.length < MAX && (left.length || leftIx.length)
+        ? `<select class="ui-select" data-add aria-label="Add a team or index"><option value="">+ Add</option>
+            ${leftIx.length ? `<optgroup label="Indexes">${leftIx.map(t => `<option value="${t}">${byIx[t].name}</option>`).join('')}</optgroup>` : ''}
+            ${left.length ? `<optgroup label="Teams">${left.map(t => `<option value="${t}">${t}</option>`).join('')}</optgroup>` : ''}
+          </select>`
         : '';
       el.innerHTML = `<div class="cmp" id="compare">
         <div class="cmp-hdr">
@@ -127,17 +162,21 @@
       const canvas = el.querySelector('canvas');
       if (chart) { chart.destroy(); chart = null; }
       if (!canvas || typeof Chart === 'undefined') return;
-      const days = history.filter(d => picked.some(t => d.teams[t]));
-      const base = t => { const d = days.find(x => x.teams[t]); return d ? px(d.teams[t]) : null; };
+      const days = history.filter(d => picked.some(t => val(t, d) != null));
+      const base = t => { const d = days.find(x => val(t, x) != null); return d ? val(t, d) : null; };
+      // In NB¥ mode an index that starts at 100 is a level, not a price.
+      const lvl = t => mode === 'yen' && !onYen(t);
       const datasets = picked.map((t, i) => {
         const b0 = base(t);
         return {
-          label: t, borderColor: cols[i], borderWidth: 2, tension: 0.15, spanGaps: true,
+          label: byIx[t] ? (t === 'NBN30' ? 'NBN 30' : t) : t, key: t, borderColor: cols[i], borderWidth: 2, tension: 0.15, spanGaps: true,
+          borderDash: byIx[t] ? [6, 3] : [], yAxisID: lvl(t) ? 'lvl' : 'y',
           pointRadius: 0, pointHoverRadius: 4, pointHoverBackgroundColor: cols[i],
-          data: days.map(d => !d.teams[t] ? null : mode === 'pct' ? (px(d.teams[t]) / b0 - 1) * 100 : px(d.teams[t])),
+          data: days.map(d => { const v = val(t, d); return v == null ? null : mode === 'pct' ? (v / b0 - 1) * 100 : v; }),
         };
       });
-      const fmtY = v => mode === 'pct' ? pct(v) : 'NB¥' + v.toFixed(2);
+      const anyYen = mode === 'pct' || picked.some(onYen), anyLvl = picked.some(lvl);
+      const fmtY = (v, ds) => mode === 'pct' ? pct(v) : ds.yAxisID === 'lvl' ? v.toFixed(2) : 'NB¥' + v.toFixed(2);
       chart = new Chart(canvas, {
         type: 'line',
         data: { labels: days.map(d => shortDate(d.date)), datasets },
@@ -149,7 +188,7 @@
             tooltip: {
               itemSort: (x, y) => (y.raw ?? -Infinity) - (x.raw ?? -Infinity),
               callbacks: {
-                label: c => `${c.dataset.label}  ${c.raw == null ? '—' : fmtY(c.raw)}`,
+                label: c => `${c.dataset.label}  ${c.raw == null ? '—' : fmtY(c.raw, c.dataset)}`,
                 afterBody: items => {
                   const d = days[items[0].dataIndex];
                   return picked.flatMap(t => ((events[t] || {})[d.date] || []).map(e => `${t}: ${e}`));
@@ -159,8 +198,10 @@
           },
           scales: {
             x: { ticks: { color: cssVar('--text-dim'), maxTicksLimit: 6, maxRotation: 0, font: { size: 10 } }, grid: { display: false }, border: { display: false } },
-            y: { position: 'right', ticks: { color: cssVar('--text-dim'), maxTicksLimit: 5, font: { size: 10 }, callback: v => mode === 'pct' ? pct(Number(v), 0) : '¥' + Number(v).toFixed(0) },
+            y: { display: anyYen, position: 'right', ticks: { color: cssVar('--text-dim'), maxTicksLimit: 5, font: { size: 10 }, callback: v => mode === 'pct' ? pct(Number(v), 0) : '¥' + Number(v).toFixed(0) },
                  grid: { color: ctx => mode === 'pct' && ctx.tick.value === 0 ? cssVar('--text-dim') : cssVar('--border-subtle') }, border: { display: false } },
+            lvl: { display: anyLvl, position: anyYen ? 'left' : 'right', ticks: { color: cssVar('--text-dim'), maxTicksLimit: 5, font: { size: 10 }, callback: v => Number(v).toFixed(0) },
+                   grid: { display: !anyYen, color: cssVar('--border-subtle') }, border: { display: false } },
           },
         },
       });
@@ -169,7 +210,7 @@
     // Hovering a chip brings its line forward.
     function highlight(team) {
       if (!chart) return;
-      for (const ds of chart.data.datasets) ds.borderWidth = !team ? 2 : ds.label === team ? 3.5 : 1;
+      for (const ds of chart.data.datasets) ds.borderWidth = !team ? 2 : ds.key === team ? 3.5 : 1;
       chart.update('none');
     }
 
@@ -191,7 +232,7 @@
 
     state = {
       set(team) {
-        if (!byTeam[team]) return;
+        if (!known(team)) return;
         if (!picked.includes(team)) {
           if (picked.length >= MAX) picked.pop();
           picked.push(team);
