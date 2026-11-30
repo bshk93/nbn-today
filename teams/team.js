@@ -637,6 +637,8 @@ const coachingConfigReady = new Promise(resolve => {
     font-family: var(--font-display); font-size: var(--text-sm); font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: rgba(255,255,255,0.85); }
   .tn-facts:empty { display: none; }
   .tn-facts .thf b { font-size: var(--text-lg); font-weight: 700; letter-spacing: 0.01em; color: white; }
+  .tn-facts a.thf { color: inherit; text-decoration: none; }
+  .tn-facts a.thf:hover b { text-decoration: underline; }
   .tn-facts .thf-owner { flex-basis: 100%; order: -1; color: rgba(255,255,255,0.7); }
   .tn-record { display: flex; flex-wrap: wrap; gap: 0.25rem 2rem; margin-top: 1.25rem; align-items: baseline; }
   .tn-record:empty { display: none; }
@@ -4550,7 +4552,36 @@ function renderHeaderFacts(seasonRows, members) {
     o.textContent = `Owner ${owners.join(' & ')}`;
     facts.push(o);
   }
-  el.replaceChildren(...facts);
+  // The market cap arrives on its own fetch (renderHeaderValue); keep it.
+  const value = el.querySelector('.thf-value');
+  el.replaceChildren(...facts, ...(value ? [value] : []));
+}
+
+// The franchise's market cap from /finances: share price × 30M shares, with
+// its rank and today's move in the tooltip. Links to the team's market row.
+function renderHeaderValue() {
+  fetch('/api/fair-value').then(r => (r.ok ? r.json() : null)).then(run => {
+    const el = document.getElementById('team-header-facts');
+    if (!run || !el) return;
+    const mkt = t => t.market ?? t.price;
+    const me = (run.teams || []).find(t => t.team === abbr);
+    if (!me) return;
+    const shares = run.league.shares;
+    const cap = mkt(me) * shares;
+    const rank = run.teams.filter(t => mkt(t) > mkt(me)).length + 1;
+    const prev = (run.prev_market || {})[abbr] ?? (run.prev || {})[abbr];
+    const day = prev ? (mkt(me) / prev - 1) * 100 : null;
+    const a = document.createElement('a');
+    a.className = 'thf thf-value';
+    a.href = `/finances/?team=${abbr}`;
+    a.title = `Market cap: NB¥${mkt(me).toFixed(2)} a share × ${shares / 1e6}M shares. ${_ordinal(rank)} of ${run.teams.length}`
+      + (day == null ? '' : `, ${day >= 0 ? '+' : '−'}${Math.abs(day).toFixed(1)}% since ${run.prev_date}`);
+    const b = document.createElement('b');
+    b.textContent = `NB¥${(cap / 1e9).toFixed(2)}B`;
+    a.append(b, ' franchise value');
+    el.querySelector('.thf-value')?.remove();
+    el.append(a);
+  }).catch(() => {});
 }
 
 function buildPersonnelSection(members, allGames) {
@@ -10364,6 +10395,7 @@ function buildHistoricalRoster(allSeasons, teamAbbr, season) {
   const openOffers = offersr.status === 'fulfilled' && Array.isArray(offersr.value) ? offersr.value : [];
   renderOfferSheetBanner(openOffers);
   renderTradeRequestBanner(biosData);
+  renderHeaderValue();
   Promise.all([homeTeamPromise, nbnDataReady]).then(([home]) => renderSeasonTop(home, {
     openOffers, poextEligible, myBlockEntries,
     calendar: (lyr.status === 'fulfilled' && lyr.value?.calendar) || {},
