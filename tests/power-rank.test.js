@@ -42,6 +42,11 @@ eq('an edition published after today is not the newest', pick(eds, '2026-10-01')
 eq('nothing published', pick([{ id: 'x' }], '2026-11-11'), null);
 eq('a stale edition is still the latest', PowerRank_latest(eds, '2026-12-25').id, 'c');
 eq('but not fresh', isFresh(PowerRank_latest(eds, '2026-12-25'), '2026-12-25'), false);
+// Published at 7:47pm New York time, which is already the next day in UTC.
+// It is today's edition in league time, not tomorrow's.
+const evening = [...eds, { id: 'd', published_at: '2026-11-30T00:47:04+00:00' }];
+eq('an evening edition counts on its league-time day', pick(evening, '2026-11-29').id, 'd');
+eq('its day is the league-time date', g.PowerRank.pubDay(evening[3]), '2026-11-29');
 
 // ── computed ──
 const teams = [

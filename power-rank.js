@@ -13,9 +13,23 @@
 
   const dayNum = d => Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10)) / 864e5;
 
+  // The league-time date (YYYY-MM-DD, New York) an edition was published on.
+  // `published_at` is a UTC instant, so its first ten characters are the UTC
+  // date: an edition published at 8pm New York time reads as tomorrow, and
+  // comparing that against the league-time `today` hid it for the evening.
+  const leagueDate = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit',
+  });
+  function pubDay(edition) {
+    const raw = edition && edition.published_at;
+    if (!raw) return null;
+    const t = new Date(raw);
+    return isNaN(t) ? String(raw).slice(0, 10) : leagueDate.format(t);
+  }
+
   // The newest edition published on or before `today` (YYYY-MM-DD), or null.
   function latest(editions, today) {
-    const pub = (editions || []).filter(e => e && e.published_at && String(e.published_at).slice(0, 10) <= today)
+    const pub = (editions || []).filter(e => e && e.published_at && pubDay(e) <= today)
       .sort((a, b) => String(a.published_at).localeCompare(String(b.published_at)));
     return pub[pub.length - 1] || null;
   }
@@ -23,7 +37,7 @@
   // Whether an edition is fresh: published within `maxDays` of `today`. The
   // card opens on the voted ranking while it is, and on the model's after.
   function isFresh(edition, today, maxDays = FRESH_DAYS) {
-    return !!edition && dayNum(today) - dayNum(String(edition.published_at).slice(0, 10)) <= maxDays;
+    return !!edition && dayNum(today) - dayNum(pubDay(edition)) <= maxDays;
   }
 
   // The newest edition if it is fresh, otherwise null.
@@ -81,5 +95,5 @@
     return { streak: (won[0] ? 'W' : 'L') + n, last10: `${w}–${ten.length - w}`, games: won.length };
   }
 
-  global.PowerRank = { pick, latest, isFresh, computed, form, ranks, FRESH_DAYS };
+  global.PowerRank = { pick, latest, pubDay, isFresh, computed, form, ranks, FRESH_DAYS };
 })(typeof window !== 'undefined' ? window : globalThis);

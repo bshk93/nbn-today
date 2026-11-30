@@ -2439,7 +2439,7 @@
           // Each view: its rows, where the title links, and the line under it.
           const views = {};
           if (article && (article.final || []).length) {
-            const when = String(edition.published_at).slice(0, 10);
+            const when = PowerRank.pubDay(edition);
             views.voted = {
               rows: article.final, label: `Voted · ${shortDate(when)}`,
               href: `/news/view/?id=${encodeURIComponent(edition.id)}`,
