@@ -1,4 +1,5 @@
 [
+  { "version": "0.24.33", "date": "2026-11-30", "changes": ["Power rankings: the author can unlock a voter's ballot on a published edition, and when that voter resubmits, the published rankings update"] },
   { "version": "0.24.32", "date": "2026-11-30", "changes": ["Finances: the Compare chart on the Market tab now takes indexes as well as teams. Add the NBN 30, a conference, a division, Texas, California or the AA Group from the + Add menu, or click \"compare\" on an open index. Indexes draw as dashed lines"] },
   { "version": "0.24.31", "date": "2026-11-30", "changes": ["The homepage Power Rankings card shows a new edition as soon as it is published. One published in the evening (New York time) was hidden until the next day"] },
   { "version": "0.24.30", "date": "2026-11-28", "changes": ["Share prices: a team losing money deep in the luxury tax no longer crashes on small payroll changes. A buyer is assumed to cut payroll rather than pay for the losses forever, so CLE prices around NB¥80 instead of NB¥59"] },

@@ -727,6 +727,15 @@ function renderRankings(a) {
     link.textContent = a.phase === 'voting' ? 'Open the ballot' : 'Ballot & blurbs';
     document.getElementById('header-actions').appendChild(link);
   }
+  // After publish: the author can unlock a voter's ballot, and an unlocked
+  // voter needs a way back to it besides the inbox message.
+  if (a.status === 'published' && (isAuthor || isEditor || a.viewer_can_revise)) {
+    const link = document.createElement('a');
+    link.href = `/news/rankings/?id=${a.id}`;
+    link.className = 'btn-ghost';
+    link.textContent = a.viewer_can_revise ? 'Revise your ballot' : 'Revise a ballot';
+    document.getElementById('header-actions').appendChild(link);
+  }
 
   const rows = a.final || a.consensus || [];
   if (!rows.length) {

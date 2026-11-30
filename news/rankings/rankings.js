@@ -105,6 +105,8 @@ function isEditor() {
   return (me.roles || []).some(r => ['curator', 'bod', 'admin'].includes(r));
 }
 const isVoter = () => !!state.article?.viewer_is_voter;
+// An author or editor unlocked this viewer's ballot on a published edition.
+const isRevising = () => state.article?.status === 'published' && !!state.article?.viewer_can_revise;
 
 // ── rendering ────────────────────────────────────────────────────────────────
 
@@ -157,7 +159,8 @@ function render() {
 
 function renderAuthorPanel() {
   const host = $('author-panel');
-  if (!isEditor() || state.article.status === 'published') { host.innerHTML = ''; return; }
+  if (!isEditor()) { host.innerHTML = ''; return; }
+  if (state.article.status === 'published') { renderRevisionPanel(host); return; }
   const a = state.article;
   const bp = a.ballot_progress || {};
   const blp = a.blurb_progress || {};
@@ -235,6 +238,50 @@ function renderAuthorPanel() {
       setTimeout(addVoter, 0);
     });
   }
+}
+
+// After publish the only author control left is unlocking one voter's ballot:
+// they resubmit once and the published table is recomputed in place, with no
+// new Discord post (routers/news_rankings.py, `grant_revision`).
+function renderRevisionPanel(host) {
+  const a = state.article;
+  const open = a.revisions || {};
+  const voted = a.ballot_progress?.submitted || [];
+  const chips = voted.map(name => open[name]
+    ? `<span class="chip started" title="Unlocked by ${escHtml(open[name].by)}">${escHtml(name)} · unlocked`
+      + `<button title="Take back" onclick="revokeRevision('${escHtml(name)}')">×</button></span>`
+    : `<span class="chip">${escHtml(name)}`
+      + `<button class="btn-tiny" title="Let ${escHtml(name)} change their ballot" onclick="grantRevision('${escHtml(name)}')">Unlock</button></span>`
+  ).join('');
+  const log = (a.revision_log || []).map(e => `${escHtml(e.voter)} (${escHtml(fmtDate(e.at))})`);
+  host.innerHTML = `
+    <div class="panel">
+      <div class="panel-title">Revise a ballot</div>
+      <div class="chips">${chips || '<span class="empty">No ballots.</span>'}</div>
+      <div class="row-actions"><span class="status-msg" id="author-status"></span></div>
+      <div class="panel-note" style="margin-top:0.6rem;">Unlock a voter to let them change their
+        ballot once. They get an inbox message, and when they resubmit the published rankings
+        update. Nothing is posted to Discord again.${log.length ? ` Revised so far: ${log.join(', ')}.` : ''}</div>
+    </div>`;
+}
+
+async function grantRevision(name) {
+  if (!confirm(`Let ${name} change their ballot? The published rankings update when they resubmit.`)) return;
+  const el = $('author-status');
+  try {
+    state.article = await api(`/news/${state.id}/rankings/revisions`, {
+      method: 'POST', body: JSON.stringify({ voter: name }),
+    });
+    render();
+  } catch (e) { el.textContent = e.message; el.className = 'status-msg err'; }
+}
+
+async function revokeRevision(name) {
+  const el = $('author-status');
+  try {
+    state.article = await api(`/news/${state.id}/rankings/revisions/${encodeURIComponent(name)}`, { method: 'DELETE' });
+    render();
+  } catch (e) { el.textContent = e.message; el.className = 'status-msg err'; }
 }
 
 async function loadMemberList() {
@@ -338,6 +385,7 @@ function renderMain(phase) {
     if (isEditor()) renderBlurbBoard(host);
     return;
   }
+  if (phase === 'published' && isRevising()) { renderBallot(host); return; }
   if (phase === 'setup') {
     host.innerHTML = `<div class="panel"><div class="panel-title">Not open yet</div>
       <div class="panel-note">The author is still setting this edition up. You'll be able to rank once the ballot opens.</div></div>`;
@@ -383,7 +431,7 @@ function saveDraft() {
 }
 
 async function pushDraft() {
-  if (!draftDirty || !isVoter()) return;
+  if (!draftDirty || !isVoter() || isRevising()) return;
   draftDirty = false;
   try {
     // Deliberately no re-render: this lands mid-drag, and rebuilding the list
@@ -402,7 +450,7 @@ async function pushDraft() {
 // debounce is about to lose something. `keepalive` lets the request outlive the
 // page; a plain fetch here would be cancelled on unload.
 function flushDraft() {
-  if (!draftDirty || !isVoter()) return;
+  if (!draftDirty || !isVoter() || isRevising()) return;
   draftDirty = false;
   const token = getToken();
   if (!token) return;
@@ -420,6 +468,7 @@ document.addEventListener('visibilitychange', () => {
 window.addEventListener('pagehide', flushDraft);
 
 function ballotStatusText() {
+  if (isRevising()) return 'Not resubmitted yet — the published rankings change when you submit';
   const b = state.article.ballots?.[state.me?.name] || {};
   if (b.submitted_at) {
     return `Submitted ${escHtml(fmtDate(b.submitted_at))} · edits save as you go until voting closes`;
@@ -441,7 +490,10 @@ function renderBallot(host) {
   const hasSeed = isFullOrder(state.article.seed_order);
   host.innerHTML = `
     <div class="panel">
-      <div class="panel-title">Your ballot</div>
+      <div class="panel-title">${isRevising() ? 'Revise your ballot' : 'Your ballot'}</div>
+      ${isRevising() ? `<div class="panel-note">This edition is published, and your ballot has been
+        unlocked so you can change it. Submit once and the published rankings are recalculated
+        with your new order.</div>` : ''}
       <div class="panel-note">Rank all 30 from best to worst: drag a team by its handle, tap its
         number to type a new rank, or use ▲▼. Tap a team to open its roster, last five games
         and injuries — open as many as you want to compare. Your order saves as you go, so you
@@ -460,7 +512,7 @@ function renderBallot(host) {
     <div class="ballot-list" id="ballot-list"></div>
     <div class="sticky-save">
       <span class="status-msg" id="ballot-status">${ballotStatusText()}</span>
-      <button class="btn-primary" onclick="submitBallot()">${mine.submitted_at ? 'Update ballot' : 'Submit ballot'}</button>
+      <button class="btn-primary" onclick="submitBallot()">${isRevising() ? 'Submit revision' : mine.submitted_at ? 'Update ballot' : 'Submit ballot'}</button>
     </div>`;
   drawBallotRows();
 }
@@ -644,11 +696,17 @@ async function submitBallot() {
   draftDirty = false;
   const el = $('ballot-status');
   el.textContent = 'Submitting…'; el.className = 'status-msg';
+  const revising = isRevising();
+  if (revising && !confirm('Submit your revised ballot? The published rankings update straight away, and you can only do this once.')) {
+    setBallotStatus(ballotStatusText());
+    return;
+  }
   try {
-    state.article = await api(`/news/${state.id}/rankings/ballot`, {
+    state.article = await api(`/news/${state.id}/rankings/ballot${revising ? '/revise' : ''}`, {
       method: 'PUT', body: JSON.stringify({ order: state.order }),
     });
     try { localStorage.removeItem(draftKey()); } catch { /* private mode */ }
+    if (revising) { state.order = null; render(); return; }
     el.textContent = 'Ballot submitted.'; el.className = 'status-msg ok';
     renderAuthorPanel();
   } catch (e) {
