@@ -1,8 +1,10 @@
 // Team records for /stats/team-records: the best and worst team games, the
-// longest winning and losing streaks, and the best and worst seasons.
+// longest winning and losing streaks, the best and worst seasons, and the
+// franchise value highs and lows.
 //
 // Games come from the public game index (GET /api/boxscores/games, one row per
-// game with both final scores); seasons from standings-history.csv. Nothing is
+// game with both final scores); seasons from standings-history.csv; values
+// from the Front Office Ledger's franchise-finances.csv. Nothing is
 // computed server-side, so the page and this file are the whole feature.
 //
 // Pure, so tests/team-records.test.js can pin it without a browser.
@@ -181,9 +183,100 @@
     return rankBy(keep, cat.value, cat.dir, limit);
   }
 
+  // Franchise value, from the Front Office Ledger (franchise-finances.csv):
+  // one valuation per franchise per season, from 20-21 on. The season in
+  // progress is the value as of today, with revenue projected to a full
+  // season, so it counts here (flagged `live`) rather than waiting for April.
+  function finances(csvRows) {
+    const num = v => (v === '' || v === 'NA' || v == null ? null : +v);
+    return csvRows.filter(r => r.TEAM && r.SEASON && num(r.VALUE) != null).map(r => ({
+      team: r.TEAM, season: r.SEASON, date: r.SEASON,
+      value: num(r.VALUE), change: num(r.VALUE_CHANGE), revenue: num(r.REVENUE),
+      att: num(r.AVG_ATTENDANCE), w: +r.W, l: +r.L, result: r.PLAYOFF_RESULT || '',
+      live: r.IN_PROGRESS === 'TRUE',
+    }));
+  }
+
+  // Values build on each other, so one franchise would fill a whole
+  // highest-value board with its last five seasons. `once` categories keep
+  // each franchise's best row league-wide, and every season of one franchise.
+  // `swing` categories follow one franchise across seasons (a peak, then a
+  // later low), so they show only with every season in view.
+  const VALUE_CATS = [
+    { key: 'peak',    name: 'Highest value',          value: v => v.value,   dir: -1, once: true,
+      note: 'each franchise at its peak' },
+    { key: 'low',     name: 'Lowest value',           value: v => v.value,   dir: 1,  once: true,
+      note: 'each franchise at its low' },
+    { key: 'gain',    name: 'Biggest one-season gain', value: v => v.change, dir: -1, keep: v => v.change > 0 },
+    { key: 'drop',    name: 'Biggest one-season drop', value: v => v.change, dir: 1,  keep: v => v.change < 0 },
+    { key: 'fall',    name: 'Biggest fall from a peak', swing: 'fall', dir: -1,
+      note: 'peak to any later low' },
+    { key: 'climb',   name: 'Biggest climb from a low', swing: 'climb', dir: -1,
+      note: 'low to any later peak' },
+    { key: 'revenue', name: 'Most revenue in a season', value: v => v.revenue, dir: -1 },
+    { key: 'att',     name: 'Best attendance',         value: v => v.att,     dir: -1,
+      note: 'average per home game' },
+  ];
+
+  function valueCats(season) {
+    return VALUE_CATS.filter(c => !c.swing || !season);
+  }
+
+  // Each franchise's largest fall (a peak, then a lower value in a later
+  // season) or climb (a low, then a higher one later): one row per franchise,
+  // { team, from, to, start, end, swing }. A franchise that only ever rose
+  // has no fall, and one that only ever fell has no climb.
+  function swings(rows, kind) {
+    const byTeam = new Map();
+    for (const v of rows) {
+      if (!byTeam.has(v.team)) byTeam.set(v.team, []);
+      byTeam.get(v.team).push(v);
+    }
+    const out = [];
+    for (const list of byTeam.values()) {
+      list.sort((a, b) => a.season.localeCompare(b.season));
+      let mark = null, best = null;
+      for (const v of list) {
+        if (mark) {
+          const d = kind === 'fall' ? mark.value - v.value : v.value - mark.value;
+          if (d > 0 && (!best || d > best.swing)) {
+            best = { team: v.team, from: mark.season, to: v.season, start: mark.value, end: v.value,
+              swing: d, live: v.live, season: v.season, date: mark.season };
+          }
+        }
+        if (!mark || (kind === 'fall' ? v.value > mark.value : v.value < mark.value)) mark = v;
+      }
+      if (best) out.push(best);
+    }
+    return out;
+  }
+
+  // The ledger is per season, so the playoffs slice has none.
+  function valueBoard(rows, f, key, limit) {
+    const cat = VALUE_CATS.find(c => c.key === key);
+    if (!cat || f.type === 'po') return [];
+    const mine = rows.filter(v => !f.team || v.team === f.team);
+    if (cat.swing) {
+      if (f.season) return [];
+      return rankBy(swings(mine, cat.swing), s => s.swing, cat.dir, limit);
+    }
+    let keep = mine.filter(v => (!f.season || v.season === f.season)
+      && cat.value(v) != null && (!cat.keep || cat.keep(v)));
+    if (cat.once && !f.team && !f.season) {
+      const top = new Map();
+      for (const v of keep) {
+        const was = top.get(v.team);
+        if (!was || (cat.value(v) - cat.value(was)) * cat.dir < 0) top.set(v.team, v);
+      }
+      keep = [...top.values()];
+    }
+    return rankBy(keep, cat.value, cat.dir, limit);
+  }
+
   global.TeamRecords = {
     seasonOf, sides, streaks, seasons, rankBy,
     GAME_CATS, STREAK_CATS, SEASON_CATS, FULL_SEASON,
     gameCats, gameBoard, streakBoard, seasonBoard,
+    finances, swings, VALUE_CATS, valueCats, valueBoard,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

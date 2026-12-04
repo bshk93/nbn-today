@@ -122,7 +122,7 @@ PAGES = {
  '/standings/': (None, 'NBN standings season by season, with every playoff bracket.'),
  '/stats/': (None, 'The NBN stat lab — season stats, career leaders, single-game highs, head-to-head records and data viz.'),
  '/stats/highs/': (None, 'The biggest single games in NBN history in 15 categories, and the most triple-doubles, 50-point games and more — for any season, franchise or the playoffs.'),
- '/stats/team-records/': (None, 'NBN team records: the biggest wins, most points and closest games, the longest winning and losing streaks, and the best and worst seasons.'),
+ '/stats/team-records/': (None, 'NBN team records: the biggest wins, most points and closest games, the longest winning and losing streaks, the best and worst seasons, and franchise value highs and lows.'),
  '/stats/stream-sim/': (None, 'How streamed NBN games differ from quick-simmed ones: about 60 team measures side by side, with the biggest real gaps called out.'),
  '/stats/seasons/': (None, 'Season-by-season statistical leaders across NBN.'),
  '/stats/totals/': (None, 'NBN career leaders in every category — totals or per game, regular season or playoffs, league-wide or by franchise.'),
