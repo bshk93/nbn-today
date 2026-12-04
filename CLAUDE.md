@@ -259,6 +259,7 @@ Where to start for a change. Each row names the files and symbols to open; **the
 | Change the Roster Settings section (jersey #, secondary position, player minutes) | `setupTeamSettingsTab` in `teams/team.js`, `nbn-api/routers/coaching_settings.py`, `docs/pages.md` |
 | Change the archetype radar (axes, archetypes, tiers) on a player or team page | `radar.js`, `players/index.html`, `teams/team.js` |
 | Change the single-game highs page (categories, feats, floors, filters) | `nbn-api/routers/game_highs.py`, `tests/test_game_highs.py`, `stats/highs/index.html` |
+| Change team records (biggest wins, most points, streaks, best seasons) | `team-records.js`, `tests/team-records.test.js`, `stats/team-records/index.html` |
 | Change advanced stats (pace, ORtg/DRtg, Four Factors, USG%, AST%, REB%, STL%, BLK%, Win Shares, BPM, VORP) | `nbn-api/stats_build/advanced.py`, `player_value.py`, `tests/test_player_value.py` |
 | Change the career leaders page (categories, per-game/percentage floors, filters) | `stats/totals/index.html`, `redirects.js` |
 | Change the IRL tab on `/nbnfl` or a team page (real-world game logs and injury news for the roster), or add a roster or sport | `irl-feed.js`, `nbnfl/index.html`, `teams/team.js` |

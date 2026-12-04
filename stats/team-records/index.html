@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <!-- NBN:preload (build/head_preloads.py) -->
+  <link rel="preload" href="/css/theme.css" as="style" data-nbn-preload>
+  <link rel="preload" href="/css/nav-chrome.css" as="style" data-nbn-preload>
+  <link rel="preload" href="/css/fonts.css" as="style" data-nbn-preload>
+  <link rel="preload" href="/css/dialogs.css" as="style" data-nbn-preload>
+  <link rel="preload" href="/css/components.css" as="style" data-nbn-preload>
+  <link rel="preload" href="/css/sidebar.css" as="style" data-nbn-preload>
+  <link rel="preload" href="/css/team-colors.css" as="style" data-nbn-preload>
+  <link rel="preload" href="/css/ui-icons.css" as="style" data-nbn-preload>
+  <link rel="preload" href="/fonts/InterVariable.subset.woff2" as="font" type="font/woff2" crossorigin data-nbn-preload>
+  <link rel="preload" href="/fonts/BarlowCondensed-700-latin.woff2" as="font" type="font/woff2" crossorigin data-nbn-preload>
+  <link rel="preload" href="/fonts/BarlowCondensed-600-latin.woff2" as="font" type="font/woff2" crossorigin data-nbn-preload>
+  <!-- /NBN:preload -->
+  <script src="/theme-boot.js"></script>
+  <script src="/nbn-data.js"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="/css/shared.css">
+  <title>NBN | Team Records | Stats</title>
+  <!-- NBN:og -->
+  <meta name="description" content="NBN team records: the biggest wins, most points and closest games, the longest winning and losing streaks, and the best and worst seasons.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="NBN">
+  <meta property="og:title" content="NBN | Team Records | Stats">
+  <meta property="og:description" content="NBN team records: the biggest wins, most points and closest games, the longest winning and losing streaks, and the best and worst seasons.">
+  <meta property="og:url" content="https://nbn.today/stats/team-records/">
+  <meta property="og:image" content="https://nbn.today/og-default.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Nothing But Net — fantasy basketball GM simulation league">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#0d0e11">
+  <link rel="icon" href="/icons/favicon.png">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <link rel="manifest" href="/site.webmanifest">
+  <!-- /NBN:og -->
+  <style>
+    .tr-filters { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); margin-bottom: var(--space-3); }
+    .tr-filters .ui-select { height: 2rem; font-size: var(--text-sm); }
+    .tr-note { font-size: var(--text-xs); color: var(--text-muted); margin-bottom: var(--space-5); min-height: 1em; }
+    .tr-section { margin-top: var(--space-2); }
+    .tr-section[hidden], .ui-leaders[hidden] { display: none; }
+
+    .tr-table td.tr-primary { color: var(--text-primary); font-weight: 700; }
+    .tr-table th.tr-primary { color: var(--accent-light); }
+    .tr-team a { color: var(--text-primary); font-weight: 600; }
+    .tr-sub { display: block; font-size: var(--text-xs); color: var(--text-muted); font-weight: 400; }
+    .tr-sub a { color: inherit; }
+    .tr-badge { display: inline-block; margin-left: 4px; padding: 0 5px; border-radius: var(--radius-sm); font-size: var(--text-xs); font-weight: 600; letter-spacing: 0.03em; color: var(--gold); border: 1px solid color-mix(in srgb, var(--gold) 35%, transparent); vertical-align: 1px; }
+    .tr-badge--live { color: var(--success); border-color: color-mix(in srgb, var(--success) 35%, transparent); }
+    .tr-win { color: var(--success); }
+    .tr-loss { color: var(--danger); }
+    .tr-more { display: block; margin: var(--space-3) auto 0; }
+    .tr-more[hidden] { display: none; }
+    #status { text-align: center; padding: 3rem; color: var(--text-muted); font-size: var(--text-base); }
+  </style>
+</head>
+<body>
+  <div class="page ui-page ui-page--wide">
+    <nav class="nav"></nav>
+    <header class="ui-header">
+      <div>
+        <h1 class="ui-title">Team Records</h1>
+      </div>
+    </header>
+    <div class="tr-filters">
+      <div class="ui-segmented" role="group" id="f-type">
+        <button data-v="all">All games</button>
+        <button data-v="reg">Regular season</button>
+        <button data-v="po">Playoffs</button>
+      </div>
+      <select class="ui-select" id="f-season" aria-label="Season">
+        <option value="">All seasons</option>
+      </select>
+      <select class="ui-select" id="f-team" aria-label="Franchise">
+        <option value="">All franchises</option>
+      </select>
+    </div>
+    <p class="tr-note" id="note"></p>
+    <h2 class="ui-section-title tr-section">Single games</h2>
+    <div class="ui-leaders" id="grid-games"><div id="status">Loading…</div></div>
+    <h2 class="ui-section-title tr-section">Streaks</h2>
+    <div class="ui-leaders" id="grid-streaks"></div>
+    <h2 class="ui-section-title tr-section" id="seasons-title">Seasons</h2>
+    <div class="ui-leaders" id="grid-seasons"></div>
+    <h2 class="ui-section-title" id="board-title"></h2>
+    <div class="ui-table-wrap" id="table-wrap"></div>
+    <button class="ui-btn ui-btn--sm tr-more" id="more" hidden></button>
+  </div>
+  <script src="/team-records.js"></script>
+  <script>
+  (function () {
+    // The record math is all in /team-records.js (pinned by
+    // tests/team-records.test.js); this draws it. Games come from the public
+    // game index, seasons from the standings history.
+    const TR = window.TeamRecords;
+    const TEAMS = ['ATL','BKN','BOS','CHA','CHI','CLE','DAL','DEN','DET','GSW',
+      'HOU','IND','LAC','LAL','MEM','MIA','MIL','MIN','NOP','NYK',
+      'OKC','ORL','PHI','PHX','POR','SAC','SAS','TOR','UTA','WAS'];
+    const PAGE = 50, MAX = 500, CARD = 5;
+    const KIND = {};
+    TR.GAME_CATS.forEach(c => { KIND[c.key] = 'game'; });
+    TR.STREAK_CATS.forEach(c => { KIND[c.key] = 'streak'; });
+    TR.SEASON_CATS.forEach(c => { KIND[c.key] = 'season'; });
+
+    function fromQuery() {
+      const q = new URLSearchParams(location.search);
+      return {
+        rec:    KIND[q.get('rec')] ? q.get('rec') : 'pts',
+        type:   ['reg','po','all'].includes(q.get('type')) ? q.get('type') : 'all',
+        season: /^\d\d-\d\d$/.test(q.get('season') || '') ? q.get('season') : '',
+        team:   TEAMS.includes(q.get('team')) ? q.get('team') : '',
+        limit:  PAGE,
+      };
+    }
+    const state = fromQuery();
+
+    const $ = id => document.getElementById(id);
+    const esc = NBN.esc;
+    let sides = null, runs = null, seasonRows = null;
+
+    const fmtDay = iso => {
+      const d = new Date(iso + 'T12:00:00Z');
+      return isNaN(d) ? iso : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+    };
+    const signed = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v);
+    const signed1 = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(1);
+    const teamLink = t => `<a href="/teams/${t}/">${esc(t)}</a>`;
+    const boxLink = r => `/boxscores/?date=${encodeURIComponent(r.date)}&game=${r.game.away}-${r.game.home}`;
+    const vsOpp = r => `${r.home ? 'vs' : '@'} ${r.opp}`;
+    const otTag = r => (r.ot ? ` (${r.ot > 1 ? r.ot : ''}OT)` : '');
+
+    // How a category's value reads: margins signed, records as W–L.
+    function gameValue(key, r) {
+      if (['win', 'loss', 'close'].includes(key)) return signed(r.value);
+      if (key === 'ot') return `${r.value}OT`;
+      return String(r.value);
+    }
+    function seasonValue(key, s) {
+      if (key === 'best' || key === 'worst') return `${s.w}–${s.l}`;
+      if (key === 'bestdiff' || key === 'worstdiff') return signed1(s.diff);
+      return (key === 'ppg' ? s.ppg : s.oppg).toFixed(1);
+    }
+
+    const f = () => ({ type: state.type, season: state.season, team: state.team });
+    function catsFor(kind) {
+      if (kind === 'game') return TR.gameCats(state.team);
+      return kind === 'streak' ? TR.STREAK_CATS : TR.SEASON_CATS;
+    }
+    function board(key, limit) {
+      const kind = KIND[key];
+      if (kind === 'game') return TR.gameBoard(sides, f(), key, limit);
+      if (kind === 'streak') return TR.streakBoard(runs, f(), key, limit);
+      return TR.seasonBoard(seasonRows, f(), key, limit);
+    }
+
+    // ── Cards ──────────────────────────────────────────────────────────────
+    function cardRow(kind, key, r) {
+      let label, value, title;
+      if (kind === 'game') {
+        label = `${r.team} ${vsOpp(r)} · ${r.season}`;
+        value = gameValue(key, r);
+        title = `${r.team} ${r.pts}, ${r.opp} ${r.opp_pts}${otTag(r)} — ${fmtDay(r.date)}${r.po ? ', playoffs' : ''}`;
+      } else if (kind === 'streak') {
+        label = `${r.team} · ${r.season}${r.po ? ' PO' : ''}`;
+        value = String(r.value);
+        title = `${fmtDay(r.from)} to ${fmtDay(r.to)}${r.active ? ', still going' : ''}`;
+      } else {
+        label = `${r.team} · ${r.season}`;
+        value = seasonValue(key, r);
+        title = `${r.w}–${r.l}, ${signed1(r.diff)} a game${r.result ? ', ' + r.result : ''}`;
+      }
+      return `<div class="ui-leader-row" title="${esc(title)}" data-mine-team="${esc(r.team)}">`
+        + `<span class="ui-rank">${r.rank}</span><span>${esc(label)}</span><span>${esc(value)}</span></div>`;
+    }
+
+    function renderCards() {
+      [['game', 'grid-games'], ['streak', 'grid-streaks'], ['season', 'grid-seasons']].forEach(([kind, id]) => {
+        const grid = $(id);
+        grid.innerHTML = '';
+        catsFor(kind).forEach(c => {
+          const rows = board(c.key, CARD);
+          const el = document.createElement('button');
+          el.className = 'ui-leader';
+          el.setAttribute('aria-pressed', c.key === state.rec);
+          el.innerHTML = `<div class="ui-leader-head"><span class="ui-leader-name">${esc(c.name)}</span>`
+            + (c.note ? `<span class="ui-leader-note">${esc(c.note)}</span>` : '') + '</div>'
+            + (rows.length ? rows.map(r => cardRow(kind, c.key, r)).join('')
+              : '<div class="ui-leader-empty">Nothing in this slice.</div>');
+          el.addEventListener('click', () => {
+            select(c.key);
+            $('board-title').scrollIntoView({ behavior: 'smooth', block: 'start' });
+          });
+          grid.appendChild(el);
+        });
+      });
+      // Seasons are regular season only.
+      const po = state.type === 'po';
+      $('seasons-title').hidden = po;
+      $('grid-seasons').hidden = po;
+    }
+
+    // ── Board ──────────────────────────────────────────────────────────────
+    function boardTitle(cat) {
+      const context = [
+        { all: '', reg: 'Regular season', po: 'Playoffs' }[state.type],
+        state.season,
+        state.team,
+      ].filter(Boolean);
+      return cat.name + (context.length ? ` · ${context.join(', ')}` : '');
+    }
+
+    function renderBoard() {
+      const key = state.rec, kind = KIND[key];
+      const cat = catsFor(kind).find(c => c.key === key);
+      $('board-title').textContent = boardTitle(cat);
+      const rows = board(key, state.limit);
+      const wrap = $('table-wrap'), more = $('more');
+      if (!rows.length) {
+        wrap.innerHTML = `<div id="status">${kind === 'season' && state.type === 'po'
+          ? 'Season records are regular season only.' : 'Nothing in this slice.'}</div>`;
+        more.hidden = true;
+        return;
+      }
+      let head, body;
+      if (kind === 'game') {
+        head = '<tr><th class="right">#</th><th>Team</th><th>Result</th>'
+          + `<th class="right tr-primary">${esc(cat.name)}</th></tr>`;
+        body = rows.map(r => `<tr><td class="right muted">${r.rank}</td>`
+          + `<td class="tr-team">${teamLink(r.team)}${r.po ? '<span class="tr-badge">PO</span>' : ''}`
+          + `<span class="tr-sub"><a href="${boxLink(r)}">${esc(vsOpp(r))} · ${esc(fmtDay(r.date))}</a></span></td>`
+          + `<td class="muted"><span class="${r.won ? 'tr-win' : 'tr-loss'}">${r.won ? 'W' : 'L'}</span> `
+          + `${r.pts}–${r.opp_pts}${esc(otTag(r))}</td>`
+          + `<td class="right tr-primary">${esc(gameValue(key, r))}</td></tr>`).join('');
+      } else if (kind === 'streak') {
+        head = '<tr><th class="right">#</th><th>Team</th><th>Season</th><th>From</th><th>To</th>'
+          + `<th class="right tr-primary">Games</th></tr>`;
+        body = rows.map(r => `<tr><td class="right muted">${r.rank}</td>`
+          + `<td class="tr-team">${teamLink(r.team)}${r.active ? '<span class="tr-badge tr-badge--live">ACTIVE</span>' : ''}</td>`
+          + `<td>${esc(r.season)}${r.po ? '<span class="tr-badge">PO</span>' : ''}</td>`
+          + `<td class="muted">${esc(fmtDay(r.from))}</td><td class="muted">${esc(fmtDay(r.to))}</td>`
+          + `<td class="right tr-primary">${r.value}</td></tr>`).join('');
+      } else {
+        const COLS = [
+          { k: 'rec',  label: 'W–L',  on: ['best', 'worst'],         text: s => `${s.w}–${s.l}` },
+          { k: 'pct',  label: 'PCT',  on: ['best', 'worst'],         text: s => s.pct.toFixed(3).replace(/^0/, '') },
+          { k: 'ppg',  label: 'PPG',  on: ['ppg'],                   text: s => s.ppg.toFixed(1) },
+          { k: 'oppg', label: 'OPPG', on: ['oppg'],                  text: s => s.oppg.toFixed(1) },
+          { k: 'diff', label: 'DIFF', on: ['bestdiff', 'worstdiff'], text: s => signed1(s.diff) },
+        ];
+        head = '<tr><th class="right">#</th><th>Team</th><th>Season</th>'
+          + COLS.map(c => `<th class="right${c.on.includes(key) ? ' tr-primary' : ''}">${c.label}</th>`).join('')
+          + '<th>Playoffs</th></tr>';
+        body = rows.map(s => `<tr><td class="right muted">${s.rank}</td>`
+          + `<td class="tr-team">${teamLink(s.team)}</td><td>${esc(s.season)}</td>`
+          + COLS.map(c => `<td class="right${c.on.includes(key) ? ' tr-primary' : ''}">${esc(c.text(s))}</td>`).join('')
+          + `<td class="muted">${esc(s.result || '—')}</td></tr>`).join('');
+      }
+      wrap.innerHTML = `<table class="ui-table ui-table--dense tr-table"><thead>${head}</thead><tbody>${body}</tbody></table>`;
+      more.hidden = rows.length < state.limit || state.limit >= MAX;
+      more.textContent = `Show ${Math.min(PAGE, MAX - state.limit)} more`;
+    }
+
+    function renderNote() {
+      const notes = ['Ties share a rank; the earlier one is listed first.'];
+      if (KIND[state.rec] === 'streak') notes.push('A streak stays inside one season, and the playoffs start their own.');
+      if (KIND[state.rec] === 'season' && !state.season) {
+        notes.push(`Season records count finished seasons; pick a season to see one in progress.`);
+      }
+      $('note').textContent = notes.join(' ');
+    }
+
+    // ── State ──────────────────────────────────────────────────────────────
+    function syncControls() {
+      $('f-type').querySelectorAll('button').forEach(b => {
+        const on = b.dataset.v === state.type;
+        b.classList.toggle('active', on);
+        b.setAttribute('aria-pressed', on);
+      });
+      $('f-team').value = state.team;
+      $('f-season').value = state.season;
+    }
+
+    function syncURL() {
+      const u = new URL(location.href);
+      u.search = '';
+      if (state.rec !== 'pts') u.searchParams.set('rec', state.rec);
+      if (state.type !== 'all') u.searchParams.set('type', state.type);
+      if (state.season) u.searchParams.set('season', state.season);
+      if (state.team) u.searchParams.set('team', state.team);
+      if (u.href === location.href) return;
+      // A new board is a history entry, so Back returns to the last one. The
+      // filters only replace, or five filter clicks take five Backs.
+      const was = new URLSearchParams(location.search).get('rec') || 'pts';
+      history[state.rec !== was ? 'pushState' : 'replaceState'](null, '', u);
+    }
+    window.addEventListener('popstate', () => { Object.assign(state, fromQuery()); render(); });
+
+    function render() {
+      if (!sides) return;
+      // A franchise-only board (Worst loss) with the franchise cleared.
+      if (KIND[state.rec] === 'game' && !catsFor('game').some(c => c.key === state.rec)) state.rec = 'pts';
+      syncControls();
+      syncURL();
+      renderNote();
+      renderCards();
+      renderBoard();
+    }
+
+    function select(key) { state.rec = key; state.limit = PAGE; render(); }
+
+    TEAMS.forEach(t => { const o = document.createElement('option'); o.value = t; o.textContent = t; $('f-team').appendChild(o); });
+    $('f-type').addEventListener('click', ev => {
+      const b = ev.target.closest('button');
+      if (!b || state.type === b.dataset.v) return;
+      state.type = b.dataset.v; state.limit = PAGE; render();
+    });
+    $('f-team').addEventListener('change', ev => { state.team = ev.target.value; state.limit = PAGE; render(); });
+    $('f-season').addEventListener('change', ev => { state.season = ev.target.value; state.limit = PAGE; render(); });
+    $('more').addEventListener('click', () => { state.limit = Math.min(MAX, state.limit + PAGE); renderBoard(); });
+
+    Promise.all([
+      fetch('/api/boxscores/games').then(r => (r.ok ? r.json() : Promise.reject(r.status))),
+      fetch('/standings/standings-history.csv').then(r => (r.ok ? r.text() : '')).catch(() => ''),
+    ]).then(([games, csv]) => {
+      sides = TR.sides(games);
+      runs = TR.streaks(sides);
+      seasonRows = TR.seasons(csv ? NBN.parseCSV(csv) : []);
+      const seasons = [...new Set(sides.map(r => r.season))].sort().reverse();
+      seasons.forEach(s => { const o = document.createElement('option'); o.value = s; o.textContent = s; $('f-season').appendChild(o); });
+      if (state.season && !seasons.includes(state.season)) state.season = '';
+      render();
+    }).catch(() => {
+      $('grid-games').innerHTML = '<div id="status">Failed to load data.</div>';
+    });
+  })();
+  </script>
+  <script src="/nav.js"></script>
+  <script src="/token-badge.js"></script>
+</body>
+</html>

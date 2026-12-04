@@ -40,7 +40,7 @@ Runs automatically after each box score commit, or manually. Source data: `allst
 | `data/owner_stats.csv` | `owners/index.html` | Career W/L, ratings, playoff depth per GM |
 | `data/{abbr}-seasons.csv` | `teams/{ABB}/index.html` | Per-season record, seed, ratings, playoff result, FOTY/COTY for one team |
 | `data/{abbr}-players.csv` | `teams/{ABB}/index.html` | All-time per-player career stat lines for one team |
-| `standings/standings-history.csv` | `standings/index.html` | All-time season records for all teams (one row per team per season) |
+| `standings/standings-history.csv` | `standings/index.html`, `stats/team-records/index.html` | All-time season records for all teams (one row per team per season) |
 | `standings/playoff-brackets.csv` | `standings/index.html` | Every playoff series: teams, wins, seeds, winner |
 | `nbntv-classics/playoff-series-margins.csv` | `nbntv-classics/index.html` | Average margin per completed playoff series |
 | `nbntv-classics/playoff-classics.csv` | `nbntv-classics/index.html` | Top 10 playoff performances by Game Score |
