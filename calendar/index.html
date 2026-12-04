@@ -83,6 +83,7 @@
     .game-row input[type="date"] { width: 138px; }
     .game-row select { width: 76px; }
     .game-row input[type="text"] { flex: 1; min-width: 100px; }
+    .game-row input.game-row-time { flex: 0 0 72px; min-width: 0; }
     .game-row input:focus, .game-row select:focus { border-color: var(--accent); }
     .game-row-at { color: var(--text-dim); font-size: var(--text-sm); font-weight: 700; }
     .game-row-del { background: none; border: none; color: var(--border); cursor: pointer; font-size: var(--text-md); line-height: 1; padding: 0 0.1rem; transition: color 0.1s; }
@@ -257,8 +258,9 @@
     // Two sources land in here, tagged by `_src` so a delete goes back to the
     // endpoint the game actually came from: 'schedule' is the league's own
     // fixture list (/api/schedule, ~1,200 games a season, seeded from the NBA's
-    // and edited from there), 'calendar' is the handful a BOD member types in
-    // by hand (/api/calendar/games).
+    // and edited from there), 'calendar' is the older hand-typed list
+    // (/api/calendar/games), read only for the games already in it. The Add
+    // game form writes to the schedule.
     let scheduledGamesByDate = {};   // "YYYY-MM-DD" → [{id, date, home_team, away_team, time_et, note, _src}]
     let streamingDaysByDate  = {};   // "YYYY-MM-DD" → {done, done_at, done_by, youtube_url, ...}, from GET /api/streaming-days
     let leagueToday          = null; // "YYYY-MM-DD"
@@ -662,6 +664,11 @@
         const homeIn = document.createElement('select');
         homeIn.innerHTML = '<option value="" disabled selected>Home</option>' + teamOpts;
 
+        const timeIn = document.createElement('input');
+        timeIn.type = 'text';
+        timeIn.className = 'game-row-time';
+        timeIn.placeholder = '7:30p';
+
         const noteIn = document.createElement('input');
         noteIn.type = 'text';
         noteIn.placeholder = 'Note (optional)';
@@ -677,9 +684,9 @@
           rowEl.remove();
         };
 
-        rowEl.append(dateIn, awayIn, atLbl, homeIn, noteIn, delBtn);
+        rowEl.append(dateIn, awayIn, atLbl, homeIn, timeIn, noteIn, delBtn);
         rowsWrap.appendChild(rowEl);
-        rows.push({ el: rowEl, dateIn, awayIn, homeIn, noteIn });
+        rows.push({ el: rowEl, dateIn, awayIn, homeIn, timeIn, noteIn });
       }
 
       addRow('');
@@ -715,8 +722,13 @@
         saveBtn.disabled = true;
         saveBtn.textContent = 'Saving…';
         try {
-          for (const row of rows) {
-            const res = await fetch('/api/calendar/games', {
+          // Into the league schedule, not /api/calendar/games: pick'em, team
+          // schedules, tonight and the stream dashboard all read only the
+          // schedule, so a game saved anywhere else is a game they never see.
+          // Saved rows leave the form as they land, so a retry after a 409
+          // (a team already playing that day) doesn't add them twice.
+          for (const row of [...rows]) {
+            const res = await fetch('/api/schedule', {
               method: 'POST',
               headers: {
                 'Content-Type': 'application/json',
@@ -726,6 +738,7 @@
                 date:      row.dateIn.value,
                 away_team: row.awayIn.value,
                 home_team: row.homeIn.value,
+                time_et:   row.timeIn.value.trim(),
                 note:      row.noteIn.value.trim(),
               }),
             });
@@ -735,7 +748,9 @@
             }
             const game = await res.json();
             if (!scheduledGamesByDate[game.date]) scheduledGamesByDate[game.date] = [];
-            scheduledGamesByDate[game.date].push({ ...game, _src: 'calendar' });
+            scheduledGamesByDate[game.date].push({ ...game, _src: 'schedule' });
+            rows.splice(rows.indexOf(row), 1);
+            row.el.remove();
           }
           showAddGameForm = false;
           renderView();
