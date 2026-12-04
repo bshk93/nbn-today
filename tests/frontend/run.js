@@ -82,6 +82,8 @@ const PAGES = [
   { path: '/stats/highs/?stat=TD&type=po&team=DEN', selector: 'table tbody tr', min: 1, what: 'a filtered feat board' },
   { path: '/stats/team-records/',     selector: 'table tbody tr',  min: 50, what: 'most points by a team' },
   { path: '/stats/team-records/?rec=best&team=BOS', selector: 'table tbody tr', min: 5, what: 'one franchise\'s best seasons' },
+  { path: '/stats/team-records/?rec=peak',  selector: 'table tbody tr', min: 25, what: 'each franchise at its peak value' },
+  { path: '/stats/team-records/?rec=fall',  selector: 'table tbody tr', min: 10, what: 'each franchise\'s biggest fall from a peak' },
   { path: '/stats/stream-sim/',       selector: '#t-metrics tbody tr', min: 50, what: 'streamed vs simmed comparison' },
   { path: '/stats/totals/',           selector: 'table tbody tr',  min: 50, what: 'career points leaders' },
   { path: '/stats/totals/?stat=AST&type=po&per=pg', selector: 'table tbody tr', min: 20, what: 'a filtered career board' },

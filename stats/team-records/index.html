@@ -21,11 +21,11 @@
   <link rel="stylesheet" href="/css/shared.css">
   <title>NBN | Team Records | Stats</title>
   <!-- NBN:og -->
-  <meta name="description" content="NBN team records: the biggest wins, most points and closest games, the longest winning and losing streaks, and the best and worst seasons.">
+  <meta name="description" content="NBN team records: the biggest wins, most points and closest games, the longest winning and losing streaks, the best and worst seasons, and franchise value highs and lows.">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="NBN">
   <meta property="og:title" content="NBN | Team Records | Stats">
-  <meta property="og:description" content="NBN team records: the biggest wins, most points and closest games, the longest winning and losing streaks, and the best and worst seasons.">
+  <meta property="og:description" content="NBN team records: the biggest wins, most points and closest games, the longest winning and losing streaks, the best and worst seasons, and franchise value highs and lows.">
   <meta property="og:url" content="https://nbn.today/stats/team-records/">
   <meta property="og:image" content="https://nbn.today/og-default.png">
   <meta property="og:image:width" content="1200">
@@ -86,6 +86,8 @@
     <div class="ui-leaders" id="grid-streaks"></div>
     <h2 class="ui-section-title tr-section" id="seasons-title">Seasons</h2>
     <div class="ui-leaders" id="grid-seasons"></div>
+    <h2 class="ui-section-title tr-section" id="value-title">Franchise value</h2>
+    <div class="ui-leaders" id="grid-value"></div>
     <h2 class="ui-section-title" id="board-title"></h2>
     <div class="ui-table-wrap" id="table-wrap"></div>
     <button class="ui-btn ui-btn--sm tr-more" id="more" hidden></button>
@@ -105,6 +107,7 @@
     TR.GAME_CATS.forEach(c => { KIND[c.key] = 'game'; });
     TR.STREAK_CATS.forEach(c => { KIND[c.key] = 'streak'; });
     TR.SEASON_CATS.forEach(c => { KIND[c.key] = 'season'; });
+    TR.VALUE_CATS.forEach(c => { KIND[c.key] = 'value'; });
 
     function fromQuery() {
       const q = new URLSearchParams(location.search);
@@ -120,13 +123,19 @@
 
     const $ = id => document.getElementById(id);
     const esc = NBN.esc;
-    let sides = null, runs = null, seasonRows = null;
+    let sides = null, runs = null, seasonRows = null, valueRows = [];
 
     const fmtDay = iso => {
       const d = new Date(iso + 'T12:00:00Z');
       return isNaN(d) ? iso : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
     };
     const signed = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v);
+    // Money in the ledger's own units: $7.82B, $433M.
+    const money = v => {
+      const a = Math.abs(v);
+      return '$' + (a >= 1e9 ? (a / 1e9).toFixed(2) + 'B' : Math.round(a / 1e6) + 'M');
+    };
+    const signedMoney = v => (v > 0 ? '+' : v < 0 ? '−' : '') + money(v);
     const signed1 = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(1);
     const teamLink = t => `<a href="/teams/${t}/">${esc(t)}</a>`;
     const boxLink = r => `/boxscores/?date=${encodeURIComponent(r.date)}&game=${r.game.away}-${r.game.home}`;
@@ -145,15 +154,26 @@
       return (key === 'ppg' ? s.ppg : s.oppg).toFixed(1);
     }
 
+    function valueValue(key, v) {
+      if (key === 'gain' || key === 'drop') return signedMoney(v.change);
+      if (key === 'fall') return '−' + money(v.swing);
+      if (key === 'climb') return '+' + money(v.swing);
+      if (key === 'att') return v.att.toLocaleString('en-US');
+      return money(key === 'revenue' ? v.revenue : v.value);
+    }
+    const isSwing = key => key === 'fall' || key === 'climb';
+
     const f = () => ({ type: state.type, season: state.season, team: state.team });
     function catsFor(kind) {
       if (kind === 'game') return TR.gameCats(state.team);
+      if (kind === 'value') return TR.valueCats(state.season);
       return kind === 'streak' ? TR.STREAK_CATS : TR.SEASON_CATS;
     }
     function board(key, limit) {
       const kind = KIND[key];
       if (kind === 'game') return TR.gameBoard(sides, f(), key, limit);
       if (kind === 'streak') return TR.streakBoard(runs, f(), key, limit);
+      if (kind === 'value') return TR.valueBoard(valueRows, f(), key, limit);
       return TR.seasonBoard(seasonRows, f(), key, limit);
     }
 
@@ -168,6 +188,11 @@
         label = `${r.team} · ${r.season}${r.po ? ' PO' : ''}`;
         value = String(r.value);
         title = `${fmtDay(r.from)} to ${fmtDay(r.to)}${r.active ? ', still going' : ''}`;
+      } else if (kind === 'value') {
+        label = isSwing(key) ? `${r.team} · ${r.from} → ${r.to}` : `${r.team} · ${r.season}`;
+        value = valueValue(key, r);
+        title = isSwing(key) ? `${money(r.start)} in ${r.from}, ${money(r.end)} in ${r.to}`
+          : `${money(r.value)} value, ${r.w}–${r.l}${r.live ? ', season in progress' : ''}`;
       } else {
         label = `${r.team} · ${r.season}`;
         value = seasonValue(key, r);
@@ -178,7 +203,7 @@
     }
 
     function renderCards() {
-      [['game', 'grid-games'], ['streak', 'grid-streaks'], ['season', 'grid-seasons']].forEach(([kind, id]) => {
+      [['game', 'grid-games'], ['streak', 'grid-streaks'], ['season', 'grid-seasons'], ['value', 'grid-value']].forEach(([kind, id]) => {
         const grid = $(id);
         grid.innerHTML = '';
         catsFor(kind).forEach(c => {
@@ -197,10 +222,13 @@
           grid.appendChild(el);
         });
       });
-      // Seasons are regular season only.
+      // Seasons and values are per regular season, and the ledger may be
+      // missing (it is the one fetch that is allowed to fail).
       const po = state.type === 'po';
       $('seasons-title').hidden = po;
       $('grid-seasons').hidden = po;
+      $('value-title').hidden = po || !valueRows.length;
+      $('grid-value').hidden = po || !valueRows.length;
     }
 
     // ── Board ──────────────────────────────────────────────────────────────
@@ -220,8 +248,8 @@
       const rows = board(key, state.limit);
       const wrap = $('table-wrap'), more = $('more');
       if (!rows.length) {
-        wrap.innerHTML = `<div id="status">${kind === 'season' && state.type === 'po'
-          ? 'Season records are regular season only.' : 'Nothing in this slice.'}</div>`;
+        wrap.innerHTML = `<div id="status">${(kind === 'season' || kind === 'value') && state.type === 'po'
+          ? 'Season and value records are regular season only.' : 'Nothing in this slice.'}</div>`;
         more.hidden = true;
         return;
       }
@@ -243,6 +271,31 @@
           + `<td>${esc(r.season)}${r.po ? '<span class="tr-badge">PO</span>' : ''}</td>`
           + `<td class="muted">${esc(fmtDay(r.from))}</td><td class="muted">${esc(fmtDay(r.to))}</td>`
           + `<td class="right tr-primary">${r.value}</td></tr>`).join('');
+      } else if (kind === 'value' && isSwing(key)) {
+        const fall = key === 'fall';
+        head = `<tr><th class="right">#</th><th>Team</th><th>${fall ? 'Peak' : 'Low'}</th><th>${fall ? 'Low' : 'Peak'}</th>`
+          + `<th class="right tr-primary">${fall ? 'Fall' : 'Climb'}</th></tr>`;
+        const at = (v, season, live) => `${esc(money(v))}<span class="tr-sub">${esc(season)}${live ? ' (so far)' : ''}</span>`;
+        body = rows.map(r => `<tr><td class="right muted">${r.rank}</td>`
+          + `<td class="tr-team">${teamLink(r.team)}</td>`
+          + `<td>${at(r.start, r.from, false)}</td><td>${at(r.end, r.to, r.live)}</td>`
+          + `<td class="right tr-primary">${esc(valueValue(key, r))}</td></tr>`).join('');
+      } else if (kind === 'value') {
+        const COLS = [
+          { label: 'Value',   on: ['peak', 'low'],   text: v => money(v.value) },
+          { label: 'Change',  on: ['gain', 'drop'],  text: v => (v.change == null ? '—' : signedMoney(v.change)) },
+          { label: 'Revenue', on: ['revenue'],       text: v => (v.revenue == null ? '—' : money(v.revenue)) },
+          { label: 'Attendance', on: ['att'],        text: v => (v.att == null ? '—' : v.att.toLocaleString('en-US')) },
+        ];
+        head = '<tr><th class="right">#</th><th>Team</th><th>Season</th><th>W–L</th>'
+          + COLS.map(c => `<th class="right${c.on.includes(key) ? ' tr-primary' : ''}">${c.label}</th>`).join('')
+          + '</tr>';
+        body = rows.map(v => `<tr><td class="right muted">${v.rank}</td>`
+          + `<td class="tr-team">${teamLink(v.team)}</td>`
+          + `<td>${esc(v.season)}${v.live ? '<span class="tr-badge tr-badge--live">LIVE</span>' : ''}</td>`
+          + `<td class="muted">${v.w}–${v.l}</td>`
+          + COLS.map(c => `<td class="right${c.on.includes(key) ? ' tr-primary' : ''}">${esc(c.text(v))}</td>`).join('')
+          + '</tr>').join('');
       } else {
         const COLS = [
           { k: 'rec',  label: 'W–L',  on: ['best', 'worst'],         text: s => `${s.w}–${s.l}` },
@@ -269,6 +322,9 @@
       if (KIND[state.rec] === 'streak') notes.push('A streak stays inside one season, and the playoffs start their own.');
       if (KIND[state.rec] === 'season' && !state.season) {
         notes.push(`Season records count finished seasons; pick a season to see one in progress.`);
+      }
+      if (KIND[state.rec] === 'value') {
+        notes.push('Values are the Front Office Ledger\'s, one per season; the season in progress is today\'s value, with revenue projected to a full season.');
       }
       $('note').textContent = notes.join(' ');
     }
@@ -301,8 +357,10 @@
 
     function render() {
       if (!sides) return;
-      // A franchise-only board (Worst loss) with the franchise cleared.
-      if (KIND[state.rec] === 'game' && !catsFor('game').some(c => c.key === state.rec)) state.rec = 'pts';
+      // A franchise-only board (Worst loss) with the franchise cleared, or a
+      // fall/climb board with a season picked.
+      const kind = KIND[state.rec];
+      if ((kind === 'game' || kind === 'value') && !catsFor(kind).some(c => c.key === state.rec)) state.rec = 'pts';
       syncControls();
       syncURL();
       renderNote();
@@ -325,7 +383,9 @@
     Promise.all([
       fetch('/api/boxscores/games').then(r => (r.ok ? r.json() : Promise.reject(r.status))),
       fetch('/standings/standings-history.csv').then(r => (r.ok ? r.text() : '')).catch(() => ''),
-    ]).then(([games, csv]) => {
+      fetch('/data/franchise-finances.csv').then(r => (r.ok ? r.text() : '')).catch(() => ''),
+    ]).then(([games, csv, fin]) => {
+      valueRows = TR.finances(fin ? NBN.parseCSV(fin) : []);
       sides = TR.sides(games);
       runs = TR.streaks(sides);
       seasonRows = TR.seasons(csv ? NBN.parseCSV(csv) : []);
