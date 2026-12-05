@@ -14,6 +14,9 @@
 //   - Group winners are seeded without head-to-head; the wild card is the best
 //     second-place team and plays the 1 seed.
 //   - Last season's record is the last tiebreaker.
+//   - Knockouts: projected quarterfinals until the schedule has them, then
+//     the scheduled ones; an unscheduled semifinal or final is the teams'
+//     next meeting in the box scores.
 //   - The homepage window runs from the first Cup night to 21 days after the last.
 
 const fs = require('fs');
@@ -132,6 +135,44 @@ eq('wild card is the best second', [b.seeds[3].team, b.seeds[3].wildcard], ['DET
 eq('1 v 4, 2 v 3', b.games.map(p => p.map(s => s.team)), [['BKN', 'DET'], ['CLE', 'ATL']]);
 eq('status marks', [C.status(cup).BKN, C.status(cup).DET, C.status(cup).BOS], ['winner', 'wildcard', undefined]);
 eq('wild-card race order', C.wildcardRace(cup, 'East').map(r => r.team), ['DET', 'IND', 'BOS']);
+
+// Knockouts. Before the schedule has quarterfinals they are the projection.
+const groupRes = res([...sweep(GROUPS.EA, 1), ...sweep(GROUPS.EB, 9), ...sweep(GROUPS.EC, 5),
+  ...sweep(GROUPS.WA, 3), ...sweep(GROUPS.WB, 3), ...sweep(GROUPS.WC, 3)]);
+let k = cup.knockout;
+eq('projected quarterfinals', k.qf.East.map(g => [g.teams, g.projected]), [[['BKN', 'DET'], true], [['CLE', 'ATL'], true]]);
+eq('later rounds empty', [k.sf.East.teams, k.final.teams, k.champion], [[null, null], [null, null], null]);
+
+// Scheduled quarterfinals (home team listed either way), played; one
+// semifinal scheduled, the other and the final only in the box scores.
+const ko = [
+  { date: '2026-12-01', home_team: 'DET', away_team: 'BKN', note: 'NBN Cup Quarterfinals' },
+  { date: '2026-12-01', home_team: 'CLE', away_team: 'ATL', note: 'NBN Cup Quarterfinals' },
+  { date: '2026-12-02', home_team: 'DAL', away_team: 'LAC', note: 'NBN Cup Quarterfinals' },
+  { date: '2026-12-02', home_team: 'GSW', away_team: 'LAL', note: 'NBN Cup Quarterfinals' },
+  { date: '2026-12-05', home_team: 'DET', away_team: 'ATL', note: 'NBN Cup Semifinals' },
+  { date: '2026-12-03', home_team: 'CHI', away_team: 'BOS', note: 'NBN Cup Loser Scheduling' },
+];
+const box = (date, home, away, hs, as) => ({ date, home_team: home, away_team: away, home_score: hs, away_score: as, ot: 0, gametype: 'REG' });
+const koRes = [
+  box('2026-12-01', 'BKN', 'DET', 90, 100), box('2026-12-01', 'CLE', 'ATL', 95, 99),
+  box('2026-12-02', 'DAL', 'LAC', 120, 110), box('2026-12-02', 'GSW', 'LAL', 101, 100),
+  box('2026-12-05', 'DET', 'ATL', 111, 108),
+  // A regular-season meeting long after the quarterfinals is not the semifinal.
+  box('2026-12-30', 'DAL', 'GSW', 99, 98),
+  box('2026-12-06', 'GSW', 'DAL', 104, 97),
+  box('2026-12-09', 'GSW', 'DET', 110, 105),
+];
+cup = C.compute([...schedule, ...ko], [...groupRes, ...koRes], {});
+k = cup.knockout;
+eq('scheduled quarterfinals, higher seed first', k.qf.East.map(g => g.teams), [['BKN', 'DET'], ['CLE', 'ATL']]);
+eq('not projected once scheduled', k.qf.East[0].projected, false);
+eq('quarterfinal winners', k.qf.East.map(g => g.winner), ['DET', 'ATL']);
+eq('quarterfinal score', k.qf.East[0].pts, { BKN: 90, DET: 100 });
+eq('scheduled semifinal, higher seed first', [k.sf.East.teams, k.sf.East.winner], [['ATL', 'DET'], 'DET']);
+eq('unscheduled semifinal from box scores', [k.sf.West.winner, k.sf.West.date], ['GSW', '2026-12-06']);
+eq('final and champion', [k.final.teams.slice().sort(), k.champion], [['DET', 'GSW'], 'GSW']);
+eq('note rounds', ['NBN Cup Quarterfinals', 'NBN Cup Semifinals', 'NBN Cup Final', 'NBN Cup Loser Scheduling', 'NBA Cup'].map(C.roundOf), ['qf', 'sf', 'final', null, null]);
 
 // Homepage window.
 eq('not before the first night', C.isActive(cup, '2026-10-31'), false);

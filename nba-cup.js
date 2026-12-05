@@ -23,6 +23,12 @@
 //     since the box scores can't split regulation from overtime.
 //   - The last step, a random draw, is left as alphabetical.
 //
+// The knockouts are read off the schedule too: the league adds them as games
+// noted "NBN Cup Quarterfinals" (then semifinals, then the final). Until the
+// quarterfinals are on it, they are the projection above. A semifinal or
+// final nobody has scheduled is the two teams' first meeting within
+// KNOCKOUT_GAP days of the round before, if a box score has one.
+//
 // Pure apart from load(), so tests/nba-cup.test.js can pin it without a
 // browser.
 (function (global) {
@@ -32,6 +38,16 @@
   // The bracket is still to play for this long after the last group night
   // (the real one ends in mid-December), so the homepage card stays up.
   const KNOCKOUT_DAYS = 21;
+  const KNOCKOUT_GAP = 14;
+  // Which knockout round a schedule note names, if any.
+  const roundOf = note => {
+    const n = (note || '').toLowerCase();
+    if (!n.includes('cup')) return null;
+    if (n.includes('quarter')) return 'qf';
+    if (n.includes('semi')) return 'sf';
+    if (/\bfinals?\b|championship/.test(n)) return 'final';
+    return null;
+  };
 
   const confOf = t => (EAST.has(t) ? 'East' : 'West');
   const pairKey = (date, a, b) => `${date}|${[a, b].sort().join('|')}`;
@@ -104,13 +120,78 @@
 
     const played = games.filter(g => g.played).length;
     const dates = [...new Set(cup.map(g => g.date))].sort();
-    return {
+    const out = {
       games, groups, played, total: games.length, prior,
       final: played === games.length,
       firstDate: dates[0], lastDate: dates[dates.length - 1], dates,
       bracket: { East: bracket(groups.filter(g => g.conf === 'East'), prior),
                  West: bracket(groups.filter(g => g.conf === 'West'), prior) },
     };
+    out.knockout = knockout(out, schedule || [], results || [], byPair);
+    return out;
+  }
+
+  // The bracket after the group stage: {qf: {East: [g, g], West: [g, g]},
+  // sf: {East: g, West: g}, final: g}. Each game is {teams: [a, b] (either
+  // may be null while the round before is unplayed), seeds: {team: n},
+  // date, played, pts: {team: n}, winner, projected}. `projected` marks
+  // quarterfinals drawn from the standings, not from the schedule.
+  function knockout(cup, schedule, results, byPair) {
+    const seeds = {};
+    for (const c of ['East', 'West']) for (const s of cup.bracket[c]?.seeds || []) seeds[s.team] = s.seed;
+    const scheduled = { qf: [], sf: [], final: [] };
+    for (const g of schedule) {
+      const r = roundOf(g.note);
+      if (r) scheduled[r].push(g);
+    }
+    const resultOf = (date, a, b) => byPair.get(pairKey(date, a, b));
+    const game = (teams, date, r, projected = false) => {
+      // Higher seed first; an unknown team last.
+      const t = [...teams].sort((x, y) => (x ? seeds[x] || 9 : 99) - (y ? seeds[y] || 9 : 99));
+      const g = { teams: t, seeds: Object.fromEntries(t.filter(Boolean).map(x => [x, seeds[x] || null])),
+        date: date || null, played: false, pts: {}, winner: null, projected };
+      if (r) {
+        g.played = true;
+        g.pts = { [r.home_team]: +r.home_score, [r.away_team]: +r.away_score };
+        g.winner = g.pts[r.home_team] > g.pts[r.away_team] ? r.home_team : r.away_team;
+        g.date = r.date;
+      }
+      return g;
+    };
+    // A round's game between a and b: the scheduled one, or else their first
+    // box score after `after` and within KNOCKOUT_GAP days of it.
+    const find = (round, a, b, after) => {
+      if (!a || !b) return game([a, b], null, null);
+      const s = scheduled[round].find(g => pairKey('', g.home_team, g.away_team) === pairKey('', a, b));
+      if (s) return game([a, b], s.date, resultOf(s.date, a, b));
+      if (after) {
+        const end = new Date(after + 'T12:00:00Z');
+        end.setUTCDate(end.getUTCDate() + KNOCKOUT_GAP);
+        const last = end.toISOString().slice(0, 10);
+        const r = results.filter(x => x.date > after && x.date <= last
+          && pairKey('', x.home_team, x.away_team) === pairKey('', a, b))
+          .sort((x, y) => (x.date < y.date ? -1 : 1))[0];
+        if (r) return game([a, b], r.date, r);
+      }
+      return game([a, b], null, null);
+    };
+    const latest = gs => gs.map(g => g.date).filter(Boolean).sort().pop() || null;
+
+    const qf = {}, sf = {};
+    for (const c of ['East', 'West']) {
+      const mine = scheduled.qf.filter(g => confOf(g.home_team) === c);
+      if (mine.length) {
+        qf[c] = mine.map(g => game([g.home_team, g.away_team], g.date, resultOf(g.date, g.home_team, g.away_team)));
+      } else {
+        qf[c] = (cup.bracket[c]?.games || []).map(([hi, lo]) => game([hi.team, lo.team], null, null, true));
+      }
+      // The 1 seed's game on top, as 1 v 4 then 2 v 3.
+      qf[c].sort((x, y) => Math.min(...x.teams.map(t => seeds[t] || 9)) - Math.min(...y.teams.map(t => seeds[t] || 9)));
+      const w = qf[c].map(g => g.winner);
+      sf[c] = find('sf', w[0] || null, w[1] || null, latest(qf[c]));
+    }
+    const final = find('final', sf.East.winner, sf.West.winner, latest([sf.East, sf.West]));
+    return { qf, sf, final, champion: final.winner };
   }
 
   // One team's line over a set of games: W, L, margin (OT games count 0),
@@ -248,13 +329,13 @@
 
   // Fetches what compute() needs. `standings` (parsed standings-history.csv
   // rows) and `schedule` (GET /api/schedule) may be passed in by a page
-  // that already has them.
-  async function load({ schedule, standings } = {}) {
+  // that already has them. `season` picks a past season's schedule.
+  async function load({ schedule, standings, season } = {}) {
     // nav.js's shared GET when it's on the page, so the schedule and the
     // season's games aren't fetched a second time.
     const j = u => (global.nbnGetJSON ? global.nbnGetJSON(u)
       : fetch(u).then(r => (r.ok ? r.json() : Promise.reject(new Error(r.status))))).catch(() => null);
-    const sched = schedule || await j('/api/schedule');
+    const sched = schedule || await j('/api/schedule' + (season ? `?season=${encodeURIComponent(season)}` : ''));
     if (!sched || !Array.isArray(sched.games) || !sched.games.some(g => g.note === NOTE)) return null;
     const rows = standings || await fetch('/standings/standings-history.csv')
       .then(r => (r.ok ? r.text() : '')).catch(() => '')
@@ -270,5 +351,16 @@
     return cup;
   }
 
-  global.NbaCup = { compute, load, status, wildcardRace, isActive, priorFrom, prevSeason, confOf, NOTE };
+  // Seasons with a Cup, newest first, each with its schedule so load() can
+  // take it without a second fetch: [{season, schedule}].
+  async function seasons() {
+    const j = u => fetch(u).then(r => (r.ok ? r.json() : null)).catch(() => null);
+    const list = (await j('/api/schedule/seasons')) || [];
+    const scheds = await Promise.all(list.map(x => j(`/api/schedule?season=${encodeURIComponent(x.season)}`)));
+    return scheds.filter(s => s && Array.isArray(s.games) && s.games.some(g => g.note === NOTE))
+      .map(s => ({ season: s.season, schedule: s }))
+      .sort((a, b) => (a.season < b.season ? 1 : -1));
+  }
+
+  global.NbaCup = { compute, load, seasons, status, wildcardRace, isActive, priorFrom, prevSeason, confOf, roundOf, NOTE };
 })(typeof window !== 'undefined' ? window : globalThis);
