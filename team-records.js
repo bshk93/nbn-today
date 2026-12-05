@@ -4,7 +4,7 @@
 //
 // Games come from the public game index (GET /api/boxscores/games, one row per
 // game with both final scores); seasons from standings-history.csv; values
-// from the daily fair-value prices (GET /api/fair-value/series). Nothing is
+// from the daily market caps (GET /api/fair-value/series). Nothing is
 // computed server-side, so the page and this file are the whole feature.
 //
 // Pure, so tests/team-records.test.js can pin it without a browser.
@@ -183,9 +183,10 @@
     return rankBy(keep, cat.value, cat.dir, limit);
   }
 
-  // Franchise value: the Market tab's fair-value share price, one per
-  // franchise per day, from GET /api/fair-value/series (26-27 on; nothing
-  // earlier was priced daily). Value is price × shares. The valuation steps a
+  // Franchise value: the Market tab's market cap, from its share price (fair
+  // value plus the market's mood), one per franchise per day, from
+  // GET /api/fair-value/series (26-27 on; nothing earlier was priced daily).
+  // Value is price × shares. The valuation steps a
   // season forward at each rollover, so a move or a swing stays inside one
   // season, the way a streak does; highs and lows compare across seasons.
   function valueDays(series) {
