@@ -11,8 +11,8 @@
 //   - Streaks stop at the end of a season and at the playoffs, and only the
 //     newest regular season's last run is still going.
 //   - Season boards leave out a season in progress unless it is picked.
-//   - Value boards count the season in progress; a fall or climb is one row
-//     per franchise, from a peak or low to a later season.
+//   - Value moves and swings stay inside a season; highs and lows show each
+//     franchise once league-wide.
 
 const fs = require('fs');
 const path = require('path');
@@ -97,30 +97,38 @@ eq('worst differential', TR.seasonBoard(rows, F, 'worstdiff', 1).map(r => r.team
 eq('no season boards in the playoffs', TR.seasonBoard(rows, { ...F, type: 'po' }, 'best', 5), []);
 
 // ── Franchise value ──────────────────────────────────────────────────────
-const val = (TEAM, SEASON, VALUE, VALUE_CHANGE, extra = {}) =>
-  ({ TEAM, SEASON, VALUE: String(VALUE), VALUE_CHANGE: String(VALUE_CHANGE), REVENUE: '100',
-    AVG_ATTENDANCE: '18000', W: '41', L: '41', IN_PROGRESS: 'FALSE', ...extra });
-const fin = TR.finances([
-  val('BOS', '24-25', 5, 2), val('BOS', '25-26', 3, -2), val('BOS', '26-27', 4, 1, { IN_PROGRESS: 'TRUE' }),
-  val('MIL', '24-25', 2, -1), val('MIL', '25-26', 6, 4), val('MIL', '26-27', 7, 1, { IN_PROGRESS: 'TRUE' }),
-  val('NYK', '24-25', 9, 0, { AVG_ATTENDANCE: 'NA' }),
-]);
-eq('highest value: each franchise once, the season in progress counts',
-  TR.valueBoard(fin, F, 'peak', 5).map(v => [v.team, v.season, v.live]),
-  [['NYK', '24-25', false], ['MIL', '26-27', true], ['BOS', '24-25', false]]);
-eq('lowest value', TR.valueBoard(fin, F, 'low', 1).map(v => [v.team, v.season]), [['MIL', '24-25']]);
-eq('one franchise: every season of it',
-  TR.valueBoard(fin, { ...F, team: 'BOS' }, 'peak', 5).map(v => v.season), ['24-25', '26-27', '25-26']);
-eq('a drop board holds only drops', TR.valueBoard(fin, F, 'drop', 5).map(v => v.value), [-2, -1]);
-eq('a blank attendance is left out', TR.valueBoard(fin, F, 'att', 10).length, 6);
-eq('fall from a peak: one row per franchise, peak to a later low',
-  TR.valueBoard(fin, F, 'fall', 5).map(v => [v.team, v.from, v.to, v.swing]), [['BOS', '24-25', '25-26', 2]]);
-eq('climb from a low', TR.valueBoard(fin, F, 'climb', 5).map(v => [v.team, v.from, v.to, v.swing]),
-  [['MIL', '24-25', '26-27', 5], ['BOS', '25-26', '26-27', 1]]);
-eq('swing boards need every season in view', TR.valueCats('25-26').some(c => c.key === 'fall'), false);
-eq('one season, one franchise',
-  TR.valueBoard(fin, { ...F, season: '25-26', team: 'MIL' }, 'gain', 5).map(v => v.value), [4]);
-eq('no value boards in the playoffs', TR.valueBoard(fin, { ...F, type: 'po' }, 'peak', 5), []);
+const series = {
+  shares: 10,
+  days: [
+    { date: '2026-10-20', season: '26-27' }, { date: '2026-10-21', season: '26-27' },
+    { date: '2026-10-22', season: '26-27' }, { date: '2027-10-19', season: '27-28' },
+    { date: '2027-10-20', season: '27-28' },
+  ],
+  teams: {
+    BOS: [100, 120, 90, 200, 210],
+    MIL: [50, 40, 60, 70, null],
+  },
+};
+const vd = TR.valueDays(series);
+eq('value is price times shares, the move is against the day before',
+  vd.filter(v => v.team === 'BOS').slice(0, 2).map(v => [v.worth, v.change, v.pct]), [[1000, null, null], [1200, 200, 0.19999999999999996]]);
+eq('a new season starts with no move', vd.find(v => v.team === 'BOS' && v.date === '2027-10-19').pct, null);
+eq('a day a team was not priced is skipped', vd.filter(v => v.team === 'MIL').length, 4);
+eq('highest value: each franchise once',
+  TR.valueBoard(vd, F, 'peak', 5).map(v => [v.team, v.date]), [['BOS', '2027-10-20'], ['MIL', '2027-10-19']]);
+eq('one franchise: every day of it', TR.valueBoard(vd, { ...F, team: 'MIL' }, 'low', 5).map(v => v.worth), [400, 500, 600, 700]);
+eq('biggest one-day gain, by percent', TR.valueBoard(vd, F, 'gain', 1).map(v => [v.team, v.date]), [['MIL', '2026-10-22']]);
+eq('a drop board holds only drops', TR.valueBoard(vd, F, 'drop', 5).map(v => v.team), ['BOS', 'MIL']);
+eq('best season: opening night to the last day, the newest one live',
+  TR.valueBoard(vd, F, 'up', 5).map(v => [v.team, v.season, v.live]), [['MIL', '26-27', false], ['BOS', '27-28', true]]);
+eq('worst season', TR.valueBoard(vd, F, 'down', 5).map(v => [v.team, v.season]), [['BOS', '26-27']]);
+eq('fall from a peak stays inside a season',
+  TR.valueBoard(vd, F, 'fall', 5).map(v => [v.team, v.from, v.to]), [['BOS', '2026-10-21', '2026-10-22'], ['MIL', '2026-10-20', '2026-10-21']]);
+eq('a fall or climb is never live', TR.valueBoard(vd, F, 'fall', 5).some(v => v.live), false);
+eq('climb from a low', TR.valueBoard(vd, F, 'climb', 1).map(v => [v.team, v.from, v.to]), [['MIL', '2026-10-21', '2026-10-22']]);
+eq('one season', TR.valueBoard(vd, { ...F, season: '27-28' }, 'peak', 5).map(v => v.team), ['BOS', 'MIL']);
+eq('no value boards in the playoffs', TR.valueBoard(vd, { ...F, type: 'po' }, 'peak', 5), []);
+eq('no series, no days', TR.valueDays(null), []);
 
 if (failed) { console.log(`\n${failed} failed`); process.exit(1); }
 console.log('\nall passed');

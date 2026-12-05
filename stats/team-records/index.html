@@ -129,12 +129,18 @@
       const d = new Date(iso + 'T12:00:00Z');
       return isNaN(d) ? iso : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
     };
+    // Nov 17 '26, short enough for a card row.
+    const shortDay = iso => {
+      const d = new Date(iso + 'T12:00:00Z');
+      return isNaN(d) ? iso : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }) + ` '${iso.slice(2, 4)}`;
+    };
     const signed = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v);
-    // Money in the ledger's own units: $7.82B, $433M.
+    // Money the way the Market tab writes it: NB¥4.52B, NB¥433M.
     const money = v => {
       const a = Math.abs(v);
-      return '$' + (a >= 1e9 ? (a / 1e9).toFixed(2) + 'B' : Math.round(a / 1e6) + 'M');
+      return 'NB¥' + (a >= 1e9 ? (a / 1e9).toFixed(2) + 'B' : Math.round(a / 1e6) + 'M');
     };
+    const pct = v => (v > 0 ? '+' : v < 0 ? '−' : '') + (Math.abs(v) * 100).toFixed(1) + '%';
     const signedMoney = v => (v > 0 ? '+' : v < 0 ? '−' : '') + money(v);
     const signed1 = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(1);
     const teamLink = t => `<a href="/teams/${t}/">${esc(t)}</a>`;
@@ -155,18 +161,15 @@
     }
 
     function valueValue(key, v) {
-      if (key === 'gain' || key === 'drop') return signedMoney(v.change);
-      if (key === 'fall') return '−' + money(v.swing);
-      if (key === 'climb') return '+' + money(v.swing);
-      if (key === 'att') return v.att.toLocaleString('en-US');
-      return money(key === 'revenue' ? v.revenue : v.value);
+      if (key === 'peak' || key === 'low') return money(v.worth);
+      return pct(v.pct);
     }
-    const isSwing = key => key === 'fall' || key === 'climb';
+    const isSwing = key => TR.VALUE_CATS.some(c => c.key === key && c.swing);
 
     const f = () => ({ type: state.type, season: state.season, team: state.team });
     function catsFor(kind) {
       if (kind === 'game') return TR.gameCats(state.team);
-      if (kind === 'value') return TR.valueCats(state.season);
+      if (kind === 'value') return TR.VALUE_CATS;
       return kind === 'streak' ? TR.STREAK_CATS : TR.SEASON_CATS;
     }
     function board(key, limit) {
@@ -189,10 +192,11 @@
         value = String(r.value);
         title = `${fmtDay(r.from)} to ${fmtDay(r.to)}${r.active ? ', still going' : ''}`;
       } else if (kind === 'value') {
-        label = isSwing(key) ? `${r.team} · ${r.from} → ${r.to}` : `${r.team} · ${r.season}`;
+        label = isSwing(key) ? `${r.team} · ${r.season}` : `${r.team} · ${shortDay(r.date)}`;
         value = valueValue(key, r);
-        title = isSwing(key) ? `${money(r.start)} in ${r.from}, ${money(r.end)} in ${r.to}`
-          : `${money(r.value)} value, ${r.w}–${r.l}${r.live ? ', season in progress' : ''}`;
+        title = isSwing(key)
+          ? `${money(r.start)} on ${fmtDay(r.from)}, ${money(r.end)} on ${fmtDay(r.to)}${r.live ? ', season in progress' : ''}`
+          : `${money(r.worth)}, NB¥${r.price.toFixed(2)} a share${r.change == null ? '' : `, ${signedMoney(r.change)} on the day`}`;
       } else {
         label = `${r.team} · ${r.season}`;
         value = seasonValue(key, r);
@@ -222,8 +226,8 @@
           grid.appendChild(el);
         });
       });
-      // Seasons and values are per regular season, and the ledger may be
-      // missing (it is the one fetch that is allowed to fail).
+      // Seasons are regular season only and values are daily, not per game.
+      // The price series is allowed to fail; the section just goes.
       const po = state.type === 'po';
       $('seasons-title').hidden = po;
       $('grid-seasons').hidden = po;
@@ -249,7 +253,7 @@
       const wrap = $('table-wrap'), more = $('more');
       if (!rows.length) {
         wrap.innerHTML = `<div id="status">${(kind === 'season' || kind === 'value') && state.type === 'po'
-          ? 'Season and value records are regular season only.' : 'Nothing in this slice.'}</div>`;
+          ? 'Season and value records leave out the playoffs.' : 'Nothing in this slice.'}</div>`;
         more.hidden = true;
         return;
       }
@@ -272,28 +276,29 @@
           + `<td class="muted">${esc(fmtDay(r.from))}</td><td class="muted">${esc(fmtDay(r.to))}</td>`
           + `<td class="right tr-primary">${r.value}</td></tr>`).join('');
       } else if (kind === 'value' && isSwing(key)) {
-        const fall = key === 'fall';
-        head = `<tr><th class="right">#</th><th>Team</th><th>${fall ? 'Peak' : 'Low'}</th><th>${fall ? 'Low' : 'Peak'}</th>`
-          + `<th class="right tr-primary">${fall ? 'Fall' : 'Climb'}</th></tr>`;
-        const at = (v, season, live) => `${esc(money(v))}<span class="tr-sub">${esc(season)}${live ? ' (so far)' : ''}</span>`;
+        const [l1, l2] = { fall: ['Peak', 'Low'], climb: ['Low', 'Peak'] }[key] || ['Opening night', 'Last day'];
+        head = `<tr><th class="right">#</th><th>Team</th><th>Season</th><th>${l1}</th><th>${l2}</th>`
+          + `<th class="right">Change</th><th class="right tr-primary">%</th></tr>`;
+        const at = (v, day) => `${esc(money(v))}<span class="tr-sub">${esc(fmtDay(day))}</span>`;
         body = rows.map(r => `<tr><td class="right muted">${r.rank}</td>`
           + `<td class="tr-team">${teamLink(r.team)}</td>`
-          + `<td>${at(r.start, r.from, false)}</td><td>${at(r.end, r.to, r.live)}</td>`
-          + `<td class="right tr-primary">${esc(valueValue(key, r))}</td></tr>`).join('');
+          + `<td>${esc(r.season)}${r.live ? '<span class="tr-badge tr-badge--live">LIVE</span>' : ''}</td>`
+          + `<td>${at(r.start, r.from)}</td><td>${at(r.end, r.to)}</td>`
+          + `<td class="right">${esc(signedMoney(r.swing))}</td>`
+          + `<td class="right tr-primary">${esc(pct(r.pct))}</td></tr>`).join('');
       } else if (kind === 'value') {
         const COLS = [
-          { label: 'Value',   on: ['peak', 'low'],   text: v => money(v.value) },
-          { label: 'Change',  on: ['gain', 'drop'],  text: v => (v.change == null ? '—' : signedMoney(v.change)) },
-          { label: 'Revenue', on: ['revenue'],       text: v => (v.revenue == null ? '—' : money(v.revenue)) },
-          { label: 'Attendance', on: ['att'],        text: v => (v.att == null ? '—' : v.att.toLocaleString('en-US')) },
+          { label: 'Value',      on: ['peak', 'low'],  text: v => money(v.worth) },
+          { label: 'Share',      on: [],               text: v => 'NB¥' + v.price.toFixed(2) },
+          { label: 'Day change', on: [],               text: v => (v.change == null ? '—' : signedMoney(v.change)) },
+          { label: '%',          on: ['gain', 'drop'], text: v => (v.pct == null ? '—' : pct(v.pct)) },
         ];
-        head = '<tr><th class="right">#</th><th>Team</th><th>Season</th><th>W–L</th>'
+        head = '<tr><th class="right">#</th><th>Team</th><th>Day</th>'
           + COLS.map(c => `<th class="right${c.on.includes(key) ? ' tr-primary' : ''}">${c.label}</th>`).join('')
           + '</tr>';
         body = rows.map(v => `<tr><td class="right muted">${v.rank}</td>`
           + `<td class="tr-team">${teamLink(v.team)}</td>`
-          + `<td>${esc(v.season)}${v.live ? '<span class="tr-badge tr-badge--live">LIVE</span>' : ''}</td>`
-          + `<td class="muted">${v.w}–${v.l}</td>`
+          + `<td>${esc(fmtDay(v.date))}<span class="tr-sub">${esc(v.season)}</span></td>`
           + COLS.map(c => `<td class="right${c.on.includes(key) ? ' tr-primary' : ''}">${esc(c.text(v))}</td>`).join('')
           + '</tr>').join('');
       } else {
@@ -324,7 +329,7 @@
         notes.push(`Season records count finished seasons; pick a season to see one in progress.`);
       }
       if (KIND[state.rec] === 'value') {
-        notes.push('Values are the Front Office Ledger\'s, one per season; the season in progress is today\'s value, with revenue projected to a full season.');
+        notes.push('Values are the Market tab\'s fair value, priced daily since 26-27 opening night. Moves and swings stay inside one season.');
       }
       $('note').textContent = notes.join(' ');
     }
@@ -358,9 +363,9 @@
     function render() {
       if (!sides) return;
       // A franchise-only board (Worst loss) with the franchise cleared, or a
-      // fall/climb board with a season picked.
-      const kind = KIND[state.rec];
-      if ((kind === 'game' || kind === 'value') && !catsFor(kind).some(c => c.key === state.rec)) state.rec = 'pts';
+      // value board when the prices didn't load.
+      if (KIND[state.rec] === 'game' && !catsFor('game').some(c => c.key === state.rec)) state.rec = 'pts';
+      if (KIND[state.rec] === 'value' && !valueRows.length) state.rec = 'pts';
       syncControls();
       syncURL();
       renderNote();
@@ -383,9 +388,9 @@
     Promise.all([
       fetch('/api/boxscores/games').then(r => (r.ok ? r.json() : Promise.reject(r.status))),
       fetch('/standings/standings-history.csv').then(r => (r.ok ? r.text() : '')).catch(() => ''),
-      fetch('/data/franchise-finances.csv').then(r => (r.ok ? r.text() : '')).catch(() => ''),
-    ]).then(([games, csv, fin]) => {
-      valueRows = TR.finances(fin ? NBN.parseCSV(fin) : []);
+      fetch('/api/fair-value/series').then(r => (r.ok ? r.json() : null)).catch(() => null),
+    ]).then(([games, csv, series]) => {
+      valueRows = TR.valueDays(series);
       sides = TR.sides(games);
       runs = TR.streaks(sides);
       seasonRows = TR.seasons(csv ? NBN.parseCSV(csv) : []);
