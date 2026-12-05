@@ -465,7 +465,7 @@
       MarketSummary.mount(document.getElementById('market-summary'), { end: asOf, series, notes: events });
       const built = FinIndexes.build({ end: asOf, series, members: await membersReady });
       FinIndexes.mount(document.getElementById('indexes'), { end: asOf, series, notes: events, built, onPick: pickRow, onCompare: FinCompare.set });
-      FinCompare.mount(document.getElementById('compare-wrap'), { teams: run.teams, history, events, indexes: built.rows, a: openTeam });
+      FinCompare.mount(document.getElementById('compare-wrap'), { teams: run.teams, history, events, indexes: built.rows, end: asOf, a: openTeam });
     } catch (e) {
       document.getElementById('tbody').innerHTML = `<tr><td class="ui-empty" colspan="13">Couldn't load the fair value.</td></tr>`;
     }

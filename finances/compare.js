@@ -4,12 +4,16 @@
 // has already worked out: mkt, ...), the daily history and the index levels
 // (FinIndexes.build in finances/indexes.js).
 //
-//   FinCompare.mount(el, { teams, history, events, indexes, a: 'PHX' })
+//   FinCompare.mount(el, { teams, history, events, indexes, end, a: 'PHX' })
 //   FinCompare.set('PHX')        // add PHX (or an index: 'EAST') and scroll to it
 //
 // The NBN 30 (the average price of all 30, as in the Market tab's chip) is
 // priced in NB¥ and shares the price axis. The other indexes start at 100, so
 // in NB¥ mode they get an axis of their own on the left.
+//
+// `end` is the page's as-of day, the last day with games: the chart and the
+// prices beside it stop there, as the indexes do, so a day the hourly run has
+// priced before anyone played it isn't drawn.
 //
 // The set is kept in the URL as ?vs=PHX,EAST,NBN30 (replaceState: it is a view,
 // not an item), so a comparison can be linked. The page's own url() keeps it.
@@ -74,14 +78,18 @@
     injectCss();
     const teams = opts.teams || [];
     const byTeam = Object.fromEntries(teams.map(t => [t.team, t]));
-    const history = opts.history || [];
+    const history = (opts.history || []).filter(d => !opts.end || d.date <= opts.end);
     const events = opts.events || {};
     const abbrs = teams.map(t => t.team).sort();
     let chart = null;
 
+    // Each team's price on the as-of day (the run's own price with no history).
+    const nowPx = {};
     for (const t of teams) {
       const first = history.find(d => d.teams[t.team]);
-      t.since = first ? (t.mkt / px(first.teams[t.team]) - 1) * 100 : null;
+      const last = history.findLast(d => d.teams[t.team]);
+      nowPx[t.team] = last ? px(last.teams[t.team]) : t.mkt;
+      t.since = first ? (nowPx[t.team] / px(first.teams[t.team]) - 1) * 100 : null;
     }
 
     // Indexes, by ticker: a value for each date, the latest value and the
@@ -92,7 +100,7 @@
       const at = {};
       for (const d of history) { const v = mean(Object.values(d.teams).map(px)); if (v != null) at[d.date] = v; }
       const first = history.find(d => at[d.date] != null);
-      const now = mean(teams.map(t => t.mkt));
+      const now = mean(teams.map(t => nowPx[t.team]));
       byIx.NBN30 = { ticker: 'NBN30', name: 'NBN 30', yen: true, at, now, since: first ? (now / at[first.date] - 1) * 100 : null };
     }
     for (const r of opts.indexes || []) {
@@ -130,7 +138,7 @@
       const chips = picked.map((t, i) => {
         const X = byIx[t], T = byTeam[t];
         const head = X ? `<span class="cmp-ix" title="${X.name}">${X.ticker === 'NBN30' ? 'NBN 30' : X.ticker}</span>` : `<a href="/teams/${t}/">${t}</a>`;
-        const now = X && !X.yen ? X.now.toFixed(2) : 'NB¥' + (X ? X.now : T.mkt).toFixed(2);
+        const now = X && !X.yen ? X.now.toFixed(2) : 'NB¥' + (X ? X.now : nowPx[T.team]).toFixed(2);
         const since = (X || T).since;
         return `<span class="cmp-chip" data-team="${t}"><i style="border-color:${cols[i]}"></i>${head}
           <b>${now}</b> <b class="${cls(since)}">${pct(since)}</b>
