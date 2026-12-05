@@ -131,12 +131,13 @@
         ${tile('Profit', signedYen(y0.profit), cls(y0.profit))}
         ${tile('P/E', t.pe == null ? 'n/m' : t.pe.toFixed(0))}
       </div>`;
-    const days = history.filter(d => d.teams[t.team]);
+    const days = chartDays(t.team);
     const first = days.length ? px(days[0].teams[t.team]) : null;
-    const since = first ? (t.mkt / first - 1) * 100 : null;
+    const now = days.length ? px(days[days.length - 1].teams[t.team]) : t.mkt;
+    const since = first ? (now / first - 1) * 100 : null;
     const chartHtml = days.length >= 2 ? `
       <div class="fv-read">
-        <span class="fv-read-val">NB¥${t.mkt.toFixed(2)}</span>
+        <span class="fv-read-val">NB¥${now.toFixed(2)}</span>
         <span class="fv-read-chg ${cls(since)}">${arrow(since)} ${pct(since)}</span>
         <span class="fv-read-sub">since ${esc(shortDate(days[0].date))} · hover a day to see why it moved</span>
       </div>
@@ -240,11 +241,15 @@
     return h;
   }
 
+  // A team's chart days stop at asOf, as Compare and the indexes do, so a day
+  // the hourly run has priced before anyone played it isn't drawn.
+  const chartDays = team => history.filter(d => d.teams[team] && (!asOf || d.date <= asOf));
+
   function drawChart(team) {
     const el = document.getElementById('fv-canvas');
     if (!el || typeof Chart === 'undefined') return;
     if (chart) chart.destroy();
-    const days = history.filter(d => d.teams[team]);
+    const days = chartDays(team);
     const prices = days.map(d => px(d.teams[team]));
     const up = prices[prices.length - 1] >= prices[0];
     const line = cssVar(up ? '--market-positive' : '--danger');
