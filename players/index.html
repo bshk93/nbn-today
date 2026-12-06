@@ -663,6 +663,7 @@
     .ach-when .ach-season { color: var(--text-muted); font-variant-numeric: tabular-nums; margin-right: 0.35rem; }
     .ach-rare { font-size: var(--text-xs); color: var(--text-muted); margin-top: var(--space-2); }
     .ach-rare.is-rare { color: var(--gold); }
+    .ach-none { font-size: var(--text-sm); color: var(--text-muted); margin: 0; }
     /* Feats & Streaks, side by side on a wide screen. */
     .ins-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: var(--space-4); align-items: start; }
     .ins-grid .ui-table-wrap { margin: 0; }
@@ -1063,7 +1064,8 @@
 
   // Player achievements: built by nbn-api stats_build/achievements.py, which
   // also writes the catalog (names, descriptions, order), so nothing about
-  // an achievement is defined here. Renders nothing if he has none.
+  // an achievement is defined here. A player with none gets a "None yet"
+  // line, so the section never looks missing.
   function renderAchievements(container, slug) {
     Promise.all([
       fetch('/players/player-achievement-defs.csv').then(r => (r.ok ? r.text() : '')),
@@ -1073,7 +1075,14 @@
       const defs = parseCSV(defsText);
       const all = parseCSV(achText);
       const mine = all.filter(a => a.SLUG === slug);
-      if (!mine.length) return;
+      if (!mine.length) {
+        sectionHead(container, 'Achievements');
+        const none = document.createElement('p');
+        none.className = 'ach-none';
+        none.innerHTML = 'None yet. <a href="/stats/achievements/">See every achievement and who has it</a>.';
+        container.appendChild(none);
+        return;
+      }
       const holders = {};
       all.forEach(a => { (holders[a.KEY] = holders[a.KEY] || new Set()).add(a.SLUG); });
       const players = new Set(allPlayerSeasons.filter(r => r.SEASON !== 'NA' && +r.G > 0).map(r => r.SLUG)).size || 1;
