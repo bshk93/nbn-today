@@ -143,6 +143,17 @@
 
     .attr-table td .cell-rank { opacity: 0.6; font-size: 0.85em; margin-left: 0.2em; }
 
+    .cont-table td.cont-cell { cursor: pointer; }
+    .cont-table td.cont-cell[data-on="true"] { outline: 2px solid var(--accent-light); outline-offset: -2px; }
+    .cont-table tr.cont-league td { border-top: 1px solid var(--border); font-weight: 600; }
+    .cont-detail { margin-top: 1rem; }
+    .cont-detail h3 { font-size: var(--text-sm); margin: 0 0 0.5rem; }
+    .cont-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem; }
+    .cont-cols h4 { font-size: var(--text-xs); color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; margin: 0 0 0.3rem; }
+    .cont-cols ol { list-style: none; margin: 0; padding: 0; font-size: var(--text-sm); }
+    .cont-cols li { display: flex; justify-content: space-between; gap: 0.5rem; padding: 0.15rem 0; border-bottom: 1px solid var(--border-subtle); }
+    .cont-cols li span:last-child { color: var(--text-muted); font-variant-numeric: tabular-nums; }
+
     .loading { color: var(--text-muted); font-size: var(--text-base); text-align: center; padding: 3rem; grid-column: 1 / -1; }
 
     .league-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
@@ -547,6 +558,7 @@
       <button class="tab-btn ui-tab" data-tab="league">League OVRs</button>
       <button class="tab-btn ui-tab" data-tab="attributes">Team Attributes</button>
       <button class="tab-btn ui-tab" data-tab="earnings">Career Earnings</button>
+      <button class="tab-btn ui-tab" data-tab="continuity">Continuity</button>
       <button class="tab-btn ui-tab" data-tab="plot">Plot Anything</button>
       <button class="tab-btn ui-tab" data-tab="quadrant">Quadrants</button>
       <button class="tab-btn ui-tab" data-tab="retros">Trade Retros</button>
@@ -570,6 +582,10 @@
 
     <div id="tab-earnings" class="tab-panel">
       <div id="earnings-root"><div class="loading">Loading...</div></div>
+    </div>
+
+    <div id="tab-continuity" class="tab-panel">
+      <div id="continuity-root"><div class="loading">Loading...</div></div>
     </div>
 
     <div id="tab-plot" class="tab-panel">
@@ -977,6 +993,147 @@
           th.addEventListener('click', () => {
             if (sortKey === key) sortDir *= -1;
             else { sortKey = key; sortDir = -1; }
+            build();
+          });
+        });
+      }
+
+      build();
+    }
+
+    // ── viz: roster continuity ────────────────────────────────────────────────
+    //
+    // For each team-season, the share of that season's minutes played by
+    // players who also played for the team the season before. "On last year's
+    // roster" means appeared in a box score for the team, since that is what
+    // the stats record: a player who sat out the whole prior season injured
+    // counts as new.
+
+    async function renderContinuityTab() {
+      const root = document.getElementById('continuity-root');
+      let rows;
+      try {
+        const text = await fetch('/players/player_seasons.csv').then(r => {
+          if (!r.ok) throw new Error(r.status);
+          return r.text();
+        });
+        rows = NBN.parseCSV(text).filter(r => TEAMS[r.TEAM] && /^\d\d-\d\d$/.test(r.SEASON) && r.SLUG);
+      } catch (e) {
+        root.innerHTML = '<div class="loading">Could not load season stats.</div>';
+        return;
+      }
+
+      const seasons = [...new Set(rows.map(r => r.SEASON))].sort();
+      const shown = seasons.slice(1);   // the first season has nothing to compare to
+      const latest = seasons[seasons.length - 1];
+
+      const roster = new Map();   // "TEAM|SEASON" -> Set of slugs who played
+      rows.forEach(r => {
+        const k = `${r.TEAM}|${r.SEASON}`;
+        if (!roster.has(k)) roster.set(k, new Set());
+        roster.get(k).add(r.SLUG);
+      });
+
+      const cells = {};   // "TEAM|SEASON" -> {total, back, players}
+      rows.forEach(r => {
+        const i = seasons.indexOf(r.SEASON);
+        if (i < 1) return;
+        const min = parseFloat(r.MIN) || 0;
+        const k = `${r.TEAM}|${r.SEASON}`;
+        const c = cells[k] || (cells[k] = { total: 0, back: 0, players: [] });
+        const returning = roster.get(`${r.TEAM}|${seasons[i - 1]}`)?.has(r.SLUG) || false;
+        c.total += min;
+        if (returning) c.back += min;
+        c.players.push({ name: r.PLAYER, slug: r.SLUG, min, returning });
+      });
+      const pct = c => (c && c.total > 0 ? c.back / c.total : null);
+
+      const league = {};
+      shown.forEach(s => {
+        let back = 0, total = 0;
+        Object.keys(TEAMS).forEach(t => { const c = cells[`${t}|${s}`]; if (c) { back += c.back; total += c.total; } });
+        league[s] = total ? back / total : null;
+      });
+
+      const teamRows = Object.keys(TEAMS).map(abbr => {
+        const vals = {};
+        shown.forEach(s => { vals[s] = pct(cells[`${abbr}|${s}`]); });
+        const done = shown.filter(s => s !== latest && vals[s] != null);
+        vals.avg = done.length ? done.reduce((a, s) => a + vals[s], 0) / done.length : null;
+        return { abbr, vals };
+      });
+
+      let sortKey = 'team', sortDir = 1, picked = null;
+
+      const fmt = v => (v == null ? '—' : `${Math.round(v * 100)}%`);
+      const heat = v => (v == null ? '' : ` class="ui-heat" style="--heat:${v.toFixed(3)}"`);
+      const label = s => (s === latest ? `${s}*` : s);
+
+      function detail() {
+        if (!picked) return '';
+        const [abbr, s] = picked.split('|');
+        const c = cells[picked];
+        if (!c) return '';
+        const prev = seasons[seasons.indexOf(s) - 1];
+        const list = arr => arr.length
+          ? `<ol>${arr.sort((a, b) => b.min - a.min).map(p =>
+              `<li><span><a href="/players/?p=${encodeURIComponent(p.slug)}">${NBN.esc(formatName(p.name))}</a></span><span>${Math.round(p.min).toLocaleString()} min</span></li>`
+            ).join('')}</ol>`
+          : '<p class="attr-note">None</p>';
+        return `
+          <div class="cont-detail">
+            <h3>${NBN.esc(TEAMS[abbr])} ${s}: ${fmt(pct(c))} of ${Math.round(c.total).toLocaleString()} minutes from the ${prev} team</h3>
+            <div class="cont-cols">
+              <div><h4>Back from ${prev}</h4>${list(c.players.filter(p => p.returning))}</div>
+              <div><h4>New this season</h4>${list(c.players.filter(p => !p.returning))}</div>
+            </div>
+          </div>`;
+      }
+
+      function build() {
+        const sorted = [...teamRows].sort((a, b) => {
+          if (sortKey === 'team') return a.abbr < b.abbr ? -sortDir : sortDir;
+          const va = a.vals[sortKey] ?? -Infinity, vb = b.vals[sortKey] ?? -Infinity;
+          return va < vb ? -sortDir : va > vb ? sortDir : 0;
+        });
+        const th = (key, text) => `<th class="sortable-th${key === 'team' ? ' team-col' : ''}" data-key="${key}">${text}<span class="sort-arrow"></span></th>`;
+        const body = sorted.map(r => `<tr>
+            <td class="team-col"><a href="/teams/${r.abbr}/">${r.abbr}</a></td>
+            ${shown.map(s => {
+              const k = `${r.abbr}|${s}`;
+              return `<td${heat(r.vals[s])} data-cell="${k}" data-on="${k === picked}">${fmt(r.vals[s])}</td>`;
+            }).join('')}
+            <td${heat(r.vals.avg)}>${fmt(r.vals.avg)}</td>
+          </tr>`).join('');
+        const leagueRow = `<tr class="cont-league"><td class="team-col">League</td>${
+          shown.map(s => `<td${heat(league[s])}>${fmt(league[s])}</td>`).join('')}<td></td></tr>`;
+
+        root.innerHTML = `
+          <div class="ui-table-wrap attr-table-wrap">
+            <table class="attr-table cont-table">
+              <thead><tr>${th('team', 'Team')}${shown.map(s => th(s, label(s))).join('')}${th('avg', 'Avg')}</tr></thead>
+              <tbody>${body}${leagueRow}</tbody>
+            </table>
+          </div>
+          <p class="attr-note">Share of each season's minutes played by players who also played for that team the season before. Click a square to see who came back and who was new. Avg leaves out ${latest}, which is still in progress (*).</p>
+          ${detail()}`;
+
+        root.querySelectorAll('td[data-cell]').forEach(td => {
+          if (td.textContent !== '—') td.classList.add('cont-cell');
+          td.addEventListener('click', () => {
+            if (!cells[td.dataset.cell]) return;
+            picked = picked === td.dataset.cell ? null : td.dataset.cell;
+            build();
+          });
+        });
+        root.querySelectorAll('th.sortable-th').forEach(h => {
+          const key = h.dataset.key;
+          const active = key === sortKey;
+          h.dataset.active = active;
+          h.querySelector('.sort-arrow').textContent = active && sortDir === 1 ? '↑' : '↓';
+          h.addEventListener('click', () => {
+            if (sortKey === key) sortDir *= -1;
+            else { sortKey = key; sortDir = key === 'team' ? 1 : -1; }
             build();
           });
         });
@@ -2391,7 +2548,9 @@
 
       if (!rendered.has(name)) {
         rendered.add(name);
-        if (name === 'plot') {
+        if (name === 'continuity') {
+          renderContinuityTab();   // loads its own player-season data
+        } else if (name === 'plot') {
           renderPlotTab();   // loads its own player-season data
         } else if (name === 'quadrant') {
           quadCtl = renderQuadrantTab();   // same data as plot, read from the #hash
@@ -2408,7 +2567,7 @@
     // #hash names the tab, so /frivolities#retros lands on Trade Retros — the
     // old /trade-retros/ URL is a redirect to exactly that. Anything after a
     // "?" belongs to the tab (#quadrant?c=… is a shared chart).
-    const TABS = ['roster', 'league', 'attributes', 'earnings', 'plot', 'quadrant', 'retros'];
+    const TABS = ['roster', 'league', 'attributes', 'earnings', 'continuity', 'plot', 'quadrant', 'retros'];
     const tabFromHash = () => {
       const h = location.hash.replace(/^#/, '').split('?')[0];
       return TABS.includes(h) ? h : 'roster';
