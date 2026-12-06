@@ -1452,9 +1452,9 @@ function _mineToggle(team) {
   return frag;
 }
 
-// "Snow": switches snow.js off or back on for this browser. December only,
-// like the snow. Shows the reduced-motion case as Off, since that is what the
-// page is doing.
+// "Snow": switches snow.js off or on for this browser. December only, like
+// the snow. Shows what the page is doing, so a reduced-motion system reads Off
+// until it is switched on here.
 function _snowToggle() {
   const row = _acctItem('button', 'Snow', 'star');
   row.querySelector('.sb-acct-item-icon').textContent = '\u2744\uFE0E';  // text glyph, as in snow.js

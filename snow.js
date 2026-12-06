@@ -3,8 +3,10 @@
 // them off the main thread and pauses them in a background tab; the layer
 // never takes a click (pointer-events: none) and sits under every modal.
 //
-// Off for anyone whose system asks for reduced motion, and switchable from the
-// account menu ("Snow", nav.js), stored per browser as nbn_snow = "off".
+// Off by default for anyone whose system asks for reduced motion (Windows'
+// "Animation effects" off does this), on for everyone else. The account menu
+// ("Snow", nav.js) stores an explicit choice per browser as nbn_snow = "on" or
+// "off", and that choice beats the system setting either way.
 (function () {
   const KEY = 'nbn_snow';
   const COUNT = 28;
@@ -12,7 +14,10 @@
   let layer = null;
 
   function enabled() {
-    try { if (localStorage.getItem(KEY) === 'off') return false; } catch { /* private browsing */ }
+    let choice = null;
+    try { choice = localStorage.getItem(KEY); } catch { /* private browsing */ }
+    if (choice === 'on') return true;
+    if (choice === 'off') return false;
     return !reduced.matches;
   }
 
@@ -76,7 +81,7 @@
   window.NbnSnow = {
     on: () => enabled(),
     set(on) {
-      try { on ? localStorage.removeItem(KEY) : localStorage.setItem(KEY, 'off'); } catch { /* private browsing */ }
+      try { localStorage.setItem(KEY, on ? 'on' : 'off'); } catch { /* private browsing */ }
       sync();
       document.dispatchEvent(new Event('nbn:snow'));
     },
