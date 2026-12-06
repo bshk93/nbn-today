@@ -3,22 +3,17 @@
 // them off the main thread and pauses them in a background tab; the layer
 // never takes a click (pointer-events: none) and sits under every modal.
 //
-// Off by default for anyone whose system asks for reduced motion (Windows'
-// "Animation effects" off does this), on for everyone else. The account menu
-// ("Snow", nav.js) stores an explicit choice per browser as nbn_snow = "on" or
-// "off", and that choice beats the system setting either way.
+// On for everyone, reduced-motion systems included: Windows reports reduced
+// motion whenever "Animation effects" is off, which most people never chose,
+// and the snow is only seasonal. The account menu ("Snow", nav.js) turns it
+// off per browser, stored as nbn_snow = "off".
 (function () {
   const KEY = 'nbn_snow';
   const COUNT = 28;
-  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
   let layer = null;
 
   function enabled() {
-    let choice = null;
-    try { choice = localStorage.getItem(KEY); } catch { /* private browsing */ }
-    if (choice === 'on') return true;
-    if (choice === 'off') return false;
-    return !reduced.matches;
+    try { return localStorage.getItem(KEY) !== 'off'; } catch { return true; /* private browsing */ }
   }
 
   function injectStyle() {
@@ -87,7 +82,6 @@
     },
   };
 
-  reduced.addEventListener?.('change', sync);
   if (document.body) sync();
   else document.addEventListener('DOMContentLoaded', sync);
 })();
