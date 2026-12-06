@@ -16,11 +16,16 @@
 // tab (the fv-* classes in finances/index.html): hover a day to see which of
 // its teams moved it, and what happened to them.
 //
-// An index is built the way Wall Street builds its own (INDEXES and
-// _inject_index_prices in nbn-api/routers/invest.py): it starts at 100 and
-// each day moves by the average of its teams' moves that day, so every team
-// counts the same whatever its price. An owner index counts a team only on
-// days one of its owners held it. Keep the groups in step with invest.py.
+// An index holds one share of each of its teams (the Dow's method; every team
+// has the same share count, so this is also weighting by value). It starts at
+// 100 and each day moves by the change in its teams' summed prices, so a 5%
+// move by a team priced 300 counts three times one by a team priced 100.
+// Each day compares the same teams on both days, so a team joining or leaving
+// an owner index changes the weights but never jumps the level. An owner index
+// counts a team only on days one of its owners held it. The groups are Wall
+// Street's (INDEXES in nbn-api/routers/invest.py) and stay in step with it, but
+// Wall Street weights its own indexes equally; that's deliberate, since members
+// hold positions in those and a change would reprice them.
 (function () {
   const GROUPS = [
     { label: 'Eastern Conference', rows: [
@@ -108,7 +113,8 @@
   }
 
   // The index level on every day up to `end`: 100 on the first day, then
-  // each day the average of its teams' moves since the day before.
+  // each day times the ratio of its teams' summed prices to the day before's.
+  // Each move keeps its weight `w`, the team's share of the day-before sum.
   function levels(windows, prices, dates) {
     const pts = [{ date: dates[0], level: 100 }];
     let level = 100;
@@ -117,9 +123,13 @@
       for (const w of windows) {
         if (d1 < w.first || d1 > w.last) continue;
         const p = prices[w.team] || {};
-        if (p[d0] > 0 && p[d1] > 0) moves.push({ team: w.team, r: p[d1] / p[d0] });
+        if (p[d0] > 0 && p[d1] > 0) moves.push({ team: w.team, p0: p[d0], r: p[d1] / p[d0] });
       }
-      if (moves.length) level *= moves.reduce((a, m) => a + m.r, 0) / moves.length;
+      if (moves.length) {
+        const sum0 = moves.reduce((a, m) => a + m.p0, 0);
+        for (const m of moves) m.w = m.p0 / sum0;
+        level *= moves.reduce((a, m) => a + m.w * m.r, 0);
+      }
       pts.push({ date: d1, level, moves });
     }
     return pts;
@@ -150,22 +160,22 @@
   }
 
   // The hover card for one day: the level, the day's move, and each team's
-  // move that day with what happened to it, biggest first. A team's share of
-  // the index's move is its own move over the number of teams.
+  // move that day with what happened to it, ordered by how much it moved the
+  // index (its own move times its weight). The bars are that contribution.
   function tooltipHtml(r, i, notes) {
     const b = r.pts[i], a = r.pts[i - 1];
     const day = a ? (b.level / a.level - 1) * 100 : null;
     const dayName = new Date(b.date + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
     let h = `<div class="fv-tt-hd"><span>${esc(dayName)}</span><b>${b.level.toFixed(2)}</b>${day == null ? '' : `<span class="${cls(day)}">${fmt(day, 2)}</span>`}</div>`;
     if (!a) return h + '<div class="fv-tt-note">First day: the index starts at 100</div>';
-    const ms = (b.moves || []).map(m => ({ team: m.team, pct: (m.r - 1) * 100 }))
-      .filter(m => Math.abs(m.pct) >= 0.005).sort((x, y) => Math.abs(y.pct) - Math.abs(x.pct));
+    const ms = (b.moves || []).map(m => ({ team: m.team, pct: (m.r - 1) * 100, pts: (m.r - 1) * 100 * m.w }))
+      .filter(m => Math.abs(m.pct) >= 0.005).sort((x, y) => Math.abs(y.pts) - Math.abs(x.pts));
     if (!ms.length) return h + '<div class="fv-tt-note">No team moved</div>';
-    const big = Math.max(...ms.map(m => Math.abs(m.pct)));
+    const big = Math.max(...ms.map(m => Math.abs(m.pts)));
     h += '<div class="fv-tt-why">' + ms.slice(0, 6).map(m => {
       const ev = ((notes[m.team] || {})[b.date] || [])[0];
       return `<span class="lbl ix-tt-team">${m.team}${ev ? ` <small>${esc(ev.length > 34 ? ev.slice(0, 33) + '…' : ev)}</small>` : ''}</span>
-      <span class="bar"><i class="${m.pct > 0 ? 'up' : 'dn'}" style="width:${Math.max(4, Math.abs(m.pct) / big * 100)}%"></i></span>
+      <span class="bar"><i class="${m.pct > 0 ? 'up' : 'dn'}" style="width:${Math.max(4, Math.abs(m.pts) / big * 100)}%"></i></span>
       <span class="val ${cls(m.pct)}">${fmt(m.pct, 2)}</span>`;
     }).join('') + '</div>';
     if (ms.length > 6) h += `<div class="fv-tt-note">and ${ms.length - 6} more</div>`;
@@ -313,7 +323,7 @@
           <thead><tr><th>Index</th><th class="num">Level</th>${WINDOWS.map(w => `<th class="num">${w.key}</th>`).join('')}<th aria-label="Trend"></th></tr></thead>
           <tbody>${body}</tbody>
         </table></div>
-        <div class="ix-note">Wall Street's indexes, on these prices. Each starts at 100 and moves each day by the average of its teams' moves, so every team counts the same. AA Group counts a team only while one of its owners held it. Click an index to see its chart and teams.</div>
+        <div class="ix-note">Wall Street's groups, on these prices. Each index holds one share of each of its teams, so it starts at 100 and moves with their combined value: a pricier team moves it more. AA Group counts a team only while one of its owners held it. Click an index to see its chart and teams.</div>
       </div>`;
       fit();
       const r = open && rows.find(x => x.ticker === open);

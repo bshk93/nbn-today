@@ -336,14 +336,14 @@
       <p>Because every price is valued as of opening night, nothing drifts as the season goes by: a price moves only when something happens. At the start of a new season the valuation date moves a year on and every price steps up with it, so compare across seasons against the NBN 30. Hover a day on a team's chart to see what happened to it and which parts of the price moved. A day is the day its games were played: a box score posted the next morning moves its own day, not the next.</p>
       ${rebuilt.length ? `<p>The model started on 2026-10-24. Earlier days (${esc(rebuilt[0])} to ${esc(rebuilt[rebuilt.length - 1])}) were rebuilt afterwards from each day's games, with today's rosters and contracts. Nothing bigger than a depth signing changed in that window.</p>` : ''}
       <p><b>Price and fair value.</b> Fair value is what the franchise is worth, and it only moves when something happens. The price is what a share would trade at: fair value plus the market's mood, which is the market chasing what is recent. Every part of it comes from real results, nothing is random: <b>news</b> (a move in fair value, from a trade, an injury or a game, is overdone by 60% and given back over a few weeks), <b>form</b> (1% for each win in the last ten games above what the model expected going into them, up to 6%), a <b>streak</b> of four or more games (0.75% a game past three, up to 3%), and last season's finalists' <b>glow</b> (5% for the champion, 2% for the runner-up, gone by game 41). The whole mood is capped at 10% either way. So a day with no game and no news barely moves a price. Nothing here can be traded.</p>
-      <p>The <b>NBN 30</b> is the average price of all 30 franchises, the league's index. The <b>Indexes</b> panel prices Wall Street's groups (each conference and division, Texas, California and the AA Group's teams) the way Wall Street does: each starts at 100 and moves each day by the average of its teams' moves. Compare puts teams and indexes on one chart: the NBN 30 shares the price axis, and the other indexes, which start at 100, get their own axis on the left in NB¥ mode. Market cap, P/S and P/E read the way they do for a real stock.</p>
+      <p>The <b>NBN 30</b> is the average price of all 30 franchises, the league's index. The <b>Indexes</b> panel prices Wall Street's groups (each conference and division, Texas, California and the AA Group's teams) the way the NBN 30 is priced: each holds one share of each of its teams, so it moves with their combined value and a pricier team moves it more. Each starts at 100. Compare puts teams and indexes on one chart: the NBN 30 shares the price axis, and the other indexes, which start at 100, get their own axis on the left in NB¥ mode. Market cap, P/S and P/E read the way they do for a real stock.</p>
       <p><b>The columns</b></p>
       <dl class="fv-cols">${COLS.filter(c => c.tip).map(c => `<dt>${esc(c.label)}</dt><dd>${esc(c.tip)}</dd>`).join('')}</dl>
       <p class="muted">Model ${esc(run.model)}, computed ${esc(new Date(run.computed_at).toLocaleString())}.</p>`;
   }
 
-  // Stock figures, from the run and the history: the NBN 30 (the equal-weighted
-  // average price), P/S, P/E and each team's season range.
+  // Stock figures, from the run and the history: the NBN 30 (the average price,
+  // one share of each team), P/S, P/E and each team's season range.
   let index = null;
   function stockStats() {
     const shares = run.league.shares;
