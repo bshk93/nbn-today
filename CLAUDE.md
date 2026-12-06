@@ -285,6 +285,7 @@ Where to start for a change. Each row names the files and symbols to open; **the
 | Change career milestones (the homepage Milestone Watch card, the preview's milestones) | `milestones.js` |
 | Change how a transaction reads in the homepage feed ("MIL sign Mike Conley") | `feed-types.js`, `tests/feed-headline.test.js` |
 | Change a player's Feats & Streaks or Most Games Together | `nbn-api/routers/player_insights.py`, `players/index.html` |
+| Add or change a player achievement (not the member NB¥ ones) | `nbn-api/stats_build/achievements.py`, `stats/achievements/index.html`, `players/index.html` |
 | Change Pick'em (the daily six-man lineup game: slots, eligibility, scoring, lock, standings, prizes) | `nbn-api/routers/pickem.py`, `tests/test_pickem.py`, `pickem-{season}.json` |
 | Change what counts as "tonight" (a night's stream running past midnight) | `nbn-api/routers/game_day.py`, `tests/test_game_day.py`, `league-time.js` |
 | Change playoff odds (the model, the format, how often it runs) | `nbn-api/routers/playoff_odds.py`, `snapshot_playoff_odds.py`, `playoff-odds.json` |

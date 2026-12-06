@@ -81,6 +81,12 @@ echo "--- running advanced team stats ---"
 ( cd "$NBN_API_DIR" && "$PY" -m stats_build.advanced ) \
   || echo "!!! advanced team stats failed; stats are unaffected"
 
+# Player achievements (stats_build/achievements.py). Same footing again: a
+# failure leaves last build's achievements in place and the stats unaffected.
+echo "--- running player achievements ---"
+( cd "$NBN_API_DIR" && "$PY" -m stats_build.achievements ) \
+  || echo "!!! player achievements failed; stats are unaffected"
+
 # Verify the build's output still satisfies what the pages read. The docroot is
 # a symlink to this tree, so anything broken here is already live — surface it
 # loudly rather than letting a renamed column ship silently.

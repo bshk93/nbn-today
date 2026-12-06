@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <!-- NBN:preload (build/head_preloads.py) -->
+  <link rel="preload" href="/css/theme.css" as="style" data-nbn-preload>
+  <link rel="preload" href="/css/nav-chrome.css" as="style" data-nbn-preload>
+  <link rel="preload" href="/css/fonts.css" as="style" data-nbn-preload>
+  <link rel="preload" href="/css/dialogs.css" as="style" data-nbn-preload>
+  <link rel="preload" href="/css/components.css" as="style" data-nbn-preload>
+  <link rel="preload" href="/css/sidebar.css" as="style" data-nbn-preload>
+  <link rel="preload" href="/css/team-colors.css" as="style" data-nbn-preload>
+  <link rel="preload" href="/css/ui-icons.css" as="style" data-nbn-preload>
+  <link rel="preload" href="/fonts/InterVariable.subset.woff2" as="font" type="font/woff2" crossorigin data-nbn-preload>
+  <link rel="preload" href="/fonts/BarlowCondensed-700-latin.woff2" as="font" type="font/woff2" crossorigin data-nbn-preload>
+  <link rel="preload" href="/fonts/BarlowCondensed-600-latin.woff2" as="font" type="font/woff2" crossorigin data-nbn-preload>
+  <!-- /NBN:preload -->
+  <script src="/theme-boot.js"></script>
+  <script src="/nbn-data.js"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="/css/shared.css">
+  <title>NBN | Player Achievements | Stats</title>
+  <!-- NBN:og -->
+  <meta name="description" content="NBN player achievements: league leaders, 2K Club, 50/40/90, Iron Man, streaks, career milestones and playoff takeovers, and every player who has earned each one.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="NBN">
+  <meta property="og:title" content="NBN | Player Achievements | Stats">
+  <meta property="og:description" content="NBN player achievements: league leaders, 2K Club, 50/40/90, Iron Man, streaks, career milestones and playoff takeovers, and every player who has earned each one.">
+  <meta property="og:url" content="https://nbn.today/stats/achievements/">
+  <meta property="og:image" content="https://nbn.today/og-default.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Nothing But Net — fantasy basketball GM simulation league">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#0d0e11">
+  <link rel="icon" href="/icons/favicon.png">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <link rel="manifest" href="/site.webmanifest">
+  <!-- /NBN:og -->
+  <script src="/names.js"></script>
+  <style>
+    .ach-board { margin-bottom: var(--space-6); max-width: 640px; }
+    .ach-section { margin-top: var(--space-5); }
+    .ach-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: var(--space-3); align-items: start; }
+    .ach-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: var(--space-3); scroll-margin-top: 5rem; }
+    .ach-card:target { border-color: var(--accent-light); outline: 1px solid var(--accent-light); }
+    .ach-name { font-family: var(--font-display); font-weight: 700; font-size: var(--text-lg); letter-spacing: 0.02em; color: var(--text-primary); }
+    .ach-desc { font-size: var(--text-sm); color: var(--text-muted); margin-top: 0.15rem; }
+    .ach-stat { font-size: var(--text-xs); color: var(--text-secondary); margin-top: var(--space-2); font-weight: 600; }
+    .ach-stat.none { color: var(--text-muted); font-weight: 400; font-style: italic; }
+    .ach-list { list-style: none; margin: var(--space-2) 0 0; padding: 0; font-size: var(--text-sm); }
+    .ach-list li { display: flex; justify-content: space-between; gap: var(--space-2); padding: 0.2rem 0; border-top: 1px solid var(--border-subtle); }
+    .ach-list li > span:first-child { flex: none; white-space: nowrap; }
+    .ach-list a { color: var(--text-primary); text-decoration: none; }
+    .ach-list a:hover { color: var(--link); }
+    .ach-list .ach-x { color: var(--gold); font-weight: 700; margin-left: 0.25rem; font-variant-numeric: tabular-nums; }
+    .ach-list .ach-meta { min-width: 0; color: var(--text-muted); font-size: var(--text-xs); text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ach-more { margin-top: var(--space-2); }
+    .ach-more[hidden] { display: none; }
+    #status { text-align: center; padding: 3rem; color: var(--text-muted); }
+  </style>
+</head>
+<body>
+  <div class="page ui-page ui-page--wide">
+    <nav class="nav"></nav>
+    <header class="ui-header">
+      <div>
+        <h1 class="ui-title">Player Achievements</h1>
+      </div>
+    </header>
+    <div id="root"><div id="status">Loading…</div></div>
+  </div>
+  <script>
+  (function () {
+    // Built by nbn-api stats_build/achievements.py on every stats build: the
+    // catalog (names, descriptions, display order) and one row per time a
+    // player earned one. Nothing about an achievement is defined on this page.
+    const SHOW = 6;
+    const esc = NBN.esc;
+    const display = n => (typeof nbnPlayerName === 'function' ? nbnPlayerName(n) : n);
+    const link = (slug, name) => `<a href="/players/?p=${encodeURIComponent(slug)}">${esc(display(name))}</a>`;
+
+    Promise.all([
+      fetch('/players/player-achievement-defs.csv').then(r => (r.ok ? r.text() : Promise.reject(r.status))),
+      fetch('/players/player-achievements.csv').then(r => (r.ok ? r.text() : Promise.reject(r.status))),
+    ]).then(([defsText, achText]) => {
+      const defs = NBN.parseCSV(defsText);
+      const rows = NBN.parseCSV(achText);
+      const root = document.getElementById('root');
+
+      // Most decorated: different achievements held, then total times earned.
+      const per = new Map();
+      rows.forEach(r => {
+        const p = per.get(r.SLUG) || { slug: r.SLUG, name: r.PLAYER, keys: new Set(), n: 0 };
+        p.keys.add(r.KEY); p.n += 1; per.set(r.SLUG, p);
+      });
+      const top = [...per.values()].sort((a, b) => b.keys.size - a.keys.size || b.n - a.n).slice(0, 10);
+      let html = `<h2 class="ui-section-title">Most decorated</h2>
+        <div class="ui-table-wrap ach-board"><table class="ui-table ui-table--dense">
+          <thead><tr><th>#</th><th>Player</th><th class="right">Achievements</th><th class="right">Times earned</th></tr></thead>
+          <tbody>${top.map((p, i) => `<tr><td>${i + 1}</td><td>${link(p.slug, p.name)}</td>
+            <td class="right strong">${p.keys.size}</td><td class="right">${p.n}</td></tr>`).join('')}</tbody>
+        </table></div>`;
+
+      const groups = [...new Set(defs.map(d => d.GROUP))];
+      groups.forEach(g => {
+        html += `<h2 class="ui-section-title ach-section">${esc(g)}</h2><div class="ach-grid">`;
+        defs.filter(d => d.GROUP === g).forEach(d => {
+          const mine = rows.filter(r => r.KEY === d.KEY);
+          const by = new Map();
+          mine.forEach(r => {
+            const h = by.get(r.SLUG) || { slug: r.SLUG, name: r.PLAYER, list: [] };
+            h.list.push(r); by.set(r.SLUG, h);
+          });
+          // Latest first: whoever earned it most recently leads.
+          const latest = h => h.list.map(r => r.SEASON + (r.DATE || '~')).sort().pop();
+          const holders = [...by.values()].sort((a, b) => latest(b).localeCompare(latest(a)));
+          const item = h => {
+            const last = h.list.slice().sort((a, b) => (a.SEASON + a.DATE).localeCompare(b.SEASON + b.DATE)).pop();
+            const meta = h.list.length > 1
+              ? h.list.map(r => r.SEASON).filter((s, i, a) => a.indexOf(s) === i).join(', ')
+              : [last.SEASON, last.DETAIL].filter(Boolean).join(' · ');
+            return `<li><span>${link(h.slug, h.name)}${h.list.length > 1 ? `<span class="ach-x">×${h.list.length}</span>` : ''}</span>
+              <span class="ach-meta" title="${esc(meta)}">${esc(meta)}</span></li>`;
+          };
+          const stat = holders.length
+            ? `<div class="ach-stat">${holders.length} player${holders.length === 1 ? '' : 's'} · ${mine.length} time${mine.length === 1 ? '' : 's'}</div>`
+            : '<div class="ach-stat none">Nobody yet</div>';
+          html += `<div class="ach-card" id="${esc(d.KEY)}">
+              <div class="ach-name">${esc(d.NAME)}</div>
+              <div class="ach-desc">${esc(d.DESCRIPTION)}</div>
+              ${stat}
+              <ul class="ach-list">${holders.slice(0, SHOW).map(item).join('')}</ul>
+              ${holders.length > SHOW ? `<ul class="ach-list" hidden>${holders.slice(SHOW).map(item).join('')}</ul>
+                <button class="ui-btn ui-btn--sm ach-more" type="button" data-n="${holders.length}">Show all ${holders.length}</button>` : ''}
+            </div>`;
+        });
+        html += '</div>';
+      });
+      root.innerHTML = html;
+      root.querySelectorAll('.ach-more').forEach(btn => btn.addEventListener('click', () => {
+        const rest = btn.previousElementSibling;
+        rest.hidden = !rest.hidden;
+        btn.textContent = rest.hidden ? `Show all ${btn.dataset.n}` : 'Show fewer';
+      }));
+      // The cards are drawn after load, so jump to a #key link now that it exists.
+      if (location.hash) document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView();
+    }).catch(() => {
+      document.getElementById('root').innerHTML = '<div id="status">Failed to load achievements.</div>';
+    });
+  })();
+  </script>
+  <script src="/nav.js"></script>
+  <script src="/token-badge.js"></script>
+</body>
+</html>

@@ -1789,6 +1789,8 @@ const NAV_SECTIONS = [
     { title: 'Stat Lab', href: '/stats/', icon: 'list', also: ['/h2h', '/frivolities'], keywords: ['stats', 'leaders', 'leaderboards', 'explore'] },
     { title: 'Career Leaders', href: '/stats/totals', icon: 'steps', searchOnly: true },
     { title: 'Single-Game Highs', href: '/stats/highs', icon: 'spike', searchOnly: true },
+    { title: 'Player Achievements', href: '/stats/achievements/', icon: 'medal', searchOnly: true,
+      keywords: ['achievements', 'badges', '50/40/90', 'iron man', '2k club', 'triple-double'] },
     { title: 'Team Records', href: '/stats/team-records', icon: 'trophy', searchOnly: true,
       keywords: ['biggest win', 'blowout', 'win streak', 'losing streak', 'best record', 'most points'] },
     { title: 'Stream vs Sim', href: '/stats/stream-sim', icon: 'tv', searchOnly: true, keywords: ['streamed', 'quick sim', 'pace'] },

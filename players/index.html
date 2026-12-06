@@ -650,6 +650,19 @@
       .hero-row > .ui-radar--card { display: flex; }
       .hero-row > .ui-radar--card .similar { align-self: stretch; }
     }
+    /* Achievements: one tile per achievement he holds. */
+    .ach-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: var(--space-3); align-items: start; }
+    .ach-tile { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: var(--space-3); }
+    .ach-top { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-2); }
+    .ach-name { font-family: var(--font-display); font-weight: 700; letter-spacing: 0.02em; color: var(--text-primary); text-decoration: none; }
+    .ach-name:hover { color: var(--link); text-decoration: none; }
+    .ach-count { font-family: var(--font-display); font-weight: 700; color: var(--gold); font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .ach-desc { font-size: var(--text-xs); color: var(--text-muted); margin-top: 0.15rem; }
+    .ach-when { list-style: none; margin: var(--space-2) 0 0; padding: 0; font-size: var(--text-sm); color: var(--text-secondary); }
+    .ach-when li { padding: 0.1rem 0; }
+    .ach-when .ach-season { color: var(--text-muted); font-variant-numeric: tabular-nums; margin-right: 0.35rem; }
+    .ach-rare { font-size: var(--text-xs); color: var(--text-muted); margin-top: var(--space-2); }
+    .ach-rare.is-rare { color: var(--gold); }
     /* Feats & Streaks, side by side on a wide screen. */
     .ins-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: var(--space-4); align-items: start; }
     .ins-grid .ui-table-wrap { margin: 0; }
@@ -1046,6 +1059,57 @@
     });
     container.appendChild(el('career-line-note', note));
     container.appendChild(wrap);
+  }
+
+  // Player achievements: built by nbn-api stats_build/achievements.py, which
+  // also writes the catalog (names, descriptions, order), so nothing about
+  // an achievement is defined here. Renders nothing if he has none.
+  function renderAchievements(container, slug) {
+    Promise.all([
+      fetch('/players/player-achievement-defs.csv').then(r => (r.ok ? r.text() : '')),
+      fetch('/players/player-achievements.csv').then(r => (r.ok ? r.text() : '')),
+    ]).then(([defsText, achText]) => {
+      if (!defsText || !achText) return;
+      const defs = parseCSV(defsText);
+      const all = parseCSV(achText);
+      const mine = all.filter(a => a.SLUG === slug);
+      if (!mine.length) return;
+      const holders = {};
+      all.forEach(a => { (holders[a.KEY] = holders[a.KEY] || new Set()).add(a.SLUG); });
+      const players = new Set(allPlayerSeasons.filter(r => r.SEASON !== 'NA' && +r.G > 0).map(r => r.SLUG)).size || 1;
+      const fmtDay = iso => {
+        const [y, m, d] = iso.split('-').map(Number);
+        return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+      };
+
+      const held = defs.filter(d => mine.some(a => a.KEY === d.KEY));
+      sectionHead(container, `Achievements · ${held.length}`);
+      const grid = document.createElement('div');
+      grid.className = 'ach-grid';
+      held.forEach(d => {
+        const times = mine.filter(a => a.KEY === d.KEY)
+          .sort((x, y) => (y.SEASON + y.DATE).localeCompare(x.SEASON + x.DATE));
+        const share = holders[d.KEY].size / players;
+        const tile = document.createElement('div');
+        tile.className = 'ach-tile';
+        const shown = times.slice(0, 4).map(a => {
+          const bits = [a.DETAIL, a.DATE ? fmtDay(a.DATE) : ''].filter(Boolean).join(' · ');
+          const po = a.TYPE === 'PLAYOFF' && d.GROUP !== 'Playoffs' ? ' playoffs' : '';
+          return `<li><span class="ach-season">${NBN.esc(a.SEASON + po)}</span>${NBN.esc(bits)}</li>`;
+        }).join('');
+        const more = times.length > 4 ? `<li class="ach-season">and ${times.length - 4} more</li>` : '';
+        tile.innerHTML = `
+          <div class="ach-top">
+            <a class="ach-name" href="/stats/achievements/#${encodeURIComponent(d.KEY)}">${NBN.esc(d.NAME)}</a>
+            ${times.length > 1 ? `<span class="ach-count">×${times.length}</span>` : ''}
+          </div>
+          <div class="ach-desc">${NBN.esc(d.DESCRIPTION)}</div>
+          <ul class="ach-when">${shown}${more}</ul>
+          <div class="ach-rare${share < 0.02 ? ' is-rare' : ''}">${holders[d.KEY].size === 1 ? 'The only player with this' : `${holders[d.KEY].size} players have this (${share < 0.01 ? '<1' : Math.round(share * 100)}%)`}</div>`;
+        grid.appendChild(tile);
+      });
+      container.appendChild(grid);
+    }).catch(() => {});
   }
 
   // Feats, streaks and teammates: GET /api/players/{slug}/insights, which
@@ -3577,6 +3641,9 @@
     const careerTotalsEl = document.createElement('div');
     careerSec.appendChild(careerTotalsEl);
     renderCareerTotals(careerTotalsEl, slug, allPlayerSeasons, allPoRows.length ? allPoRows : null);
+    const achievementsEl = document.createElement('div');
+    careerSec.appendChild(achievementsEl);
+    renderAchievements(achievementsEl, slug);
     const insightsEl = document.createElement('div');
     careerSec.appendChild(insightsEl);
     renderInsights(insightsEl, slug);
