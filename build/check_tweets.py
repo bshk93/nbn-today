@@ -30,8 +30,13 @@ checked against where they come from:
     Market Movers figures it. In an @NBNTicker tweet every "%" and "NB¥" must
     be one of these, so nothing it says goes unchecked.
 
-Season and career numbers ("31.2 ppg", "10,000 career points") are not
-checked here; the skill says where they must come from.
+@NBNLadder and @NBNMilestones quote award-race moves, league leaders and
+career marks. Each of their tweets cites `fact`, ids from
+`node build/tweet_facts.js <date>`, and every number in it is either a box
+score claim checked above or appears in one of the cited facts.
+
+Other accounts' season and career numbers ("31.2 ppg", "10,000 career points")
+are not checked here; the skill says where they must come from.
 
     python3 build/check_tweets.py tweets.json [--out post.json] [--api URL]
 
@@ -43,8 +48,10 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import subprocess
 import sys
 import urllib.request
+from pathlib import Path
 from datetime import date as Date, timedelta
 
 STAT_WORDS = {
@@ -65,7 +72,7 @@ SCORE_RE = re.compile(r"(?<![\d.])(\d{2,3})\s*[-–]\s*(\d{2,3})(?![\d.])")
 
 # The one line an account is meant to repeat. Anything else it says twice in
 # two weeks is a rut, catchphrase or not.
-CATCHPHRASES = {"TripPenimore": ["built the right way"]}
+CATCHPHRASES = {"TripPenimore": ["built the right way"], "PurpleReceipts": ["receipt"]}
 # Reports what happened in the ledger; "converted to a two-way" twice is news.
 NO_REPEAT_CHECK = {"NBNInsider"}
 # Short stock lines a four-word match misses. Each may appear once in the
@@ -97,6 +104,11 @@ MOVE_RE = re.compile(r"\b([A-Z]{2,3})\s+(?:" + PRICE + r"\s+)?([▲▼+\-−])\s
 PRICE_RE = re.compile(r"\b([A-Z]{2,3})\s+(?:(?:at|to|now)\s+)?" + PRICE)
 # Every "%" and "NB¥" in these accounts' tweets must be a checked price or move.
 TICKER_HANDLES = {"NBNTicker"}
+# Accounts that may only say what build/tweet_facts.js printed for the day.
+FACT_HANDLES = {"NBNLadder", "NBNMilestones"}
+NUM_RE = re.compile(r"\d[\d,]*(?:\.\d+)?")
+# Keys the checker reads and strips before posting.
+CHECK_ONLY = {"about", "fact"}
 
 
 def words(text: str) -> list[str]:
@@ -168,6 +180,49 @@ def fantasy_points(line: dict, scoring: dict) -> float:
     if tens >= 3:
         pts += scoring["TD"]
     return round(pts, 2)
+
+
+def load_facts(api: str, date: str) -> tuple[dict, str | None]:
+    """{id: fact} from build/tweet_facts.js, or ({}, why) when it can't run."""
+    script = Path(__file__).with_name("tweet_facts.js")
+    r = subprocess.run(["node", str(script), date, "--api", api], capture_output=True, text=True, timeout=120)
+    if r.returncode:
+        return {}, (r.stderr.strip() or f"tweet_facts.js exited {r.returncode}")
+    return {f["id"]: f for f in json.loads(r.stdout)["facts"]}, None
+
+
+def nums(text: str) -> list[str]:
+    return [n.replace(",", "") for n in NUM_RE.findall(text)]
+
+
+def check_facts(batch: dict, facts: dict, why: str | None) -> list[str]:
+    """@NBNLadder / @NBNMilestones: see the module docstring."""
+    problems = []
+    for i, t in enumerate(batch["tweets"], 1):
+        if t.get("handle") not in FACT_HANDLES:
+            continue
+        where = f"tweet {i} (@{t['handle']})"
+        if why:
+            problems.append(f"{where}: no facts to check against: {why}")
+            continue
+        ids = t.get("fact") or []
+        ids = [ids] if isinstance(ids, str) else ids
+        if not ids:
+            problems.append(f"{where}: cites no `fact`")
+            continue
+        unknown = [x for x in ids if x not in facts]
+        if unknown:
+            problems.append(f"{where}: no fact {', '.join(unknown)} for {batch['date']}")
+            continue
+        text = t.get("text", "")
+        # Box score claims and final scores are checked by check(); take them out.
+        rest = SCORE_RE.sub(" ", STAT_RE.sub(" ", text))
+        have = {n for x in ids for n in nums(facts[x]["text"])}
+        stray = [n for n in nums(rest) if n not in have]
+        if stray:
+            problems.append(f"{where}: {', '.join(stray)} not in the cited facts "
+                            f"({'; '.join(facts[x]['text'] for x in ids)})")
+    return problems
 
 
 def load_json(url: str):
@@ -318,11 +373,13 @@ def main():
                              load_prices(args.api, batch["date"]),
                              load_json(f"{args.api}/api/pickem/{batch['date']}")["scoring"])
     problems += check_repeats(batch, load_recent(args.api))
+    if any(t.get("handle") in FACT_HANDLES for t in batch["tweets"]):
+        problems += check_facts(batch, *load_facts(args.api, batch["date"]))
     if problems:
         print("\n".join(problems))
         sys.exit(1)
     body = {"date": batch["date"],
-            "tweets": [{k: v for k, v in t.items() if k != "about"} for t in batch["tweets"]]}
+            "tweets": [{k: v for k, v in t.items() if k not in CHECK_ONLY} for t in batch["tweets"]]}
     if args.out:
         json.dump(body, open(args.out, "w"), indent=1)
     print(f"ok: {len(body['tweets'])} tweets for {batch['date']}")

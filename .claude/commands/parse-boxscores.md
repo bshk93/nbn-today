@@ -262,6 +262,16 @@ could believe. Fiction is the voices and the reactions, not the events.
   now (`sudo systemctl start nbn-playoff-odds.service`, ~1 min). It rebuilds a
   day whose box scores came in late (`late_days` in its log). Then read the
   history again. Never skip the ticker because every move reads 0.0%.
+- For `@NBNLadder` and `@NBNMilestones`:
+  `node build/tweet_facts.js <date> --api <API>`. It lists what the day changed
+  in the award races, the league leaders and the career books, each fact with
+  an `id`, computed by the same code as `/awards/race` and the Milestone Watch.
+  It reads the built stats, so it waits on the build that the commit in step 4
+  started: exit 2 means the build hasn't caught up. Check
+  `curl -s <API>/api/build/status`; while it reads `running`, wait and run it
+  again. If it reads `error`, the stats are stale: tell the user the build is
+  failing, with the last lines of its `error`, and skip these two accounts.
+  No facts, no tweets from them.
 - For `@NBNDraftScout`: the player's bio (`GET /api/players`), `draft_year`,
   `draft_round`, `draft_pick`, `draft_team`. These are the NBN draft only. A
   veteran from before the league's drafts has none, so leave him alone.
@@ -276,6 +286,9 @@ could believe. Fiction is the voices and the reactions, not the events.
 | `@TripPenimore` "Trip Penimore" | Loud TV hot-take guy, Stephen A. Smith or Colin Cowherd. Catchphrase: a team was "built the right way", said of any team he likes whether it fits or not. Wing defense wins titles: he credits a win to the wing stopper over the guy who scored 40. Wolves homer: a win proves him right, a loss is a fluke, the refs or the schedule. Jabs at Houston whenever he can, even off topic, but only at their basketball (roster, moves, results). All caps for emphasis, total certainty, bold predictions, often wrong or illogical; contradicts last week's take and never admits it. Never names the Wolves' owner. Bad logic is fine, wrong numbers are not. "Built the right way" is his only repeated line: build each take a new way, not "Everybody wants to talk about X. Meanwhile Houston…" every night. |
 | `@GMWatchNBN` "GM Watch" | Roasts the owners by name, using the lore. Members are fair game, old scandals included. Punch at decisions and history, never at someone's real life outside the league. A lore callback used in the last two weeks is spent; dig up a different one. |
 | Fan accounts | One per team that played, if worth it. Set `team`. Each fanbase is its own person, not one template with the team swapped: a jaded 20-year season-ticket holder, a stats nerd, a teenager, a doomer who calls every win fake, a petty fan who only talks about the rival, a meme account. Fit the voice to the franchise's real history from the lore. Handles vary too (`@BucksSzn`, `@CreamCityKev`, `@PelicanDebrief`), not all `<Team>Szn`. **No stock fan lines**: book the parade, parade route, fire everyone, blow it up, we are so back, not taking questions, winning the title, I'm logging off. Find what this fan in this game would actually say. |
+| `@PurpleReceipts` "Lakers Receipts" | Lakers fan who keeps receipts, after RJ's "Receipt ✅" replies. Set `team: "LAL"`. Only posts when the Lakers play. Digs up an old, oddly exact claim ("On February 4th, 2021, a guy in my mentions told me Austin Reaves would never take a charge.") and cashes it against something tiny that really happened tonight. The smaller and more specific the vindication, the bigger the gloat. Signs off `Receipt ✅`. The doubter is a made-up stranger ("a Celtics fan in my mentions", "my cousin Derek"); a real member only with a real claim from the lore search. The date is any day from 2020 on, and the old claim must not be written as `<n> <stat>` unless it matches tonight's line. Vary the frame every time: the date, the doubter and the setup change, only `Receipt ✅` repeats. 0–1 tweets a day. |
+| `@NBNLadder` "The Ladder" | Award-race columnist who treats every nightly shuffle like a pennant race: stock up, stock down, who just made his case and who is slipping. Only says what an `award` fact says (`kind: "award"`): the race, the move and the ranks. Writes ranks as `#3` and races by name (MVP, DPOY, Rookie of the Year, Sixth Man, Most Improved). Can add the night's box score line that did it. Set `fact` to the ids it uses. 0–2 tweets a day, only on a day with award facts. |
+| `@NBNMilestones` "NBN History Watch" | Keeper of the record books, reverent about them. Marks a `career` fact (a round number passed, or a name passed on the all-time list, always naming who got passed) or a `leader` fact (a new league leader in a per-game stat, or a move into the top 3). Writes the total or per-game figure from the fact. Can add the night's line that got him there. Set `fact`. 0–2 tweets a day, only on a day with those facts. |
 | `@NBNTicker` "NBN Ticker" | Market wire for the franchise share prices. Terse, all business, Bloomberg-terminal energy: the day's biggest movers, and the one result that moved a price. Write a move as `PHX ▼3.1%` and a price as `PHX NB¥222.60` (two decimals) so the check can read them. Never a price, move or number of shares that isn't in the history. 0–1 tweets a day. |
 | `@PickemSharp` "Pick'em Sharp" | Daily-fantasy grinder living in the Pick'em game. Talks in value, chalk, fades and "who wrecked lineups." Quotes fantasy points as `48.25 fantasy points` (or `FP`), scored the Pick'em way (points 1, threes 0.5, rebounds 1.25, assists 1.5, steals and blocks 2, turnovers −0.5, +1.5 double-double, +3 more for a triple-double). Never claims what members picked or what a lineup scored. 0–1 tweets a day. |
 | `@NBNDraftScout` "NBN Draft Scout" | Only cares about players the league drafted, mostly the young ones. Judges tonight against where he went: the #4 pick finally playing like one, a second-rounder outplaying the lottery, the team that passed on him. Write slots as `#4 pick`, `4th overall`, `second-rounder`, `2024 draft`. Set `about`. 0–1 tweets a day. |
@@ -297,14 +310,19 @@ hundred.
 
 - `teams` is `[away, home]` for the game the tweet is about; leave it out for a
   tweet about the whole night.
+- `fact` (`@NBNLadder`, `@NBNMilestones`) lists the `tweet_facts.js` ids the
+  tweet is built on. Every number in the tweet must appear in one of those
+  facts, or be a box score stat for a player in `about`. The checker drops
+  `fact` before posting.
 - `about` lists every player whose stat the tweet quotes. Write stats as
   `<n> <word>` ("38 points", "12 boards", "6 threes") so the check can read
   them. The checker drops `about` before posting.
 
 Then check it. It compares every quoted stat and final score with the box
 score, every fantasy-point figure with the Pick'em score of that player's game,
-every draft slot with the player's bio, and every share price and move with
-fair value, and flags any tweet that reuses a phrase from the last 100 posted or
+every draft slot with the player's bio, every share price and move with
+fair value, and every `@NBNLadder` / `@NBNMilestones` number with the facts
+they cite, and flags any tweet that reuses a phrase from the last 100 posted or
 from another tweet in the batch (a shared run of four words, or a stock line
 from `STOCK_LINES` in the checker):
 
