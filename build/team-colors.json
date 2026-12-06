@@ -78,7 +78,13 @@
   "MIA": {
     "primary": "#5E1030",
     "accent": "#F9A01B",
-    "chart": "#98002E"
+    "chart": "#98002E",
+    "theme": {
+      "_why": "Miami Vice: the Heat's own wine and gold made a Cavs theme. Teal night, Vice pink, Vice blue links.",
+      "primary": "#0E4A5C",
+      "accent": "#DB3EB1",
+      "link": "#41B6E6"
+    }
   },
   "MIL": {
     "primary": "#00471B",

@@ -122,6 +122,14 @@ were shipped on PHX audited in full plus SAS/IND/BKN/POR/MIL sampled — the
 colours most likely to break a recipe: pale accents, near-black primaries,
 cream.
 
+> **A team's theme can use other colours than the team.** An optional
+> `theme: {primary, accent, link?}` on a team in `build/team-colors.json`
+> overrides its colours for the theme only; `team-colors.css` and charts keep
+> the team's own. `link` gives `--link` / `--accent-light` their own hue.
+> Miami uses it (2026-12-06): wine and gold made a near-copy of the Cavs
+> theme, so the Heat theme is Miami Vice instead, teal night with Vice pink
+> and Vice blue.
+
 > `build/team-colors.json` is the generator's colour source. Three older
 > hardcoded copies of team colours still exist (`champions/index.html`,
 > `frivolities/index.html`, `nbn-api/routers/discord.py`) and are **not** fed

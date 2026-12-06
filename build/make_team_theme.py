@@ -222,9 +222,14 @@ SEMANTIC_EDGE = {"--danger-border", "--danger-border-strong", "--danger-alt-bord
 # changes colour, so these stay in the bare :root and are never copied into a
 # team block. --heat-text-l is colour but tracks dark vs light, and every team
 # theme is dark, so the :root value is already right.
+# --cat-* and --series-* are categorical chart colours, the same in every dark
+# theme, and --shadow-overlay / --focus-ring are built from tokens a team block
+# already sets, so the :root value resolves to the team's colours anyway.
 SKIP = {"--font-sans", "--font-mono", "--font-display", "--heat-text-l",
-        "--page-width", "--page-width-wide", "--radius-sm", "--radius"}
-SKIP_PREFIXES = ("--text-xs", "--text-sm", "--text-base", "--text-md", "--text-lg", "--text-xl", "--space-")
+        "--page-width", "--page-width-wide", "--radius-sm", "--radius",
+        "--band-height", "--band-image", "--shadow-overlay", "--focus-ring"}
+SKIP_PREFIXES = ("--text-xs", "--text-sm", "--text-base", "--text-md", "--text-lg", "--text-xl",
+                 "--text-2xl", "--space-", "--cat-", "--series-")
 
 
 def _skipped(token):
@@ -244,10 +249,15 @@ def parse_root_block(css_text):
     return out
 
 
-def build_theme(primary, accent, base):
-    """base: [(token, dark-theme value)] → {token: new value}."""
+def build_theme(primary, accent, base, link=None):
+    """base: [(token, dark-theme value)] → {token: new value}.
+
+    link, when given, is a third hue for --link and --accent-light only; the
+    rest of the accent family stays on the accent. Miami's Vice theme is the
+    one user: pink buttons, Vice blue links."""
     _, C_p, h_p = hex_to_lch(primary)
     _, C_a, h_a = hex_to_lch(accent)
+    _, C_l, h_l = hex_to_lch(link) if link else (0, C_a, h_a)
     p_neutral, a_neutral = C_p < NEUTRAL_CHROMA, C_a < NEUTRAL_CHROMA
     out = {}
 
@@ -278,9 +288,12 @@ def build_theme(primary, accent, base):
                 C = C_NEUTRAL_ACCENT
             elif token == "--muted-border":
                 C = C_base
+            elif link and token in ("--link", "--accent-light"):
+                C = max(C_base, min(C_l, 0.20))
             else:
                 C = max(C_base, min(C_a, 0.20))
-            out[token] = lch_to_hex(L, C, h_a)
+            hue = h_l if link and token in ("--link", "--accent-light") else h_a
+            out[token] = lch_to_hex(L, C, hue)
         elif token.startswith("rgba") or not value.startswith("#"):
             out[token] = value
         else:
@@ -319,9 +332,12 @@ def build_theme(primary, accent, base):
     # teams — every one with a red accent — landed at 4.45-4.49 against 4.5:
     # invisible by eye, a real failure in an audit. Capped at what the dark
     # theme itself achieves, per the rule in pass 2.
-    accent_bar = min(4.5, contrast(dict(base)["--accent"], dict(base)["--bg-page"]))
-    if contrast(out["--accent"], page) < accent_bar:
-        out["--accent"] = lighten_until(out["--accent"], page, accent_bar)
+    # The card is lighter than the page, so it is the stricter of the two:
+    # checking only the page left eleven teams at 4.25-4.45 on cards.
+    for surface, base_surface in ((page, "--bg-page"), (card, "--bg-card")):
+        accent_bar = min(4.5, contrast(dict(base)["--accent"], dict(base)[base_surface]))
+        if contrast(out["--accent"], surface) < accent_bar:
+            out["--accent"] = lighten_until(out["--accent"], surface, accent_bar)
 
     # --text-on-accent is a label on a *surface*, and it lands on more than
     # one: the site paints its primary buttons with --accent-dark, not
@@ -474,8 +490,11 @@ def main():
     for abbr in teams:
         if abbr not in colors:
             sys.exit(f"no colours on file for {abbr}")
-        primary, accent = colors[abbr]["primary"], colors[abbr]["accent"]
-        values, page, card = build_theme(primary, accent, base)
+        # "theme" overrides the team's own colours for its site theme only; the
+        # team keeps primary/accent everywhere else (team-colors.css, charts).
+        src = colors[abbr].get("theme", colors[abbr])
+        primary, accent, link = src["primary"], src["accent"], src.get("link")
+        values, page, card = build_theme(primary, accent, base, link)
         missing = [t for t, _ in base if not _skipped(t) and t not in values]
         if missing:
             sys.exit(f"{abbr}: recipe produced no value for {missing}")
@@ -488,7 +507,8 @@ def main():
             continue
         for c in complaints:
             print(f"  {abbr} WARNING  {c}", file=sys.stderr)
-        block = render_block(abbr, primary, accent, values, base, page, card)
+        block = render_block(abbr, primary, accent + (f" / {link}" if link else ""),
+                             values, base, page, card)
         if args.write:
             css_text = upsert(css_text, abbr, block)
             print(f"{abbr}: {len(values)} tokens")
