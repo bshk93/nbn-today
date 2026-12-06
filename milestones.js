@@ -187,5 +187,5 @@ const Milestones = (() => {
     return g <= 1 ? 'next game' : `~${g} games`;
   }
 
-  return { STATS, load, seasonRows, upcoming, describe, eta };
+  return { STATS, TOP_N, parseCSV, careers, load, seasonRows, upcoming, describe, eta };
 })();
