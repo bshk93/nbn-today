@@ -16,6 +16,15 @@ if (!document.querySelector('script[src="/my-team.js"]')) {
   document.head.appendChild(s);
 }
 
+// December snow (snow.js). The date check is here so the other eleven months
+// fetch nothing.
+const _SNOW_SEASON = new Date().getMonth() === 11;
+if (_SNOW_SEASON && !document.querySelector('script[src="/snow.js"]')) {
+  const s = document.createElement('script');
+  s.src = '/snow.js';
+  document.head.appendChild(s);
+}
+
 // ── Icons ────────────────────────────────────────────────────────────────────
 // Inline SVGs for the nav-action buttons, so search/inbox/profile render as
 // crisp stroked line icons instead of emoji glyphs (which vary in weight and
@@ -1443,6 +1452,25 @@ function _mineToggle(team) {
   return frag;
 }
 
+// "Snow": switches snow.js off or back on for this browser. December only,
+// like the snow.
+function _snowToggle() {
+  const row = _acctItem('button', 'Snow', 'star');
+  row.querySelector('.sb-acct-item-icon').textContent = '\u2744\uFE0E';  // text glyph, as in snow.js
+  row.insertAdjacentHTML('beforeend', '<span class="sb-acct-item-meta"></span>');
+  const meta = row.querySelector('.sb-acct-item-meta');
+  const show = () => { meta.textContent = window.NbnSnow?.on() ? 'On' : 'Off'; };
+  row.addEventListener('click', e => {
+    e.stopPropagation();
+    window.NbnSnow?.set(!window.NbnSnow.on());
+  });
+  show();
+  document.addEventListener('nbn:snow', show);
+  // snow.js may load after the menu is built.
+  document.querySelector('script[src="/snow.js"]')?.addEventListener('load', show);
+  return row;
+}
+
 function _buildAccount() {
   const wrap = document.createElement('div');
   wrap.className = 'sb-account';
@@ -1490,6 +1518,7 @@ function _buildAccount() {
   });
 
   const divider = () => Object.assign(document.createElement('div'), { className: 'sb-acct-divider' });
+  const snow = _SNOW_SEASON ? [_snowToggle()] : [];
 
   // The Change Log, with the version the site is on beside it.
   const changelog = _acctItem('a', 'Change Log', 'tag', '/changelog');
@@ -1509,7 +1538,7 @@ function _buildAccount() {
       if (navBtn && navBtn.tagName === 'BUTTON') { navBtn.click(); return; }
       if (await promptForToken()) location.reload();
     });
-    menu.append(signIn, divider(), themeRow, themeList, changelog);
+    menu.append(signIn, divider(), themeRow, themeList, ...snow, changelog);
     _refreshThemeMenu();
   };
   signedOut();
@@ -1533,7 +1562,7 @@ function _buildAccount() {
     signOut.classList.add('sb-acct-signout');
     signOut.addEventListener('click', nbnSignOut);
     const teamSlot = document.createElement('div');
-    menu.replaceChildren(head, profile, teamSlot, nby, divider(), themeRow, themeList, changelog, divider(), signOut);
+    menu.replaceChildren(head, profile, teamSlot, nby, divider(), themeRow, themeList, ...snow, changelog, divider(), signOut);
     _refreshThemeMenu();
 
     _fetchBalance().then(b => { if (b != null) headSub.textContent = 'NB¥ ' + b.toLocaleString('en-US', { maximumFractionDigits: 0 }); });
