@@ -154,6 +154,16 @@ SCHEMA = {
          "OBPM", "DBPM", "BPM", "VORP"],
         400, "stats/seasons/index.html (Advanced), players/index.html (Advanced)",
     ),
+    # Player achievements (nbn-api stats_build/achievements.py): the catalog,
+    # and one row per time a player earned one.
+    "players/player-achievement-defs.csv": (
+        ["KEY", "NAME", "GROUP", "DESCRIPTION"],
+        40, "stats/achievements/index.html, players/index.html (Career)",
+    ),
+    "players/player-achievements.csv": (
+        ["SLUG", "PLAYER", "KEY", "SEASON", "TYPE", "TEAM", "DATE", "DETAIL"],
+        500, "stats/achievements/index.html, players/index.html (Career)",
+    ),
     "data/h2h-alltime.csv": (["TEAM"] + H2H_COLS, 30, "h2h/index.html"),
     "data/h2h-playoffs.csv": (["TEAM"] + H2H_COLS, 1, "h2h/index.html"),
     "data/h2h-owners.csv": (["OWNER"] + H2H_COLS, 1, "h2h/index.html"),
