@@ -47,9 +47,12 @@ and to give NBN Today and Discord something to roast.
 - **Versioned formula.** A formula change rewrites all history, which is fine
   for flavor. The page shows "Model v1" so a change is visible, and the
   constants live in one place.
-- **Valuation only uses full-history inputs.** Winning, playoffs, titles and
-  awards exist for every season; payroll does not. Payroll feeds profit, never
-  valuation, so the valuation plot has no step where a data source begins.
+- **Valuation reads profit where it exists (v6).** Winning, playoffs, titles
+  and awards exist for every season; payroll only from 26-27. A season with no
+  payroll is valued on revenue alone, which prices it as an average earner, so
+  a team far from the league's margin steps at 26-27. That step is wanted:
+  until v6 the books priced a team deep in the tax (CLE, 3rd) as one of the
+  richest while the market priced it near the bottom (2026-12-07).
 
 ## What the data supports
 
@@ -175,7 +178,8 @@ valuation. It makes a full arena worth more than its tickets.
 The NBA pays its tax out to the teams that didn't pay any, and so does this:
 the season's whole tax bill, split evenly among every team with no bill.
 Only for a season where all 30 teams have payroll on record, so it is
-payroll-era only and, like payroll, counts toward profit and never valuation.
+payroll-era only and, like payroll, counts toward profit (and so, from v6,
+toward valuation's profit part).
 Shown as "Share of other teams' luxury tax".
 
 ## Expenses (26-27 on)
@@ -210,7 +214,17 @@ labels ("Paid to not employ him", "Hot dogs, mostly") read as broken English.
   the trailing average in the formula below is level for everyone.
 - Each later season:
 
-  `value = multiple(season) × trailing 3-season mean revenue × brand`
+  `value = multiple(season) × brand × (0.8 × revenue + max(−0.2 × revenue, 0.2 × 6.37 × profit))`
+
+  where `revenue` is the trailing 3-season mean and `profit` the mean over
+  the seasons in that window that have payroll. This is `sale_price`, the
+  same sale fair value prices on its projected seasons (its constants,
+  `SALE_*`, live in `finances.py`). The 6.37 makes an average earner sell
+  for what revenue alone would fetch; a loss can take the value down to
+  75% of the revenue part. With no payroll in the window it is
+  `multiple × brand × revenue`, the formula before v6. Profit here is the
+  P&L's, less NBNTV and plus the in-progress postseason credit below, to
+  match the revenue it sits beside.
 
   - `multiple` is the same for every team and grows by a fixed rate each year
     (start: chosen so 20-21 lands on ¥3.0B, then +6% a year) up to 26-27, so
@@ -263,8 +277,9 @@ Pinned as a test once built:
 - A team that misses the playoffs every season ends below the league average.
 - Spread: top ÷ bottom valuation between 1.8× and 3× (v3; it was 1.3–2× with
   equal markets). The NBA's is about 3×; wider means a term is too strong.
-- No visible step at 25-26 or 26-27, where new data sources begin. Valuation
-  doesn't read payroll or the stream bonus, so any step there is a bug.
+- No visible step at 25-26, or from the stream bonus, which valuation
+  doesn't read. At 26-27 a step from profit is expected (v6); the league
+  average should not step.
 - Fill-rate distribution looks real: some sellouts every season, few games at
   the 0.45 floor.
 
