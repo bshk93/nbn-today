@@ -107,10 +107,10 @@
     /* Floats over the plot, so hovering a pin doesn't push the chart down. */
     .pc-ev { position: absolute; top: 100%; left: 0; z-index: 2; margin-top: 0.3rem; width: max-content; max-width: min(28rem, 80vw); font-size: var(--text-xs); color: var(--text-secondary); background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 0.3rem 0.5rem; pointer-events: none; }
     .pc-ev-row { display: flex; align-items: baseline; gap: 0.35rem; }
-    .pc-pin { display: inline-block; width: 0.55rem; height: 0.55rem; border-radius: 50%; border: 2px solid; flex: none; align-self: center; }
-    .pc-pin.trade { border-color: var(--accent); }
-    .pc-pin.move { border-color: var(--text-secondary); }
-    .pc-pin.injury { border-color: var(--warning); }
+    .pc-pin { display: inline-block; width: 2px; height: 0.6rem; background: currentColor; flex: none; align-self: center; }
+    .pc-pin.trade { color: var(--accent); }
+    .pc-pin.move { color: var(--text-secondary); }
+    .pc-pin.injury { color: var(--warning); }
     .pc-foot .pc-pin { margin-left: 0.5rem; }
     .pc-key { display: inline-block; width: 0.8rem; height: 0.6rem; border-radius: var(--radius-sm); background: color-mix(in srgb, var(--purple) 18%, transparent); }
     @media (max-width: 600px) {
@@ -823,7 +823,7 @@ function alignCompare(base, other) {
 // ranges: [{label, pick() -> [{date, price, is_playoff?, diff?, opp?, season?}]}]
 // opts.compare ({options, load(ticker) -> points}) adds a Compare picker that
 // overlays a second ticker as % change; opts.ticker names the base one.
-// opts.events (async () -> [{date, kind, text}]) pins each event on the line at
+// opts.events (async () -> [{date, kind, text}]) marks each event under the line at
 // the first game on or after it, the first price it could move. The All range
 // pins trades only, so six seasons of signings don't bury the line.
 const PIN_TONE = { trade: '--accent', move: '--text-secondary', injury: '--warning' };
@@ -1079,16 +1079,20 @@ function mountPriceChart(host, ranges, initial, opts = {}) {
             }
             ctx.restore();
           }
-          // Event pins: a ring on the base line, coloured by its biggest event.
+          // Event marks: a short faint tick on the plot's bottom edge, coloured
+          // by its biggest event, so the line itself stays clean. The hovered
+          // day's tick is drawn full strength; its events are in the readout.
           const meta = c.getDatasetMeta(0).data;
+          const hot = c.getActiveElements()[0]?.index;
           ctx.save();
           ctx.lineWidth = 2;
-          ctx.fillStyle = cssVar('--bg-card') || cssVar('--bg-page');
+          ctx.lineCap = 'round';
           for (const [i, evs] of Object.entries(pins)) {
             const pt = meta[i];
             if (!pt || pt.skip) continue;
+            ctx.globalAlpha = +i === hot ? 1 : 0.45;
             ctx.strokeStyle = cssVar(PIN_TONE[evs[0].kind]);
-            ctx.beginPath(); ctx.arc(pt.x, pt.y, 3.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(pt.x, a.bottom - 1); ctx.lineTo(pt.x, a.bottom - 7); ctx.stroke();
           }
           ctx.restore();
           const act = c.getActiveElements()[0];
