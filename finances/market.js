@@ -32,6 +32,8 @@
     { key: 'price',  group: 'Share', label: 'Price', tip: "What a share would trade at: fair value plus the market's mood: recent news, form, streaks and last season's finals, overdone the way markets overdo them",      get: t => t.mkt, num: true, fmt: t => 'NB¥' + t.mkt.toFixed(2) },
     { key: 'day',    group: 'Share', label: 'Day', tip: "Change in price since the day before the last game day",        get: t => t.day, num: true,
       fmt: t => t.day == null ? '—' : `<span class="${cls(t.day)}">${arrow(t.day)}</span> ${pct(t.day, 2)}` },
+    { key: 'season', group: 'Share', label: 'Season', tip: "Change in price since opening night", get: t => t.season, num: true,
+      fmt: t => t.season == null ? '—' : `<span class="${cls(t.season)}">${pct(t.season)}</span>` },
     { key: 'fair',   group: 'Share', label: 'Fair value', tip: "What a share is worth: the franchise's projected profit and sale price ÷ 30M shares. Moves only when something happens", get: t => t.price, num: true, fmt: t => 'NB¥' + t.price.toFixed(2) },
     { key: 'prem',   group: 'Share', label: 'vs fair', tip: "Price against fair value: above 0 the market is paying up for it, below 0 it's on sale", get: t => t.prem, num: true, fmt: t => `<span class="${cls(t.prem)}">${pct(t.prem * 100)}</span>` },
     { key: 'ps',     group: 'Ratios', label: 'P/S', tip: "Price to sales: market cap ÷ this season's projected revenue", get: t => t.ps, num: true, fmt: t => t.ps == null ? '—' : t.ps.toFixed(1) + '×' },
@@ -433,7 +435,7 @@
       membersReady = fetch(`${API}/members/public`).then(x => x.ok ? x.json() : []).catch(() => []);
       const games = r ? await fetch(`${API}/boxscores/games?season=${encodeURIComponent(r.season)}`).then(x => x.ok ? x.json() : []).catch(() => []) : [];
       if (!r) {
-        document.getElementById('tbody').innerHTML = `<tr><td class="ui-empty" colspan="13">No fair value has been computed yet. It runs hourly with the playoff odds.</td></tr>`;
+        document.getElementById('tbody').innerHTML = `<tr><td class="ui-empty" colspan="14">No fair value has been computed yet. It runs hourly with the playoff odds.</td></tr>`;
         return;
       }
       run = r;
@@ -443,6 +445,7 @@
       const before = history.filter(d => d.date < asOf);
       const prevRow = before[before.length - 1];
       prevDate = prevRow ? prevRow.date : null;
+      const openRow = history.find(d => d.season === run.season);
       for (const t of run.teams) {
         t.mkt = t.market ?? t.price;
         t.prem = t.mkt / t.price - 1;
@@ -450,6 +453,9 @@
         const p = prevRow && prevRow.teams[t.team];
         const prev = p ? (p.market ?? p.price) : null;
         t.day = prev ? (t.mkt / prev - 1) * 100 : null;
+        const o = openRow && openRow.teams[t.team];
+        const open = o ? (o.market ?? o.price) : null;
+        t.season = open ? (t.mkt / open - 1) * 100 : null;
       }
       stockStats();
       renderChips();
@@ -472,7 +478,7 @@
       FinIndexes.mount(document.getElementById('indexes'), { end: asOf, series, notes: events, built, onPick: pickRow, onCompare: FinCompare.set });
       FinCompare.mount(document.getElementById('compare-wrap'), { teams: run.teams, history, events, indexes: built.rows, end: asOf, a: openTeam });
     } catch (e) {
-      document.getElementById('tbody').innerHTML = `<tr><td class="ui-empty" colspan="13">Couldn't load the fair value.</td></tr>`;
+      document.getElementById('tbody').innerHTML = `<tr><td class="ui-empty" colspan="14">Couldn't load the fair value.</td></tr>`;
     }
   }
   const SKELETON = `
@@ -483,7 +489,7 @@
     <div class="fv-wrap"><div class="ui-table-wrap" id="wrap">
       <table class="ui-table ui-table--dense ui-table--sticky-first fv-table">
         <thead><tr id="thgroup"></tr><tr id="thead"></tr></thead>
-        <tbody id="tbody"><tr><td class="ui-loading" colspan="13">Loading…</td></tr></tbody>
+        <tbody id="tbody"><tr><td class="ui-loading" colspan="14">Loading…</td></tr></tbody>
       </table>
     </div></div>
     <div id="compare-wrap"></div>
