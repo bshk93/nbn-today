@@ -214,9 +214,20 @@ Report in a short table: game, final score, rows. Name the games where a
 line, without commentary. Don't send `skip_reward` — the API pays uploaders
 when the screenshots arrive.
 
-### 6. Clean up
+### 6. Clean up and post the results
 
 `rm -rf <scratchpad>/night` once nothing is held (that includes `a/` and `b/`).
+
+The night's results go to Discord `#standings-and-stats` on their own when the
+last scheduled game commits. Post once more for each date you committed, as a
+backstop (a night with a game still missing, or a playoff night); it posts only
+games that haven't gone out, so a repeat sends nothing:
+
+```bash
+curl -s -X POST "<API>/api/discord/post-results?date=<DATE>" -H "Authorization: Bearer <TOKEN>"
+```
+
+Don't mention it in the report unless it fails.
 
 ### 7. Injury reports
 
