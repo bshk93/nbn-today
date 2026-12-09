@@ -28,7 +28,9 @@ checked against where they come from:
   * share prices ("PHX ▼3.1%", "PHX NB¥222.60") are that team's fair value on
     the batch's date and its move from the last earlier day, as the homepage's
     Market Movers figures it. In an @NBNTicker tweet every "%" and "NB¥" must
-    be one of these, so nothing it says goes unchecked.
+    be one of these, so nothing it says goes unchecked. It may quote at most
+    MAX_TICKER_MOVES moves: a list of the day's six movers is the one post it
+    wrote every night, and the cap makes it pick a story instead.
 
 @NBNLadder and @NBNMilestones quote award-race moves, league leaders and
 career marks. Each of their tweets cites `fact`, ids from
@@ -104,6 +106,7 @@ MOVE_RE = re.compile(r"\b([A-Z]{2,3})\s+(?:" + PRICE + r"\s+)?([▲▼+\-−])\s
 PRICE_RE = re.compile(r"\b([A-Z]{2,3})\s+(?:(?:at|to|now)\s+)?" + PRICE)
 # Every "%" and "NB¥" in these accounts' tweets must be a checked price or move.
 TICKER_HANDLES = {"NBNTicker"}
+MAX_TICKER_MOVES = 2
 # Accounts that may only say what build/tweet_facts.js printed for the day.
 FACT_HANDLES = {"NBNLadder", "NBNMilestones"}
 NUM_RE = re.compile(r"\d[\d,]*(?:\.\d+)?")
@@ -289,6 +292,10 @@ def check_extras(batch: dict, games: dict, bios: dict, prices: dict, scoring: di
                 problems.append(f"{where}: draft {kind}{'' if n is None else f' {n}'} matches nobody ({real})")
 
         rest = text
+        moves = MOVE_RE.findall(text)
+        if t.get("handle") in TICKER_HANDLES and len(moves) > MAX_TICKER_MOVES:
+            problems.append(f"{where}: {len(moves)} moves quoted; a movers list again. "
+                            f"Pick one story and quote at most {MAX_TICKER_MOVES}")
         for m in MOVE_RE.finditer(text):
             team, price, sign, pct = m.group(1), m.group(2), m.group(3), float(m.group(4))
             real = prices.get(team)
