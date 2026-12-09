@@ -326,6 +326,27 @@ hundred.
 - `about` lists every player whose stat the tweet quotes. Write stats as
   `<n> <word>` ("38 points", "12 boards", "6 threes") so the check can read
   them. The checker drops `about` before posting.
+- `card` or `media` puts one picture on the tweet. The API makes it when the
+  batch posts and shows it on the homepage card and in the Discord post.
+  **Pictures are for the night's 1–3 best moments, not a habit**: at most 4 a
+  batch (the check stops more), and most nights fewer. A picture should add
+  something the words don't, never repeat the tweet.
+  - `"card": {"kind": "statline", "slug": "<slug>"}`: the player's full line
+    in the tweet's game (needs `teams`), with the final score. For the night's
+    best line, a stat-account or player tweet.
+  - `"card": {"kind": "ticker", "team": "TOR", "days": 14}`: the team's price
+    chart over its last `days` priced days (5–60), today's move marked. For
+    `@NBNTicker` when the shape is the story: a slide, a run, a crash.
+  - `"media": {"kind": "boxscore", "team": "DET"}`: that team's real box
+    score screenshot of the tweet's game (needs `teams`). Good for a fan
+    account or Gary holding up the evidence.
+  - `"media": {"kind": "headshot", "slug": "<slug>"}`: a player's photo,
+    mostly for an account that isn't the player himself.
+
+  A card draws its numbers from the API's data, so it can't contradict the
+  box score. The check confirms the player has a line in that game, the team
+  has a price that day, and so on, because the API refuses the whole batch
+  over a picture it can't make.
 
 Then check it. It compares every quoted stat and final score with the box
 score, every fantasy-point figure with the Pick'em score of that player's game,

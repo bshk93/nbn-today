@@ -32,6 +32,11 @@ checked against where they come from:
     MAX_TICKER_MOVES moves: a list of the day's six movers is the one post it
     wrote every night, and the cap makes it pick a story instead.
 
+A tweet's picture (`card` or `media`, drawn or copied by the API when it
+posts) is checked for what the API would refuse the whole batch over: at most
+MAX_PICTURES, a stat line card's player in the tweet's game, a box score
+picture's team one of the game's two, a ticker card's team priced that day.
+
 @NBNLadder and @NBNMilestones quote award-race moves, league leaders and
 career marks. Each of their tweets cites `fact`, ids from
 `node build/tweet_facts.js <date>`, and every number in it is either a box
@@ -107,6 +112,7 @@ PRICE_RE = re.compile(r"\b([A-Z]{2,3})\s+(?:(?:at|to|now)\s+)?" + PRICE)
 # Every "%" and "NB¥" in these accounts' tweets must be a checked price or move.
 TICKER_HANDLES = {"NBNTicker"}
 MAX_TICKER_MOVES = 2
+MAX_PICTURES = 4   # the API's MAX_BATCH_IMAGES
 # Accounts that may only say what build/tweet_facts.js printed for the day.
 FACT_HANDLES = {"NBNLadder", "NBNMilestones"}
 NUM_RE = re.compile(r"\d[\d,]*(?:\.\d+)?")
@@ -256,6 +262,9 @@ def _num(s: str) -> float:
 def check_extras(batch: dict, games: dict, bios: dict, prices: dict, scoring: dict) -> list[str]:
     """Fantasy points, draft slots and share prices: see the module docstring."""
     problems = []
+    n_pics = sum(1 for t in batch["tweets"] if t.get("card") or t.get("media"))
+    if n_pics > MAX_PICTURES:
+        problems.append(f"{n_pics} pictures in the batch; at most {MAX_PICTURES}")
     for i, t in enumerate(batch["tweets"], 1):
         where = f"tweet {i} (@{t.get('handle', '?')})"
         text = t.get("text", "")
@@ -290,6 +299,25 @@ def check_extras(batch: dict, games: dict, bios: dict, prices: dict, scoring: di
                                  f"R{(bios.get(s) or {}).get('draft_round')} "
                                  f"#{(bios.get(s) or {}).get('draft_pick')}" for s in slugs)
                 problems.append(f"{where}: draft {kind}{'' if n is None else f' {n}'} matches nobody ({real})")
+
+        card, media = t.get("card"), t.get("media")
+        if card and media:
+            problems.append(f"{where}: one picture per tweet, `card` or `media`")
+        pic = card or media or {}
+        kind, teams = pic.get("kind"), list(t.get("teams") or [])
+        if kind == "ticker" and (pic.get("team") or "").upper() not in prices:
+            problems.append(f"{where}: ticker card for {pic.get('team')!r}, which has no price on {batch['date']}")
+        elif kind == "statline":
+            slug = pic.get("slug") or t.get("slug")
+            lines = {p["slug"] for side in ("away_players", "home_players") for p in (game or {}).get(side) or []}
+            if slug not in lines:
+                problems.append(f"{where}: stat line card for {slug!r}, who has no line in the tweet's game")
+        elif kind == "boxscore" and (pic.get("team") or "").upper() not in teams:
+            problems.append(f"{where}: box score picture's team must be one of the tweet's `teams`")
+        elif kind == "headshot" and not (pic.get("slug") or t.get("slug")):
+            problems.append(f"{where}: a headshot needs `slug`")
+        elif pic and kind not in ("ticker", "statline", "boxscore", "headshot"):
+            problems.append(f"{where}: unknown picture kind {kind!r}")
 
         rest = text
         moves = MOVE_RE.findall(text)
