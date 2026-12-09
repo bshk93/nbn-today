@@ -4124,9 +4124,14 @@ function buildPicksTable(picks, teamAbbr, allPicks = []) {
   // sorted "picks I hold" list below and shown as its own section instead.
   const legacyTraded = tag(allPicks.filter(p => notDrafted(p) && isLegacy(p)
                            && p.orig === teamAbbr && p.owner !== teamAbbr), 'legacy');
+  // Traded away = this team's own slot, missing from this team's list. A
+  // contingent pick it has no stake in (owner "PHX|LAC|DET|GSW") counts too;
+  // filtering on a single settled owner hid OKC's whole 2027 draft.
+  const held = new Set(picks.map(p => `${p.year}:${p.round}:${p.orig}`));
   const traded    = [
                        ...tag(allPicks.filter(p => notDrafted(p) && !isLegacy(p)
-                             && p.orig === teamAbbr && p.owner !== teamAbbr && !isTBD(p)), 'traded'),
+                             && p.orig === teamAbbr && p.owner !== teamAbbr
+                             && !held.has(`${p.year}:${p.round}:${p.orig}`)), 'traded'),
                        ...legacyTraded,
                      ].sort((a, b) => a.year - b.year || a.round - b.round);
 
