@@ -18,9 +18,13 @@
   const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   const shortDate = iso => { const [, m, d] = iso.split('-').map(Number); return `${MONTHS[m - 1]} ${d}`; };
 
-  // asOf is the last day with games. After midnight the hourly run starts a
-  // new day before anyone has played it; until a game is in, the page leads
-  // with the day that was played rather than an empty one.
+  // asOf is the day the page shows. After midnight the hourly run starts a
+  // new day before anything has happened in it; until a game or some news
+  // (a transaction, an injury report) lands on it, the page leads with the
+  // last day that had games rather than an empty one. Once today has news it
+  // is today: a trade at noon shows at noon, not after that night's games.
+  // The table's prices are asOf's too, so the chip, the Day column and the
+  // charts all describe the same day.
   let asOf = null, prevDate = null;
   let run = null, history = [], events = {}, sortKey = 'mcap', sortDir = -1, openTeam = null, chart = null;
 
@@ -350,7 +354,7 @@
   function stockStats() {
     const shares = run.league.shares;
     const px = x => x.market ?? x.price;
-    const days = history.filter(d => d.date < run.date).concat([{ date: run.date, teams: Object.fromEntries(run.teams.map(t => [t.team, { market: t.mkt }])) }]);
+    const days = history.filter(d => d.date < asOf).concat([{ date: asOf, teams: Object.fromEntries(run.teams.map(t => [t.team, { market: t.mkt }])) }]);
     const mean = d => { const v = Object.values(d.teams).map(px); return v.reduce((a, b) => a + b, 0) / v.length; };
     const level = days.map(mean);
     const prevAt = days.findIndex(d => d.date === prevDate);
@@ -368,7 +372,7 @@
   function renderChips() {
     document.getElementById('chips').innerHTML = `
       <span class="ui-chip ui-chip--warning">Shadow model · not tradable</span>
-      <span class="ui-chip">As of ${esc(shortDate(asOf))}</span>
+      <span class="ui-chip" title="Last priced ${esc(new Date(run.computed_at).toLocaleString())}">As of ${esc(shortDate(asOf))}${asOf === run.date ? `, ${esc(new Date(run.computed_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }))}` : ''}</span>
       ${index ? `<span class="ui-chip" title="The NBN 30: the average price of all 30 franchises">NBN 30 NB¥${index.level.toFixed(2)}${index.day == null ? '' : ` <span class="${cls(index.day)}">${arrow(index.day)} ${pct(index.day, 2)}</span>`}</span>` : ''}
       <a class="ui-chip" href="/invest/">Wall Street</a>`;
   }
@@ -440,13 +444,19 @@
       }
       run = r;
       history = h.days || [];
+      if (history.length) events = await loadEvents(games, history[0].date);
       const played = (games || []).map(g => g.date).filter(d => d && d <= run.date).sort();
-      asOf = played.length && history.some(d => d.date === played[played.length - 1]) ? played[played.length - 1] : run.date;
+      const lastPlayed = played[played.length - 1];
+      const newsToday = Object.values(events).some(byDay => byDay[run.date]);
+      asOf = !newsToday && lastPlayed && history.some(d => d.date === lastPlayed) ? lastPlayed : run.date;
       const before = history.filter(d => d.date < asOf);
       const prevRow = before[before.length - 1];
       prevDate = prevRow ? prevRow.date : null;
       const openRow = history.find(d => d.season === run.season);
+      const asOfRow = asOf === run.date ? null : history.find(d => d.date === asOf);
       for (const t of run.teams) {
+        const a = asOfRow && asOfRow.teams[t.team];
+        if (a) { t.price = a.price; t.market = a.market; }
         t.mkt = t.market ?? t.price;
         t.prem = t.mkt / t.price - 1;
         t.mcap = t.mkt * run.league.shares;
@@ -462,7 +472,6 @@
       renderHead();
       renderBody();
       renderHow();
-      if (history.length) events = await loadEvents(games, history[0].date);
       if (openTeam) drawChart(openTeam);
       const series = {};
       for (const day of history) {
