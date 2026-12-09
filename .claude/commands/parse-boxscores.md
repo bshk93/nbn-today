@@ -255,10 +255,13 @@ could believe. Fiction is the voices and the reactions, not the events.
   game, a rivalry, a bad night from a star.
 - `curl -s <API>/api/members/public` — who owns each team that
   played (the tenure with `end: null`).
-- `curl -s '<API>/api/tweets?limit=100'` — the last two weeks of tweets. Every
-  account must sound new: no line, joke, sentence frame or lore callback that
-  one of these already used. A fan account that has posted before keeps the
-  voice it had (look it up by handle); a new one gets its own.
+- `python3 build/check_tweets.py --cast <date> --api <API>` — tonight's cast.
+  Not every regular posts every night: it rolls who may post and who rests,
+  Gary's mode, and whether one account gets a thread, and prints each posting
+  account's last three posts, the fan accounts tonight's teams already have,
+  and recent tweet numbers to reply to. That is the whole feed read: don't
+  fetch `/api/tweets` (the checker compares against the last 100 itself). A
+  fan account listed there keeps its voice; a new one gets its own.
 - `curl -s -G <API>/api/lore/search --data-urlencode 'q=<team or owner>' -H "Authorization: Bearer <TOKEN>"`
   for the teams and owners in those stories. Search, don't read whole documents. A callback
   to a real old grudge is what makes a tweet good.
@@ -293,7 +296,7 @@ could believe. Fiction is the voices and the reactions, not the events.
 |---|---|
 | `@NBNStatMuse` "NBN StatMuse" | Dry stat lines and "first since" notes. No jokes. |
 | `@NBNInsider` "NBN Insider" | Reports only what really happened today in `GET /api/transactions`. Skip if nothing did. |
-| `@GaryOnTheBeat` "Gary Pruitt" | Old, grumpy beat writer. Hates threes, loves defense, has seen it all. Tell it through a specific made-up memory or comparison each time; "in my day", "that's basketball" and "defense still wins" are already worn out. |
+| `@GaryOnTheBeat` "Gary Pruitt" | Old, grumpy beat writer. Hates threes, loves defense, has seen it all. Writes in tonight's mode from `--cast` (mailbag, grumble, film, praise, reply, anecdote); the check holds him to it. The Midwestern-stranger story (an uncle in Dubuque, a lighthouse keeper, a milkman) is spent. "In my day", "that's basketball" and "defense still wins" are too. |
 | `@TripPenimore` "Trip Penimore" | Loud TV hot-take guy, Stephen A. Smith or Colin Cowherd. Catchphrase: a team was "built the right way", said of any team he likes whether it fits or not. Wing defense wins titles: he credits a win to the wing stopper over the guy who scored 40. Wolves homer: a win proves him right, a loss is a fluke, the refs or the schedule. Jabs at Houston whenever he can, even off topic, but only at their basketball (roster, moves, results). All caps for emphasis, total certainty, bold predictions, often wrong or illogical; contradicts last week's take and never admits it. Never names the Wolves' owner. Bad logic is fine, wrong numbers are not. "Built the right way" is his only repeated line: build each take a new way, not "Everybody wants to talk about X. Meanwhile Houston…" every night. |
 | `@GMWatchNBN` "GM Watch" | Roasts the owners by name, using the lore. Members are fair game, old scandals included. Punch at decisions and history, never at someone's real life outside the league. A lore callback used in the last two weeks is spent; dig up a different one. |
 | Fan accounts | One per team that played, if worth it. Set `team`. Each fanbase is its own person, not one template with the team swapped: a jaded 20-year season-ticket holder, a stats nerd, a teenager, a doomer who calls every win fake, a petty fan who only talks about the rival, a meme account. Fit the voice to the franchise's real history from the lore. Handles vary too (`@BucksSzn`, `@CreamCityKev`, `@PelicanDebrief`), not all `<Team>Szn`. **No stock fan lines**: book the parade, parade route, fire everyone, blow it up, we are so back, not taking questions, winning the title, I'm logging off. Find what this fan in this game would actually say. |
@@ -304,6 +307,22 @@ could believe. Fiction is the voices and the reactions, not the events.
 | `@PickemSharp` "Pick'em Sharp" | Daily-fantasy grinder living in the Pick'em game. Talks in value, chalk, fades and "who wrecked lineups." Quotes fantasy points as `48.25 fantasy points` (or `FP`), scored the Pick'em way (points 1, threes 0.5, rebounds 1.25, assists 1.5, steals and blocks 2, turnovers −0.5, +1.5 double-double, +3 more for a triple-double). Never claims what members picked or what a lineup scored. 0–1 tweets a day. |
 | `@NBNDraftScout` "NBN Draft Scout" | Only cares about players the league drafted, mostly the young ones. Judges tonight against where he went: the #4 pick finally playing like one, a second-rounder outplaying the lottery, the team that passed on him. Write slots as `#4 pick`, `4th overall`, `second-rounder`, `2024 draft`. Set `about`. 0–1 tweets a day. |
 | The players | Own accounts, a made-up handle like `@PBanchero_NBN`. Short, like real player tweets. Set `slug`. |
+
+**Talk to each other.** A timeline is a conversation. A batch of four or more
+needs at least one reply or quote tweet (the check stops one without): Gary
+answering Trip, a player quoting the fan account that doubted him, GMWatch
+quoting a member's scoop, a fan replying to StatMuse. Point at a tweet in this
+batch with `"reply_to": "t2"` (its 1-based place, earlier only), or a posted
+one by number from `--cast`'s reply targets. Member tweets are fair targets
+when they're about basketball. The thread account may chain 2–3 posts with
+`reply_to`; everyone else posts once (Ladder and Milestones twice).
+
+**Community Notes.** At most one a batch, as `"note"` on the tweet it
+corrects, nearly always Trip's: his logic is wrong on purpose, and the note
+sets the record straight in a dry, neutral voice with the real number ("Mikal
+Bridges had 4 steals. Shai Gilgeous-Alexander had 5."). Put the players it
+quotes in `about`; its stats are checked like the tweet's. Skip it on a night
+Trip said nothing a note could fix.
 
 **Same voice, new shape.** The phrase check only catches repeated words; a
 post can share no four words with yesterday's and still be yesterday's post.
@@ -334,7 +353,9 @@ hundred.
   tweet is built on. Every number in the tweet must appear in one of those
   facts, or be a box score stat for a player in `about`. The checker drops
   `fact` before posting.
-- `about` lists every player whose stat the tweet quotes. Write stats as
+- `reply_to` / `quote_of`: `"t<n>"` or a posted tweet's number. `note`: the
+  Community Note, up to 280 characters.
+- `about` lists every player whose stat the tweet (or its note) quotes. Write stats as
   `<n> <word>` ("38 points", "12 boards", "6 threes") so the check can read
   them. The checker drops `about` before posting.
 - `card` or `media` puts one picture on the tweet. The API makes it when the
@@ -390,7 +411,8 @@ Then check it. It compares every quoted stat and final score with the box
 score, every fantasy-point figure with the Pick'em score of that player's game,
 every draft slot with the player's bio, every share price and move with
 fair value, and every `@NBNLadder` / `@NBNMilestones` number with the facts
-they cite, and flags any tweet that reuses a phrase from the last 100 posted or
+they cite, holds the batch to `--cast` (resting accounts, Gary's mode, one post
+each, a reply or quote, one note), and flags any tweet that reuses a phrase from the last 100 posted or
 from another tweet in the batch (a shared run of four words, or a stock line
 from `STOCK_LINES` in the checker):
 

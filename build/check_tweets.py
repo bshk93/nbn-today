@@ -45,10 +45,25 @@ career marks. Each of their tweets cites `fact`, ids from
 `node build/tweet_facts.js <date>`, and every number in it is either a box
 score claim checked above or appears in one of the cited facts.
 
+The cast rests. `--cast <date>` rolls, from the date alone, which regular
+accounts post tonight (CAST_ODDS), Gary's mode (GARY_MODES), and which one
+account may run a thread. It prints that with each one's last few posts, the
+fan accounts already used by tonight's teams, and recent tweet numbers to
+reply to, so the writer never reads the whole feed. The check then fails a
+regular who was rolled out, a second post from anyone but the thread account
+(and the two fact accounts), a Gary post outside his mode, and a batch of
+four or more with no reply or quote tweet in it.
+
+A tweet can reply to or quote another (`reply_to`, `quote_of`): a posted
+tweet's number, or "t<n>" for an earlier tweet in the batch. A `note` (a
+Community Note) is checked like the tweet's own text: every "<n> <stat>" in
+it must be real. At most MAX_NOTES a batch.
+
 Other accounts' season and career numbers ("31.2 ppg", "10,000 career points")
 are not checked here; the skill says where they must come from.
 
     python3 build/check_tweets.py tweets.json [--out post.json] [--api URL]
+    python3 build/check_tweets.py --cast 2026-12-09 [--api URL]
 
 Exit 0 and write the POST body to --out when everything checks; exit 1 and
 list every problem otherwise.
@@ -56,6 +71,7 @@ list every problem otherwise.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import re
 import subprocess
@@ -120,6 +136,31 @@ MAX_PICTURES = 4   # the API's MAX_BATCH_IMAGES
 # Accounts that may only say what build/tweet_facts.js printed for the day.
 FACT_HANDLES = {"NBNLadder", "NBNMilestones"}
 NUM_RE = re.compile(r"\d[\d,]*(?:\.\d+)?")
+# Each regular's chance of posting on a given night. A real account skips
+# nights; every regular every night reads like a set of columns. @NBNInsider
+# isn't rolled: it posts when the ledger moved. Fans and players are free.
+CAST_ODDS = {
+    "NBNStatMuse": 0.75, "GaryOnTheBeat": 0.5, "TripPenimore": 0.6, "GMWatchNBN": 0.45,
+    "NBNTicker": 0.5, "PickemSharp": 0.35, "NBNDraftScout": 0.35, "PurpleReceipts": 0.6,
+    "NBNLadder": 0.6, "NBNMilestones": 0.6,
+}
+# Gary told every story as a stranger from the upper Midwest for a month
+# (uncle Hal, a bowling alley owner, a lighthouse keeper, a milkman). The mode
+# is rolled so the shape changes with the night; "anecdote" is one of six.
+GARY_MODES = {
+    "mailbag": "answers one made-up reader's question, named and from a real town",
+    "grumble": "one line, under 100 characters",
+    "film": "nitpicks one specific possession type or stat from tonight, no story",
+    "praise": "grudging praise he clearly hates giving",
+    "reply": "a reply (`reply_to`) to another tweet, tonight's or a recent one",
+    "anecdote": "a memory, but not a stranger from the Midwest and not a trade or job",
+}
+THREAD_ODDS = 0.3     # one regular may run a 2-3 post thread, chained by reply_to
+MAX_POSTS = {"NBNLadder": 2, "NBNMilestones": 2}
+MAX_NOTES = 1
+GRUMBLE_MAX = 100
+REF_RE = re.compile(r"^t(\d{1,2})$")
+
 # Keys the checker reads and strips before posting.
 CHECK_ONLY = {"about", "fact"}
 
@@ -366,6 +407,7 @@ def check(batch: dict, games: dict) -> list[str]:
         text = t.get("text", "")
         if len(text) > 280:
             problems.append(f"{where}: {len(text)} characters, over 280")
+        text += "\n" + (t.get("note") or "")   # a Community Note's numbers are checked too
         teams = tuple(t.get("teams") or ())
         game = games.get(teams) if teams else None
         if teams and not game:
@@ -399,6 +441,84 @@ def check(batch: dict, games: dict) -> list[str]:
     return problems
 
 
+def _roll(date: str, what: str) -> float:
+    """A number in [0, 1) fixed by the date: the same cast every run of a night."""
+    return int(hashlib.sha256(f"{date}:{what}".encode()).hexdigest()[:8], 16) / 0x100000000
+
+
+def cast(date: str) -> dict:
+    on = [h for h, p in CAST_ODDS.items() if _roll(date, h) < p]
+    modes = list(GARY_MODES)
+    thread = on[int(_roll(date, "thread-who") * len(on))] if on and _roll(date, "thread") < THREAD_ODDS else None
+    return {"on": on, "off": [h for h in CAST_ODDS if h not in on],
+            "gary": modes[int(_roll(date, "gary") * len(modes))], "thread": thread}
+
+
+def check_cast(batch: dict, recent: list[dict]) -> list[str]:
+    c, tweets = cast(batch["date"]), batch["tweets"]
+    problems, counts = [], {}
+    known = {t["id"] for t in recent}
+    for i, t in enumerate(tweets, 1):
+        h = t.get("handle", "")
+        where = f"tweet {i} (@{h})"
+        counts[h] = counts.get(h, 0) + 1
+        if h in c["off"]:
+            problems.append(f"{where}: @{h} rests tonight (--cast {batch['date']})")
+        for k in ("reply_to", "quote_of"):
+            v = t.get(k)
+            m = REF_RE.match(v) if isinstance(v, str) else None
+            if isinstance(v, str) and not (m and 1 <= int(m.group(1)) < i):
+                problems.append(f'{where}: {k} "{v}" is not an earlier tweet in this batch')
+            elif isinstance(v, int) and v not in known:
+                problems.append(f"{where}: {k} #{v} is not one of the last {RECENT} tweets")
+        if h == "GaryOnTheBeat":
+            if c["gary"] == "reply" and not t.get("reply_to"):
+                problems.append(f"{where}: Gary's mode tonight is reply; set reply_to")
+            if c["gary"] == "grumble" and len(t.get("text", "")) > GRUMBLE_MAX:
+                problems.append(f"{where}: Gary's mode tonight is grumble, under {GRUMBLE_MAX} characters")
+        if len(t.get("note") or "") > 280:
+            problems.append(f"{where}: the note is over 280 characters")
+    for h, n in counts.items():
+        cap = 3 if h == c["thread"] else MAX_POSTS.get(h, 1)
+        if h in CAST_ODDS and n > cap:
+            problems.append(f"@{h} posted {n} times; at most {cap} tonight")
+    if sum(1 for t in tweets if t.get("note")) > MAX_NOTES:
+        problems.append(f"more than {MAX_NOTES} Community Note in the batch")
+    if len(tweets) >= 4 and not any(t.get("reply_to") or t.get("quote_of") for t in tweets):
+        problems.append("no reply or quote tweet in the batch; answer at least one tweet")
+    return problems
+
+
+def print_cast(date: str, api: str):
+    """Tonight's cast and just enough of the feed to write it."""
+    c, recent, games = cast(date), load_recent(api), load_games(api, date)
+    clip = lambda s, n=110: (s.replace("\n", " / ")[:n] + "…") if len(s) > n else s.replace("\n", " / ")
+    print(f"MAY POST: {', '.join(c['on'])}  (+ @NBNInsider if the ledger moved; fans and players free)")
+    print(f"RESTING: {', '.join(c['off'])}")
+    print(f"GARY MODE: {c['gary']}: {GARY_MODES[c['gary']]}")
+    print(f"THREAD: {'@' + c['thread'] + ' may post 2-3 tweets chained by reply_to' if c['thread'] else 'none'}")
+    for h in c["on"]:
+        mine = [t for t in recent if t["handle"] == h][:3]
+        if mine:
+            print(f"\n@{h}, last posts (change the shape):")
+            for t in mine:
+                print(f"  {t['date']}: {clip(t['text'])}")
+    playing = {x for pair in games for x in pair}
+    fans = {}
+    for t in recent:
+        if t.get("team") in playing and t.get("source") != "member" and not t.get("slug") \
+                and t["handle"] not in CAST_ODDS and t["handle"] not in fans:
+            fans[t["handle"]] = t
+    if fans:
+        print("\nFAN ACCOUNTS for tonight's teams (keep each one's voice):")
+        for h, t in fans.items():
+            print(f"  {t['team']} @{h} \"{t['name']}\": {clip(t['text'], 90)}")
+    if recent:
+        print("\nREPLY TARGETS (reply_to / quote_of by number):")
+        for t in recent[:12]:
+            print(f"  #{t['id']} @{t['handle']}: {clip(t['text'], 70)}")
+
+
 def check_charts(batch: dict, api: str) -> list[str]:
     """Every `chart` card, resolved by the API without drawing it."""
     tweets = [{k: v for k, v in t.items() if k not in CHECK_ONLY} for t in batch["tweets"]]
@@ -417,17 +537,22 @@ def check_charts(batch: dict, api: str) -> list[str]:
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("file")
+    ap.add_argument("file", nargs="?")
     ap.add_argument("--out")
     ap.add_argument("--api", default="http://localhost:8001")
+    ap.add_argument("--cast", metavar="DATE")
     args = ap.parse_args()
+    if args.cast:
+        return print_cast(args.cast, args.api)
     batch = json.load(open(args.file))
     games = load_games(args.api, batch["date"])
     problems = check(batch, games)
     problems += check_extras(batch, games, load_json(f"{args.api}/api/players"),
                              load_prices(args.api, batch["date"]),
                              load_json(f"{args.api}/api/pickem/{batch['date']}")["scoring"])
-    problems += check_repeats(batch, load_recent(args.api))
+    recent = load_recent(args.api)
+    problems += check_repeats(batch, recent)
+    problems += check_cast(batch, recent)
     problems += check_charts(batch, args.api)
     if any(t.get("handle") in FACT_HANDLES for t in batch["tweets"]):
         problems += check_facts(batch, *load_facts(args.api, batch["date"]))
