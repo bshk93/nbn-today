@@ -36,6 +36,9 @@ A tweet's picture (`card` or `media`, drawn or copied by the API when it
 posts) is checked for what the API would refuse the whole batch over: at most
 MAX_PICTURES, a stat line card's player in the tweet's game, a box score
 picture's team one of the game's two, a ticker card's team priced that day.
+A `chart` card is resolved by the API itself (`POST /api/tweets/charts/check`,
+the same code the post runs, without drawing), so a series that can't be made
+or a shape it can't take is reported here rather than refusing the batch.
 
 @NBNLadder and @NBNMilestones quote award-race moves, league leaders and
 career marks. Each of their tweets cites `fact`, ids from
@@ -57,6 +60,7 @@ import json
 import re
 import subprocess
 import sys
+import urllib.error
 import urllib.request
 from pathlib import Path
 from datetime import date as Date, timedelta
@@ -316,7 +320,7 @@ def check_extras(batch: dict, games: dict, bios: dict, prices: dict, scoring: di
             problems.append(f"{where}: box score picture's team must be one of the tweet's `teams`")
         elif kind == "headshot" and not (pic.get("slug") or t.get("slug")):
             problems.append(f"{where}: a headshot needs `slug`")
-        elif pic and kind not in ("ticker", "statline", "boxscore", "headshot"):
+        elif pic and kind not in ("ticker", "statline", "chart", "boxscore", "headshot"):
             problems.append(f"{where}: unknown picture kind {kind!r}")
 
         rest = text
@@ -395,6 +399,22 @@ def check(batch: dict, games: dict) -> list[str]:
     return problems
 
 
+def check_charts(batch: dict, api: str) -> list[str]:
+    """Every `chart` card, resolved by the API without drawing it."""
+    tweets = [{k: v for k, v in t.items() if k not in CHECK_ONLY} for t in batch["tweets"]]
+    if not any((t.get("card") or {}).get("kind") == "chart" for t in tweets):
+        return []
+    req = urllib.request.Request(f"{api}/api/tweets/charts/check", method="POST",
+                                 data=json.dumps({"date": batch["date"], "tweets": tweets}).encode(),
+                                 headers={"Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(req, timeout=60) as r:
+            res = json.load(r)
+    except urllib.error.HTTPError as exc:
+        return [f"chart check refused the batch: {exc.read().decode()[:400]}"]
+    return [f"tweet {c['tweet']}: chart: {c['error']}" for c in res["charts"] if not c["ok"]]
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("file")
@@ -408,6 +428,7 @@ def main():
                              load_prices(args.api, batch["date"]),
                              load_json(f"{args.api}/api/pickem/{batch['date']}")["scoring"])
     problems += check_repeats(batch, load_recent(args.api))
+    problems += check_charts(batch, args.api)
     if any(t.get("handle") in FACT_HANDLES for t in batch["tweets"]):
         problems += check_facts(batch, *load_facts(args.api, batch["date"]))
     if problems:

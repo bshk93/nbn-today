@@ -353,11 +353,38 @@ hundred.
     account or Gary holding up the evidence.
   - `"media": {"kind": "headshot", "slug": "<slug>"}`: a player's photo,
     mostly for an account that isn't the player himself.
+  - `"card": {"kind": "chart", "series": "<series>", "shape": "<shape>", ...}`:
+    a chart of a named series. Name the data, never the numbers: the API reads
+    and draws them, and writes the title and labels itself.
+
+    | Series | Arguments | Shapes | Good for |
+    |---|---|---|---|
+    | `player.games` | `slug`, `stat`, `last` (3–30, default 10) | `columns`, `line` | a hot streak or a slump: StatMuse, Gary, the player |
+    | `player.seasons` | `slug`, `stat` | `columns`, `line` | a career year or a decline: DraftScout, History Watch |
+    | `team.games` | `team`, `stat` (`margin`, `pts`, `opp_pts`, `record`), `last` | `columns`, `line` | a run or a collapse: fan accounts, Trip |
+    | `team.price` | `team`, `last` (5–60 days) | `line`, `columns` | the Ticker, when the `ticker` card's header isn't needed |
+    | `leaders` | `stat` (`PTS` `REB` `AST` `STL` `BLK` `3PM`), `n` (3–10) | `hbar` | a `leader` fact: History Watch |
+    | `award.race` | `award` (`MVP` `DPOY` `ROTY` `6MOY` `MIP`), `n` | `hbar` | an `award` fact: the Ladder |
+    | `player.scoring` | `slug` (needs `teams`) | `donut` | how a big night was built: Gary on threes, StatMuse |
+    | `team.scoring` | `team` (needs `teams`) | `donut` | one man carrying a team, or a team-wide night |
+    | `players.compare` | `slugs` [a, b], `scope` (`game` or `season`) | `compare` | a duel: two stars in one game, a debate take |
+    | `game.teams` | none (needs `teams`) | `compare` | why a game went the way it did: beat writer, fan |
+
+    `stat` for the player series is `PTS` `REB` `AST` `STL` `BLK` `3PM` `MIN`
+    or `TOV`. A player series falls back to the tweet's `slug`, a team series
+    to its `team`. A ranked chart colours the tweet's `slug` and the card's
+    `slug`/`slugs` (the leader when neither is on the list), so set them to
+    the player the tweet is about. Example:
+    `{"kind": "chart", "series": "award.race", "shape": "hbar", "award": "MVP", "n": 5, "slugs": ["ball-lamelo"]}`.
+    Pick a chart when the tweet's point is a shape (a streak, a ranking, a
+    split, a gap) that the words can only state; the stat line card is still
+    the one for a single great line.
 
   A card draws its numbers from the API's data, so it can't contradict the
   box score. The check confirms the player has a line in that game, the team
   has a price that day, and so on, because the API refuses the whole batch
-  over a picture it can't make.
+  over a picture it can't make. A chart is checked by the API itself, so its
+  error names what's wrong ("leaders is drawn as hbar, not donut").
 
 Then check it. It compares every quoted stat and final score with the box
 score, every fantasy-point figure with the Pick'em score of that player's game,
