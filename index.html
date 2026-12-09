@@ -794,6 +794,18 @@
     .dash-tw-photo[hidden] { display: none; }
     .dash-tw-del { background: none; border: 0; padding: 0; font: inherit; color: var(--text-muted); cursor: pointer; }
     .dash-tw-del:hover { color: var(--danger); }
+    .dash-tw-act { background: none; border: 0; padding: 0; font: inherit; color: var(--text-muted); cursor: pointer; }
+    .dash-tw-act:hover { color: var(--link); }
+    .dash-tw-re { font-size: var(--text-xs); color: var(--text-muted); margin-top: 0.1rem; }
+    .dash-tw-re b { color: var(--link); font-weight: 400; }
+    .dash-tw-q { margin-top: 0.45rem; padding: 0.4rem 0.55rem; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); font-size: var(--text-xs); }
+    .dash-tw-q .dash-tw-text { font-size: var(--text-xs); }
+    .dash-tw-q--gone { color: var(--text-muted); font-style: italic; }
+    .dash-tw-note { margin-top: 0.45rem; padding: 0.4rem 0.55rem; border-radius: var(--radius-sm); background: var(--bg-hover); font-size: var(--text-xs); line-height: 1.4; color: var(--text-secondary); }
+    .dash-tw-note b { display: block; color: var(--text-primary); margin-bottom: 0.15rem; }
+    .dash-tw-ctx { display: flex; gap: 0.4rem; align-items: center; font-size: var(--text-xs); color: var(--text-muted); }
+    .dash-tw-ctx[hidden] { display: none; }
+    .dash-tw-ctx button { background: none; border: 0; padding: 0; font: inherit; color: var(--text-muted); cursor: pointer; }
     .dash-tw-new { display: grid; gap: 0.4rem; padding-bottom: 0.6rem; border-bottom: 1px solid var(--border-subtle); margin-bottom: 0.2rem; }
     .dash-tw-new textarea { width: 100%; resize: vertical; min-height: 3.6rem; }
     .dash-tw-new-row { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
@@ -3169,12 +3181,19 @@
         : '';
       return `<div class="dash-tw">${av}<div style="min-width:0">`
         + `<div class="dash-tw-who"><b>${esc(t.name)}</b> <span>@${esc(t.handle)} · ${esc(shortDate(t.date))}</span></div>`
+        + (t.reply_to ? `<div class="dash-tw-re">Replying to <b>@${esc(t.reply_to_handle || 'deleted')}</b></div>` : '')
         + `<div class="dash-tw-text">${esc(t.text)}</div>`
+        + (t.quote_of ? (t.quoted
+          ? `<div class="dash-tw-q"><div class="dash-tw-who"><b>${esc(t.quoted.name)}</b> <span>@${esc(t.quoted.handle)} · ${esc(shortDate(t.quoted.date))}</span></div>`
+            + `<div class="dash-tw-text">${esc(t.quoted.text)}</div></div>`
+          : `<div class="dash-tw-q dash-tw-q--gone">This post is unavailable.</div>`) : '')
+        + (t.note ? `<div class="dash-tw-note"><b>Readers added context</b>${esc(t.note)}</div>` : '')
         + (t.image_url ? `<a class="dash-tw-img" href="${esc(t.image_url)}" target="_blank" rel="noopener">`
           + `<img src="${esc(t.image_url)}" alt="" loading="lazy"></a>` : '')
         + `<div class="dash-tw-foot">`
         + (t.likes || t.retweets ? `<span>${twCount(t.retweets || 0)} RTs</span><span>${twCount(t.likes || 0)} likes</span>` : '')
-        + `${game}${twMine(t)}</div></div></div>`;
+        + `${game}${token ? `<button class="dash-tw-act" data-re="${t.id}" data-h="${esc(t.handle)}">Reply</button>`
+          + `<button class="dash-tw-act" data-qt="${t.id}" data-h="${esc(t.handle)}">Quote</button>` : ''}${twMine(t)}</div></div></div>`;
     };
     const TW_TEAMS = ['ATL','BKN','BOS','CHA','CHI','CLE','DAL','DEN','DET','GSW','HOU','IND','LAC','LAL','MEM',
       'MIA','MIL','MIN','NOP','NYK','OKC','ORL','PHI','PHX','POR','SAC','SAS','TOR','UTA','WAS'];
@@ -3183,6 +3202,7 @@
     // account) they can save and pick again. Who really posted is kept by the
     // API and never sent back (nbn-api routers/tweets.py).
     const twCompose = () => `<form class="dash-tw-new" id="dash-tw-new">`
+      + `<div class="dash-tw-ctx" id="tw-ctx" hidden><span></span><button type="button" aria-label="Cancel">×</button></div>`
       + `<textarea class="ui-textarea" id="tw-text" maxlength="280" rows="2" placeholder="What's happening?"></textarea>`
       + `<div class="dash-tw-new-row"><select class="ui-select" id="tw-as" aria-label="Post as"></select>`
       + `<img class="dash-tw-av" id="tw-pic-now" alt="" style="flex:none" hidden>`
@@ -3242,6 +3262,8 @@
       add(list);
       card.hidden = false;
       box.addEventListener('click', e => {
+        const act = e.target.closest('.dash-tw-act');
+        if (act && twAnswer) return twAnswer(act.dataset.re ? 'reply_to' : 'quote_of', Number(act.dataset.re || act.dataset.qt), act.dataset.h);
         const del = e.target.closest('.dash-tw-del');
         if (!del || !confirm('Delete this tweet? Its Discord post stays up.')) return;
         fetch(`/api/tweets/${del.dataset.id}`, { method: 'DELETE', headers: auth })
@@ -3253,8 +3275,23 @@
       });
     }).catch(() => {});
 
+    // Reply / Quote on a tweet points the compose box at it (setupTwCompose).
+    let twAnswer = null;
     function setupTwCompose(onPosted) {
       const text = $('tw-text'), as = $('tw-as'), post = $('tw-post'), err = $('tw-err');
+      let answer = null;
+      const ctx = $('tw-ctx');
+      const showCtx = () => {
+        ctx.hidden = !answer;
+        if (answer) ctx.querySelector('span').textContent = `${answer.kind === 'reply_to' ? 'Replying to' : 'Quoting'} @${answer.handle}`;
+      };
+      ctx.querySelector('button').onclick = () => { answer = null; showCtx(); };
+      twAnswer = (kind, id, handle) => {
+        answer = { kind, id, handle };
+        showCtx();
+        $('dash-tw-new').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        text.focus();
+      };
       let ids = { self: null, profiles: [] };
       // A picture picked for a new identity waits until the identity is saved.
       let pendingPic = null;
@@ -3294,7 +3331,7 @@
       const form = $('dash-tw-new');
       const open = on => form.classList.toggle('is-open', on);
       const blank = () => !text.value.trim() && !(as.value === 'anon'
-        && ($('tw-name').value.trim() || $('tw-handle').value.trim())) && !pendingPic && !photo;
+        && ($('tw-name').value.trim() || $('tw-handle').value.trim())) && !pendingPic && !photo && !answer;
       text.addEventListener('focus', () => open(true));
       form.addEventListener('focusout', e => {
         if (!form.contains(e.relatedTarget) && blank()) open(false);
@@ -3363,6 +3400,7 @@
           team: $('tw-team').value || null, save: $('tw-save').checked });
         else Object.assign(body, { identity: 'profile', profile_id: Number(as.value.slice(1)) });
         if (photo) body.image = photo.image;
+        if (answer) body[answer.kind] = answer.id;
         post.disabled = true;
         err.textContent = '';
         fetch('/api/tweets/member', { method: 'POST', headers: { ...auth, 'Content-Type': 'application/json' },
@@ -3376,6 +3414,8 @@
               return;
             }
             onPosted(j);
+            answer = null;
+            showCtx();
             text.value = '';
             photo = null;
             showPhoto();
