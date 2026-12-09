@@ -320,6 +320,23 @@ Unchanged injuries are never reposted: a report that changes nothing posts
 nothing, and an OVR move alone isn't a change. Unset channel, nothing is sent.
 
 
+## Game results
+
+`nbn-api/routers/results_post.py` posts each night's results to
+`#standings-and-stats` through `DISCORD_STANDINGS_WEBHOOK` ("NBN.Today STATS",
+the same webhook as the admin standings post). One embed per night, one field
+per game: the score (winner first, OT from minutes), each side's top scorer,
+both records through that date (the series in the playoffs) and a box score
+link.
+
+It posts on its own from the box score commit path once every game the schedule
+has on that date has a box score; a playoff date, which the schedule doesn't
+carry, posts once its upload queue is empty. `POST /api/discord/post-results?date=`
+(`stats` or `rosters`, `dry_run=true` to see the body) is the backstop, and
+`/parse-boxscores` step 6 calls it. Each game posts once:
+`discord-results-posted.json` records what Discord accepted, so a later call
+posts only late games, titled "More results". Unset webhook, nothing is sent.
+
 ## NBN Twitter
 
 Every tweet `routers/tweets.py` stores is also posted to
