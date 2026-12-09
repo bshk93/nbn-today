@@ -19,6 +19,7 @@
   <script src="/nbn-data.js"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <link rel="stylesheet" href="/css/shared.css">
+  <link rel="stylesheet" href="/css/tweets.css">
   <link rel="stylesheet" href="/css/tonight-hero.css">
   <title>NBN | Nothing But Net</title>
   <!-- NBN:og -->
@@ -772,51 +773,6 @@
     .dash-otd-sub { color: var(--text-muted); font-size: var(--text-xs); }
     .dash-otd-what .dash-feed-team img { width: 14px; height: 14px; }
 
-    /* NBN Twitter: made-up accounts reacting to the latest game day. */
-    .dash-tw { display: grid; grid-template-columns: 2.25rem 1fr; gap: 0 0.6rem; padding: 0.6rem 0; }
-    .dash-tw + .dash-tw { border-top: 1px solid var(--border-subtle); }
-    .dash-tw-av { width: 2.25rem; height: 2.25rem; border-radius: var(--radius-sm); object-fit: cover; background: var(--bg-hover); }
-    .dash-tw-av--init { display: grid; place-items: center; background: var(--accent); color: var(--text-on-accent); font-weight: 700; font-size: var(--text-sm); }
-    .dash-tw-av--logo { object-fit: contain; padding: 0.2rem; }
-    .dash-tw-who { font-size: var(--text-xs); line-height: 1.3; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .dash-tw-who b { color: var(--text-primary); }
-    .dash-tw-who span { color: var(--text-muted); }
-    .dash-tw-text { font-size: var(--text-sm); line-height: 1.45; color: var(--text-secondary); margin-top: 0.1rem; white-space: pre-line; overflow-wrap: anywhere; }
-    .dash-tw-foot { display: flex; gap: 1rem; margin-top: 0.3rem; font-size: var(--text-xs); color: var(--text-muted); font-variant-numeric: tabular-nums; }
-    .dash-tw-foot a { color: var(--text-muted); }
-    .dash-tw-foot a:hover { color: var(--link); }
-    .dash-tw-more { margin-top: 0.4rem; }
-    .dash-tw-img { display: block; margin-top: 0.45rem; }
-    .dash-tw-img img { display: block; width: 100%; max-height: 22rem; object-fit: cover; border-radius: var(--radius-sm); border: 1px solid var(--border-subtle); background: var(--bg-hover); }
-    .dash-tw-photo { position: relative; flex: none; }
-    .dash-tw-photo img { display: block; height: 3.2rem; border-radius: var(--radius-sm); border: 1px solid var(--border-subtle); }
-    .dash-tw-photo button { position: absolute; top: -0.4rem; right: -0.4rem; width: 1.2rem; height: 1.2rem; border-radius: 50%; border: 0; padding: 0; line-height: 1; background: var(--bg-hover); color: var(--text-primary); cursor: pointer; }
-    .dash-tw-photo[hidden] { display: none; }
-    .dash-tw-del { background: none; border: 0; padding: 0; font: inherit; color: var(--text-muted); cursor: pointer; }
-    .dash-tw-del:hover { color: var(--danger); }
-    .dash-tw-act { background: none; border: 0; padding: 0; font: inherit; color: var(--text-muted); cursor: pointer; }
-    .dash-tw-act:hover { color: var(--link); }
-    .dash-tw-re { font-size: var(--text-xs); color: var(--text-muted); margin-top: 0.1rem; }
-    .dash-tw-re b { color: var(--link); font-weight: 400; }
-    .dash-tw-q { margin-top: 0.45rem; padding: 0.4rem 0.55rem; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); font-size: var(--text-xs); }
-    .dash-tw-q .dash-tw-text { font-size: var(--text-xs); }
-    .dash-tw-q--gone { color: var(--text-muted); font-style: italic; }
-    .dash-tw-note { margin-top: 0.45rem; padding: 0.4rem 0.55rem; border-radius: var(--radius-sm); background: var(--bg-hover); font-size: var(--text-xs); line-height: 1.4; color: var(--text-secondary); }
-    .dash-tw-note b { display: block; color: var(--text-primary); margin-bottom: 0.15rem; }
-    .dash-tw-ctx { display: flex; gap: 0.4rem; align-items: center; font-size: var(--text-xs); color: var(--text-muted); }
-    .dash-tw-ctx[hidden] { display: none; }
-    .dash-tw-ctx button { background: none; border: 0; padding: 0; font: inherit; color: var(--text-muted); cursor: pointer; }
-    .dash-tw-new { display: grid; gap: 0.4rem; padding-bottom: 0.6rem; border-bottom: 1px solid var(--border-subtle); margin-bottom: 0.2rem; }
-    .dash-tw-new textarea { width: 100%; resize: vertical; min-height: 3.6rem; }
-    .dash-tw-new-row { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
-    .dash-tw-new-row .ui-select, .dash-tw-new-row .ui-input { flex: 1 1 8rem; min-width: 0; }
-    .dash-tw-new-row[hidden] { display: none; }
-    /* Collapsed until the box is used: one line to type into, nothing else. */
-    .dash-tw-new:not(.is-open) .dash-tw-new-row { display: none; }
-    .dash-tw-new:not(.is-open) textarea { min-height: 0; height: 2.4rem; resize: none; }
-    .dash-tw-new-row label { font-size: var(--text-xs); color: var(--text-muted); display: flex; gap: 0.3rem; align-items: center; }
-    .dash-tw-count { margin-left: auto; font-size: var(--text-xs); color: var(--text-muted); font-variant-numeric: tabular-nums; }
-    .dash-tw-err { font-size: var(--text-xs); color: var(--danger); }
     .dash-ms-what { flex-basis: 100%; padding-left: calc(18px + 0.35rem); font-size: var(--text-xs); color: var(--text-muted); }
 
     /* A slate row's time links to that game's preview. */
@@ -1377,6 +1333,7 @@
   <script src="/cap-health.js"></script>
   <script src="/contract.js"></script>
   <script src="/feed-types.js"></script>
+  <script src="/tweet-card.js"></script>
   <script src="/names.js"></script>
   <script src="/milestones.js"></script>
   <script src="/clinch.js"></script>
@@ -3165,36 +3122,7 @@
     // gave it, a player's own account his face, a fan account its team's
     // logo, anyone else an initial.
     const TW_PAGE = 6;
-    const twCount = n => n >= 1e6 ? (n / 1e6).toFixed(1).replace(/\.0$/, '') + 'M'
-      : n >= 1e4 ? Math.round(n / 1e3) + 'K'
-      : n >= 1e3 ? (n / 1e3).toFixed(1).replace(/\.0$/, '') + 'K' : String(n);
-    const twRow = t => {
-      const av = t.avatar
-        ? `<img class="dash-tw-av" src="${esc(t.avatar)}" alt="" loading="lazy">`
-        : t.slug
-        ? `<img class="dash-tw-av" src="/api/players/${encodeURIComponent(t.slug)}/headshot" alt="" loading="lazy">`
-        : t.team
-          ? `<img class="dash-tw-av dash-tw-av--logo" src="/logos/sm/logo-${esc(t.team.toLowerCase())}.webp" alt="">`
-          : `<span class="dash-tw-av dash-tw-av--init">${esc(t.name.replace(/[^A-Za-z0-9]/g, '').charAt(0).toUpperCase())}</span>`;
-      const game = t.teams && t.teams.length === 2
-        ? `<a href="/boxscores/?date=${encodeURIComponent(t.date)}&game=${esc(t.teams[0])}-${esc(t.teams[1])}">${esc(t.teams[0])} @ ${esc(t.teams[1])}</a>`
-        : '';
-      return `<div class="dash-tw">${av}<div style="min-width:0">`
-        + `<div class="dash-tw-who"><b>${esc(t.name)}</b> <span>@${esc(t.handle)} · ${esc(shortDate(t.date))}</span></div>`
-        + (t.reply_to ? `<div class="dash-tw-re">Replying to <b>@${esc(t.reply_to_handle || 'deleted')}</b></div>` : '')
-        + `<div class="dash-tw-text">${esc(t.text)}</div>`
-        + (t.quote_of ? (t.quoted
-          ? `<div class="dash-tw-q"><div class="dash-tw-who"><b>${esc(t.quoted.name)}</b> <span>@${esc(t.quoted.handle)} · ${esc(shortDate(t.quoted.date))}</span></div>`
-            + `<div class="dash-tw-text">${esc(t.quoted.text)}</div></div>`
-          : `<div class="dash-tw-q dash-tw-q--gone">This post is unavailable.</div>`) : '')
-        + (t.note ? `<div class="dash-tw-note"><b>Readers added context</b>${esc(t.note)}</div>` : '')
-        + (t.image_url ? `<a class="dash-tw-img" href="${esc(t.image_url)}" target="_blank" rel="noopener">`
-          + `<img src="${esc(t.image_url)}" alt="" loading="lazy"></a>` : '')
-        + `<div class="dash-tw-foot">`
-        + (t.likes || t.retweets ? `<span>${twCount(t.retweets || 0)} RTs</span><span>${twCount(t.likes || 0)} likes</span>` : '')
-        + `${game}${token ? `<button class="dash-tw-act" data-re="${t.id}" data-h="${esc(t.handle)}">Reply</button>`
-          + `<button class="dash-tw-act" data-qt="${t.id}" data-h="${esc(t.handle)}">Quote</button>` : ''}${twMine(t)}</div></div></div>`;
-    };
+    const twRow = t => NBNTweet.row(t, { actions: !!token, extra: twMine });
     const TW_TEAMS = ['ATL','BKN','BOS','CHA','CHI','CLE','DAL','DEN','DET','GSW','HOU','IND','LAC','LAL','MEM',
       'MIA','MIL','MIN','NOP','NYK','OKC','ORL','PHI','PHX','POR','SAC','SAS','TOR','UTA','WAS'];
     const twMine = t => t.mine ? `<button class="dash-tw-del" data-id="${t.id}">Delete</button>` : '';
@@ -3226,20 +3154,11 @@
     afterHero(() => jget(`/api/tweets?limit=${TW_PAGE}`, { headers: auth })).then(list => {
       if (!list.length && !token) return;
       const card = $('dash-tweets');
-      card.innerHTML = '<div class="dash-card-title">NBN Twitter</div>'
+      card.innerHTML = '<div class="dash-card-title"><a class="ui-title-link" href="/twitter/">NBN Twitter</a></div>'
         + (token ? twCompose() : '') + '<div id="dash-tw-list"></div>';
       const box = $('dash-tw-list');
       let oldest = null;
-      const fixImgs = () => {
-        // No cached headshot is a 404; fall back to the initial.
-        box.querySelectorAll('img.dash-tw-av:not([data-tw])').forEach(img => {
-          img.dataset.tw = '1';
-          img.onerror = () => {
-            const name = img.closest('.dash-tw').querySelector('.dash-tw-who b').textContent;
-            img.outerHTML = `<span class="dash-tw-av dash-tw-av--init">${esc(name.charAt(0).toUpperCase())}</span>`;
-          };
-        });
-      };
+      const fixImgs = () => NBNTweet.fixImgs(box);
       const add = rows => {
         if (!rows.length) return;
         box.insertAdjacentHTML('beforeend', rows.map(twRow).join(''));
