@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <!-- NBN:preload (build/head_preloads.py) -->
+  <link rel="preload" href="/css/theme.css" as="style" data-nbn-preload>
+  <link rel="preload" href="/css/nav-chrome.css" as="style" data-nbn-preload>
+  <link rel="preload" href="/css/fonts.css" as="style" data-nbn-preload>
+  <link rel="preload" href="/css/dialogs.css" as="style" data-nbn-preload>
+  <link rel="preload" href="/css/components.css" as="style" data-nbn-preload>
+  <link rel="preload" href="/css/sidebar.css" as="style" data-nbn-preload>
+  <link rel="preload" href="/css/team-colors.css" as="style" data-nbn-preload>
+  <link rel="preload" href="/css/ui-icons.css" as="style" data-nbn-preload>
+  <link rel="preload" href="/fonts/InterVariable.subset.woff2" as="font" type="font/woff2" crossorigin data-nbn-preload>
+  <link rel="preload" href="/fonts/BarlowCondensed-700-latin.woff2" as="font" type="font/woff2" crossorigin data-nbn-preload>
+  <link rel="preload" href="/fonts/BarlowCondensed-600-latin.woff2" as="font" type="font/woff2" crossorigin data-nbn-preload>
+  <!-- /NBN:preload -->
+  <script src="/theme-boot.js"></script>
+  <script src="/nbn-data.js"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="/css/shared.css">
+  <link rel="stylesheet" href="/css/tweets.css">
+  <title>NBN | NBN Twitter</title>
+  <!-- NBN:og -->
+  <meta name="description" content="NBN Twitter: the league's made-up timeline, and every account's profile.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="NBN">
+  <meta property="og:title" content="NBN | NBN Twitter">
+  <meta property="og:description" content="NBN Twitter: the league's made-up timeline, and every account's profile.">
+  <meta property="og:url" content="https://nbn.today/twitter/">
+  <meta property="og:image" content="https://nbn.today/og-default.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Nothing But Net — fantasy basketball GM simulation league">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#0d0e11">
+  <link rel="icon" href="/icons/favicon.png">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <link rel="manifest" href="/site.webmanifest">
+  <!-- /NBN:og -->
+  <style>
+    .tw-page { max-width: 40rem; }
+    .tw-prof { display: grid; grid-template-columns: 4.5rem 1fr; gap: 0 1rem; align-items: center; padding-bottom: 1rem; border-bottom: 1px solid var(--border-subtle); }
+    .tw-prof .tw-av { width: 4.5rem; height: 4.5rem; border-radius: var(--radius-sm); object-fit: cover; background: var(--bg-hover); }
+    .tw-prof .dash-tw-av--init { display: grid; place-items: center; background: var(--accent); color: var(--text-on-accent); font-weight: 700; font-size: var(--text-xl); }
+    .tw-prof .dash-tw-av--logo { object-fit: contain; padding: 0.4rem; }
+    .tw-prof h1 { margin: 0; font-size: var(--text-xl); }
+    .tw-handle { color: var(--text-muted); font-size: var(--text-sm); }
+    .tw-bio { margin-top: 0.35rem; font-size: var(--text-sm); color: var(--text-secondary); }
+    .tw-meta { margin-top: 0.35rem; display: flex; flex-wrap: wrap; gap: 0.3rem 1rem; font-size: var(--text-xs); color: var(--text-muted); }
+    .tw-meta b { color: var(--text-primary); font-variant-numeric: tabular-nums; }
+    .tw-tabs { display: flex; gap: 1rem; margin: 0.6rem 0 0.2rem; font-size: var(--text-sm); }
+    .tw-tabs button { background: none; border: 0; padding: 0.2rem 0; font: inherit; color: var(--text-muted); cursor: pointer; border-bottom: 2px solid transparent; }
+    .tw-tabs button.is-on { color: var(--text-primary); border-bottom-color: var(--accent); }
+    .tw-empty { color: var(--text-muted); font-size: var(--text-sm); padding: 1rem 0; }
+  </style>
+</head>
+<body>
+<script src="/nav.js"></script>
+
+<div class="page ui-page tw-page">
+  <nav class="nav"></nav>
+  <header class="ui-header" id="tw-head">
+    <div><h1 class="ui-title">NBN Twitter</h1></div>
+  </header>
+  <div id="tw-list"></div>
+</div>
+
+<script src="/tweet-card.js"></script>
+<script>
+  // /twitter/ is the whole timeline; /twitter/?u=<handle> is one account's
+  // profile: every post under that handle (GET /api/tweets?handle=), newest
+  // first, with Posts / Replies tabs. Who really posted a member's tweet is
+  // never sent here (nbn-api routers/tweets.py).
+  (function () {
+    const esc = NBN.esc;
+    const $ = id => document.getElementById(id);
+    const PAGE = 20, ALL = 100;
+    const handle = (new URLSearchParams(location.search).get('u') || '').replace(/^@/, '');
+    const list = $('tw-list');
+    const get = q => fetch('/api/tweets?' + q).then(r => r.ok ? r.json() : Promise.reject(r.status));
+    const draw = rows => {
+      list.insertAdjacentHTML('beforeend', rows.map(t => NBNTweet.row(t)).join(''));
+      NBNTweet.fixImgs(list);
+    };
+    const more = (next) => {
+      const btn = document.createElement('button');
+      btn.className = 'ui-btn ui-btn--ghost ui-btn--sm dash-tw-more';
+      btn.textContent = 'Older tweets';
+      btn.onclick = () => { btn.remove(); next(); };
+      list.after(btn);
+    };
+
+    if (!handle) {
+      let oldest = null;
+      const page = () => get(`limit=${PAGE}` + (oldest ? `&before=${oldest}` : '')).then(rows => {
+        if (!rows.length) return;
+        draw(rows);
+        oldest = rows[rows.length - 1].id;
+        if (rows.length === PAGE) more(page);
+      });
+      page().catch(() => { list.innerHTML = '<div class="tw-empty">Couldn’t load tweets.</div>'; });
+      return;
+    }
+
+    // An account has a few dozen posts at most, so the profile loads them all
+    // (in pages of 100) and shows them PAGE at a time.
+    const all = [];
+    const load = before => get(`limit=${ALL}&handle=${encodeURIComponent(handle)}` + (before ? `&before=${before}` : ''))
+      .then(rows => { all.push(...rows); return rows.length === ALL ? load(rows[rows.length - 1].id) : all; });
+    load().then(rows => {
+      if (!rows.length) {
+        $('tw-head').innerHTML = `<div><h1 class="ui-title">@${esc(handle)}</h1></div>`;
+        list.innerHTML = '<div class="tw-empty">This account doesn’t exist, or hasn’t posted.</div>';
+        return;
+      }
+      const t = rows[0];   // the newest post carries the current name and picture
+      document.title = `NBN | ${t.name} (@${t.handle})`;
+      const likes = rows.reduce((n, r) => n + (r.likes || 0), 0);
+      const first = rows[rows.length - 1].date;
+      const joined = new Date(first + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+      const bio = NBNTweet.BIOS[t.handle];
+      const links = [
+        t.slug ? `<a href="/players/?p=${encodeURIComponent(t.slug)}">Player page</a>` : '',
+        t.team ? `<a href="/teams/${esc(t.team)}/">${esc((NBN.TEAMS && NBN.TEAMS[t.team]) || t.team)}</a>` : '',
+      ].filter(Boolean).join('');
+      $('tw-head').outerHTML = `<header class="tw-prof">${NBNTweet.avatar(t, 'tw-av')}<div style="min-width:0">`
+        + `<h1>${esc(t.name)}</h1><div class="tw-handle">@${esc(t.handle)}</div>`
+        + (bio ? `<div class="tw-bio">${esc(bio)}</div>` : '')
+        + `<div class="tw-meta"><span><b>${rows.length.toLocaleString()}</b> posts</span>`
+        + `<span><b>${NBNTweet.count(likes)}</b> likes</span><span>Joined ${esc(joined)}</span>${links}</div></div></header>`
+        + `<div class="tw-tabs"><button class="is-on" data-tab="posts">Posts</button><button data-tab="replies">Replies</button></div>`;
+      const img = document.querySelector('.tw-prof img.tw-av');
+      if (img) img.onerror = () => { img.outerHTML = `<span class="tw-av dash-tw-av--init">${esc(t.name.charAt(0).toUpperCase())}</span>`; };
+      let shown = [], at = 0;
+      const show = () => {
+        draw(shown.slice(at, at + PAGE));
+        at += PAGE;
+        if (at < shown.length) more(show);
+      };
+      const tab = which => {
+        document.querySelectorAll('.tw-tabs button').forEach(b => b.classList.toggle('is-on', b.dataset.tab === which));
+        document.querySelectorAll('.dash-tw-more').forEach(b => b.remove());
+        list.innerHTML = '';
+        shown = rows.filter(r => which === 'replies' ? r.reply_to : !r.reply_to);
+        at = 0;
+        if (!shown.length) list.innerHTML = `<div class="tw-empty">No ${which} yet.</div>`;
+        else show();
+      };
+      document.querySelector('.tw-tabs').addEventListener('click', e => {
+        const b = e.target.closest('button');
+        if (b) tab(b.dataset.tab);
+      });
+      tab('posts');
+    }).catch(() => { list.innerHTML = '<div class="tw-empty">Couldn’t load this account.</div>'; });
+  })();
+</script>
+</body>
+</html>
