@@ -786,6 +786,12 @@
     .dash-tw-foot a { color: var(--text-muted); }
     .dash-tw-foot a:hover { color: var(--link); }
     .dash-tw-more { margin-top: 0.4rem; }
+    .dash-tw-img { display: block; margin-top: 0.45rem; }
+    .dash-tw-img img { display: block; width: 100%; max-height: 22rem; object-fit: cover; border-radius: var(--radius-sm); border: 1px solid var(--border-subtle); background: var(--bg-hover); }
+    .dash-tw-photo { position: relative; flex: none; }
+    .dash-tw-photo img { display: block; height: 3.2rem; border-radius: var(--radius-sm); border: 1px solid var(--border-subtle); }
+    .dash-tw-photo button { position: absolute; top: -0.4rem; right: -0.4rem; width: 1.2rem; height: 1.2rem; border-radius: 50%; border: 0; padding: 0; line-height: 1; background: var(--bg-hover); color: var(--text-primary); cursor: pointer; }
+    .dash-tw-photo[hidden] { display: none; }
     .dash-tw-del { background: none; border: 0; padding: 0; font: inherit; color: var(--text-muted); cursor: pointer; }
     .dash-tw-del:hover { color: var(--danger); }
     .dash-tw-new { display: grid; gap: 0.4rem; padding-bottom: 0.6rem; border-bottom: 1px solid var(--border-subtle); margin-bottom: 0.2rem; }
@@ -3164,6 +3170,8 @@
       return `<div class="dash-tw">${av}<div style="min-width:0">`
         + `<div class="dash-tw-who"><b>${esc(t.name)}</b> <span>@${esc(t.handle)} · ${esc(shortDate(t.date))}</span></div>`
         + `<div class="dash-tw-text">${esc(t.text)}</div>`
+        + (t.image_url ? `<a class="dash-tw-img" href="${esc(t.image_url)}" target="_blank" rel="noopener">`
+          + `<img src="${esc(t.image_url)}" alt="" loading="lazy"></a>` : '')
         + `<div class="dash-tw-foot">`
         + (t.likes || t.retweets ? `<span>${twCount(t.retweets || 0)} RTs</span><span>${twCount(t.likes || 0)} likes</span>` : '')
         + `${game}${twMine(t)}</div></div></div>`;
@@ -3188,7 +3196,11 @@
       + `<select class="ui-select" id="tw-team" aria-label="Team colour"><option value="">No team</option>`
       + TW_TEAMS.map(t => `<option>${t}</option>`).join('') + `</select>`
       + `<label><input type="checkbox" id="tw-save" checked> Save this identity</label></div>`
-      + `<div class="dash-tw-new-row"><span class="dash-tw-err" id="tw-err"></span>`
+      + `<div class="dash-tw-new-row">`
+      + `<button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" id="tw-photo-btn">Add photo</button>`
+      + `<span class="dash-tw-photo" id="tw-photo-now" hidden><img alt=""><button type="button" aria-label="Remove photo">×</button></span>`
+      + `<input type="file" id="tw-photo" accept="image/jpeg,image/png,image/webp,image/gif" hidden>`
+      + `<span class="dash-tw-err" id="tw-err"></span>`
       + `<span class="dash-tw-count" id="tw-count">280</span>`
       + `<button class="ui-btn ui-btn--primary ui-btn--sm" id="tw-post" disabled>Post</button></div></form>`;
     afterHero(() => jget(`/api/tweets?limit=${TW_PAGE}`, { headers: auth })).then(list => {
@@ -3246,6 +3258,9 @@
       let ids = { self: null, profiles: [] };
       // A picture picked for a new identity waits until the identity is saved.
       let pendingPic = null;
+      // A photo for the tweet itself is uploaded as soon as it is picked, so
+      // it can be shown before posting; the tweet then names it.
+      let photo = null;
       const picked = () => ids.profiles.find(p => 'p' + p.id === as.value);
       const fill = keep => {
         as.innerHTML = `<option value="self">Post as me (@${esc(ids.self.handle)})</option>`
@@ -3279,7 +3294,7 @@
       const form = $('dash-tw-new');
       const open = on => form.classList.toggle('is-open', on);
       const blank = () => !text.value.trim() && !(as.value === 'anon'
-        && ($('tw-name').value.trim() || $('tw-handle').value.trim())) && !pendingPic;
+        && ($('tw-name').value.trim() || $('tw-handle').value.trim())) && !pendingPic && !photo;
       text.addEventListener('focus', () => open(true));
       form.addEventListener('focusout', e => {
         if (!form.contains(e.relatedTarget) && blank()) open(false);
@@ -3294,6 +3309,30 @@
           .then(r => r.json().then(j => {
             if (!r.ok) throw new Error(typeof j.detail === 'string' ? j.detail : 'Could not save the picture');
           }));
+      };
+      const showPhoto = () => {
+        $('tw-photo-now').hidden = !photo;
+        if (photo) $('tw-photo-now').querySelector('img').src = photo.image_url;
+        $('tw-photo-btn').textContent = photo ? 'Change photo' : 'Add photo';
+      };
+      $('tw-photo-btn').onclick = () => $('tw-photo').click();
+      $('tw-photo-now').querySelector('button').onclick = () => { photo = null; showPhoto(); };
+      $('tw-photo').onchange = () => {
+        const file = $('tw-photo').files[0];
+        $('tw-photo').value = '';
+        if (!file) return;
+        err.textContent = '';
+        $('tw-photo-btn').disabled = true;
+        $('tw-photo-btn').textContent = 'Uploading…';
+        const fd = new FormData();
+        fd.append('file', file);
+        fetch('/api/tweets/images', { method: 'POST', headers: auth, body: fd })
+          .then(r => r.json().then(j => {
+            if (!r.ok) throw new Error(typeof j.detail === 'string' ? j.detail : 'Could not upload the photo');
+            photo = j;
+          }))
+          .catch(e => { err.textContent = e.message; })
+          .finally(() => { $('tw-photo-btn').disabled = false; showPhoto(); });
       };
       $('tw-pic-btn').onclick = () => $('tw-pic').click();
       $('tw-pic').onchange = () => {
@@ -3323,6 +3362,7 @@
           identity: 'anon', name: $('tw-name').value.trim(), handle: $('tw-handle').value.trim().replace(/^@/, ''),
           team: $('tw-team').value || null, save: $('tw-save').checked });
         else Object.assign(body, { identity: 'profile', profile_id: Number(as.value.slice(1)) });
+        if (photo) body.image = photo.image;
         post.disabled = true;
         err.textContent = '';
         fetch('/api/tweets/member', { method: 'POST', headers: { ...auth, 'Content-Type': 'application/json' },
@@ -3337,6 +3377,8 @@
             }
             onPosted(j);
             text.value = '';
+            photo = null;
+            showPhoto();
             if (body.identity === 'anon' && body.save) {
               ['tw-name', 'tw-handle'].forEach(id => { $(id).value = ''; });
               const pic = pendingPic;
