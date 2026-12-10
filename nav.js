@@ -1647,6 +1647,15 @@ function _buildSidebar() {
   const foot = document.createElement('div');
   foot.className = 'sb-foot';
   foot.appendChild(_buildAccount());
+  // The sister league's site. nfl.nbn.today has a basketball by its logo
+  // that comes back here (nbnfl-api's nbnfl-sync.js).
+  const sister = document.createElement('a');
+  sister.className = 'sb-sister';
+  sister.href = 'https://nfl.nbn.today/';
+  sister.title = 'Nothing But NFL';
+  sister.setAttribute('aria-label', 'Nothing But NFL, the sister football league');
+  sister.innerHTML = _navIcon('football');
+  foot.appendChild(sister);
   aside.appendChild(foot);
 
   const scrim = document.createElement('div');
