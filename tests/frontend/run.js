@@ -116,6 +116,8 @@ const PAGES = [
   // schedule. Checks the head-to-head, the section every game has.
   { path: '/preview/?away=ORL&home=PHX&date=2026-06-18', selector: '.pv-h2h dd', min: 3, what: 'the game preview head-to-head' },
   { path: '/cap-summary/',            selector: 'table tbody tr',  min: 30, what: 'a row per team' },
+  { path: '/teams/rosters/#bos',      selector: '.lr-table tbody tr', min: 10, what: "a team's roster and contracts" },
+  { path: '/teams/rosters/#payrolls', selector: '.lr-pay a',      min: 30, what: 'a payroll bar per team' },
   { path: '/committees/',             selector: '.cmte',           min: 4,  what: 'a card per committee' },
   // Hub pages draw their cards from NAV_SECTIONS (hub.js); gated cards don't count.
   { path: '/office/',                 selector: '.ui-hub-card:not([hidden])', min: 4, what: 'a card per League Office page' },

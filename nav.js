@@ -1263,7 +1263,8 @@ function _buildTeamsEntry() {
     grid.appendChild(col);
   }
   panel.appendChild(grid);
-  panel.insertAdjacentHTML('beforeend', '<a class="sb-teams-all" href="/teams">All teams</a>');
+  panel.insertAdjacentHTML('beforeend', '<div class="sb-teams-links"><a class="sb-teams-all" href="/teams">All teams</a>'
+    + '<a class="sb-teams-all" href="/teams/rosters/">All rosters</a></div>');
 
   const docked = () => window.matchMedia('(min-width: 900px)').matches;
   const place = () => {
@@ -1780,6 +1781,7 @@ const NAV_SECTIONS = [
     // Searchable, but not a row: Teams is its own entry at the top of the
     // sidebar, opening the division panel (_buildTeamsEntry).
     { title: 'Teams', href: '/teams', icon: 'basketball', searchOnly: true },
+    { title: 'League Rosters', href: '/teams/rosters/', icon: 'basketball', searchOnly: true, keywords: ['all rosters', 'rosters', 'salaries', 'contracts', 'payrolls', 'cap sheet'] },
     // Players and Stat Lab each stand for a few pages; their own pages link the
     // rest (tabs on /players, cards on /stats/), which stay searchable here.
     { title: 'Players', href: '/players', icon: 'jersey', also: ['/compare', '/ratings-changes'] },

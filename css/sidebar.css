@@ -149,7 +149,8 @@ a.sb-top-link[aria-current="page"] { background: var(--bg-hover); color: var(--t
 .sb-team[aria-current="page"] { background: var(--bg-hover); color: var(--text-primary); font-weight: 600; }
 .sb-team img { width: 1.6rem; height: 1.6rem; object-fit: contain; flex-shrink: 0; }
 .sb-team span { overflow: hidden; text-overflow: ellipsis; }
-.sb-teams-all { display: inline-block; margin: 0.8rem 0 0 0.4rem; color: var(--link); font-size: var(--text-sm); }
+.sb-teams-links { display: flex; gap: 1.2rem; margin: 0.8rem 0 0 0.4rem; }
+.sb-teams-all { display: inline-block; color: var(--link); font-size: var(--text-sm); }
 /* The pin: shown on hover/focus, and kept faintly visible on touch screens
    (no hover there). A pinned row's star is filled in the accent. */
 .sb-pin {
