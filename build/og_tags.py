@@ -67,6 +67,7 @@ PAGES = {
  '/calendar/': (None, 'Key dates in the NBN league year — free agency, the draft, deadlines and windows.'),
  '/cap-settings/': (None, 'League-wide cap, apron and minimum-salary settings by season, and the § 7.1 rookie scale.'),
  '/cap-summary/': (None, 'Where all 30 NBN teams sit against the cap, the aprons and the roster floor.'),
+ '/teams/rosters/': (None, 'Every NBN roster and contract: flip through all 30 teams, compare two side by side, or see every payroll against the cap and aprons.'),
  '/champions/': (None, 'Every NBN champion, finals matchup and title run.'),
  '/changelog/': (None, 'What changed on nbn.today, release by release.'),
  '/compare/': (None, 'Put any two NBN players side by side, career or season.'),
