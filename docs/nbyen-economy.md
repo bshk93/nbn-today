@@ -59,11 +59,37 @@ ones is paused (§ 6).
   - **It's visible.** `GET /api/bets/house` and the top of `/bet` show the
     house's running result since the reset. Negative means the odds created
     that much NB¥. The bet form also says so while the bookie types the odds.
-  - **The per-bet cap is 100.** One badly priced long shot can't pay thousands.
+  - **The per-bet cap is 200** (`bets.NBY_MAX_WAGER`). One badly priced long
+    shot can't pay thousands.
 - **The quick over/under templates price both sides at −110** (52.4% each, a
   1.91× payout). On balanced action the house keeps a little.
 - If the house number drifts a long way negative, the fix is a tighter cap or
   a required book above 100%. It's not a bank.
+
+## 4b. NFL bets (nfl.nbn.today)
+
+Since 2026-12-10 the sister NFL league's Betting page bets real NB¥, from the
+signed-in member's nbn.today balance. Before that it was its own play money
+(1,000 a season), which members read as their NB¥ not showing up.
+
+- **The bets and the money are kept here**, in `nfl-bets.json`, by
+  `nbn-api/routers/nfl_bets.py`. Only the NFL site's service writes to it
+  (the `NBNFL_SERVICE_TOKEN` secret, as for NFL accounts).
+- **Prices and results are the NFL site's own** (Rodney's `bettingOdds` and
+  `bettingSettle`), but worked out on the server: nbnfl-api's `book.js` runs
+  his `league-core.js` under Node against the saved league. The page never
+  sends a price. A payout is computed here from the stake and the price
+  taken, so the NFL service can only say how a bet ended.
+- **The cap is NBN's**: 200 a game per member, all their bets on it together.
+- **A week closes** once any of its box scores is in, or once the league has
+  moved past it. Games are streamed before their box scores are entered, so
+  waiting for a game's own score would let people bet on a game already played.
+- **No house wallet**, as above: his prices carry a small edge, and payouts
+  create NB¥ when the book loses. A corrected box score doesn't reverse a
+  settled bet; an admin adjustment does.
+- Ledger kinds: `nfl_wager`, `nfl_payout` (stake plus winnings),
+  `nfl_refund` (a push, or the bettor cancelling while the week is open).
+  `/nbyen` counts them with Bets, and open NFL stakes as held.
 
 ## 4a. Futures markets
 
