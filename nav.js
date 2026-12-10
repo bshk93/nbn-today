@@ -1340,17 +1340,6 @@ function _buildInboxEntry() {
   return a;
 }
 
-// The sister football league's own site, as the last row of the sidebar.
-// nfl.nbn.today links back here the same way (nbnfl-api's nbnfl-sync.js).
-function _buildSisterEntry() {
-  const a = document.createElement('a');
-  a.className = 'sb-group-hdr sb-top-link';
-  a.href = 'https://nfl.nbn.today/';
-  a.title = 'Nothing But NFL, the sister football league';
-  a.innerHTML = `<span class="sb-icon">${_navIcon('football')}</span><span class="sb-group-label sb-label">Nothing But NFL</span>`;
-  return a;
-}
-
 // A hub section: one row, like Inbox, opening the hub page. It stays current
 // on every page the hub lists, as well as on the hub itself.
 function _buildHubEntry(sec) {
@@ -1653,12 +1642,20 @@ function _buildSidebar() {
     const rows = sec.items.filter(p => !p.searchOnly);
     if (rows.length) nav.appendChild(_sidebarGroup(sec.label, sec.label, rows, active, open, sec.icon));
   }
-  nav.appendChild(_buildSisterEntry());
   aside.appendChild(nav);
 
   const foot = document.createElement('div');
   foot.className = 'sb-foot';
   foot.appendChild(_buildAccount());
+  // The sister league's site. nfl.nbn.today has a basketball by its logo
+  // that comes back here (nbnfl-api's nbnfl-sync.js).
+  const sister = document.createElement('a');
+  sister.className = 'sb-sister';
+  sister.href = 'https://nfl.nbn.today/';
+  sister.title = 'Nothing But NFL';
+  sister.setAttribute('aria-label', 'Nothing But NFL, the sister football league');
+  sister.innerHTML = _navIcon('football');
+  foot.appendChild(sister);
   aside.appendChild(foot);
 
   const scrim = document.createElement('div');
