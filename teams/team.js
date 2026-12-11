@@ -9,6 +9,7 @@
 //   namesReady                   resolves once /names.js has loaded
 //   lineupReady                  resolves once /teams/lineup.js has loaded
 //   contractReady                resolves once /contract.js has loaded
+//   picksViewReady               resolves once /picks-view.js (computeStepienLocked) has loaded
 //   nbnDataReady                 resolves once /nbn-data.js (NBN.*) has loaded
 //   capHealthReady               resolves once /cap-health.js has loaded
 //   coachingConfigReady          resolves once /coaching-config.js has loaded
@@ -188,6 +189,17 @@ const contractReady = new Promise(resolve => {
   _ct.onload = resolve;
   _ct.onerror = () => { console.error('/contract.js failed to load — contract shorthand unavailable'); resolve(); };
   document.head.appendChild(_ct);
+});
+
+// computeStepienLocked for the picks table, shared with /teams/rosters' Draft
+// picks tab so the two pages lock the same picks. A failure leaves the picks
+// table without its Stepien locks rather than without the table.
+const picksViewReady = new Promise(resolve => {
+  const _pv = document.createElement('script');
+  _pv.src = '/picks-view.js';
+  _pv.onload = resolve;
+  _pv.onerror = () => { console.error('/picks-view.js failed to load — Stepien locks unavailable'); resolve(); };
+  document.head.appendChild(_pv);
 });
 
 // NBN — /nbn-data.js's shared helpers (NBN.esc, NBN.TEAMS, ...). Team shells
@@ -2748,71 +2760,9 @@ function renderHardCapBanner(teamState, el) {
   el.textContent = `Hard-Capped: ${isApron2 ? 'Second' : 'First'} Apron${reason}`;
 }
 
-// The undrafted draft-year horizon to reason about for § 7.2 — once every
-// team's pick for a year is drafted (player set), that year drops out of the
-// ledger entirely and would otherwise misread as a league-wide gap rather
-// than a resolved past year.
-function stepienYearRange(allPicks) {
-  const years = (allPicks || []).filter(p => p.round === 1 && !p.player).map(p => p.year);
-  if (!years.length) return null;
-  return [Math.min(...years), Math.max(...years)];
-}
-
-// § 7.2 Stepien Rule is a restriction on trading, not a retroactive state —
-// the league can't already be sitting in violation (the trade that would
-// cause it gets blocked at submit time, see nbn-api's _check_stepien_rule),
-// so a whole-team "are you currently in violation" check is close to
-// pointless: it can only ever fire from a data-modeling gap, not a real one.
-// What's actually useful to a GM is knowing WHICH of their picks they
-// currently can't trade away — this returns the set of "{year}:{orig}" keys
-// for picks that are the team's only claim on that draft year, with an
-// already-empty year on one side, so trading it away in isolation would open
-// a two-year gap right now. Mirrors the backend's per-trade simulation, just
-// evaluated proactively per pick instead of only at trade-submit time.
-function computeStepienLocked(teamPicks, allPicks, teamAbbr) {
-  const locked = new Set();
-  const range = stepienYearRange(allPicks);
-  if (!range) return locked;
-  const [lo, hi] = range;
-  const round1 = (teamPicks || []).filter(p => p.round === 1 && !p.player);
-  const have = new Set(round1.map(p => p.year));
-
-  // A pick can carry a real but easy-to-miss claim: `ladder_fallback_of` on
-  // a DIFFERENT pick names it as compensation if that pick's protection
-  // ladder never resolves. `/api/picks/{team}` doesn't currently surface
-  // this (its own owner/leaves match doesn't check ladder_fallback_of), so
-  // `teamPicks` alone would silently miss real year coverage -- pull it
-  // from the league-wide `allPicks` instead, which carries the raw field.
-  // Not added to the claims map below (no visible row exists for it to
-  // attach a lock flag to, a separate, pre-existing gap in the API's own
-  // team filter) -- just credited toward `have` so it doesn't cause a
-  // false lock on some OTHER real pick in a neighboring year.
-  (allPicks || []).forEach(p => {
-    if (p.round === 1 && !p.player && p.ladder_fallback_of?.to === teamAbbr) have.add(p.year);
-  });
-
-  // Two pick rows sharing the same group_id (a swap group / binary chain)
-  // are ONE shared claim, not two independent ones -- trading either row
-  // mutates the same underlying priority list / chain node (see nbn-api's
-  // registry.handle_retrade), so a team can't give up one and "keep the
-  // other." Group rows by claim before counting how many distinct claims a
-  // team holds in a year, and lock every row in a claim together.
-  const claims = new Map();
-  round1.forEach(p => {
-    const key = p.group_id || `solo:${p.year}:${p.orig}`;
-    if (!claims.has(key)) claims.set(key, { year: p.year, rows: [] });
-    claims.get(key).rows.push(p);
-  });
-  const countByYear = new Map();
-  claims.forEach(c => countByYear.set(c.year, (countByYear.get(c.year) || 0) + 1));
-  claims.forEach(c => {
-    if (countByYear.get(c.year) > 1) return;   // another distinct claim still covers this year
-    const prevMissing = c.year - 1 >= lo && !have.has(c.year - 1);
-    const nextMissing = c.year + 1 <= hi && !have.has(c.year + 1);
-    if (prevMissing || nextMissing) c.rows.forEach(p => locked.add(`${p.round}:${p.year}:${p.orig}`));
-  });
-  return locked;
-}
+// stepienYearRange / computeStepienLocked (the lock on a pick the Stepien rule
+// keeps this team from trading) live in /picks-view.js, shared with the
+// Draft picks tab on /teams/rosters. Loaded below as picksViewReady.
 
 // -----------------------------------------------------------------------------
 // Cap Health
@@ -4140,7 +4090,8 @@ function buildPicksTable(picks, teamAbbr, allPicks = []) {
 
   if (!rows.length && !traded.length) return null;
 
-  const stepienLocked = computeStepienLocked(picks, allPicks, teamAbbr);
+  const stepienLocked = typeof computeStepienLocked === 'function'
+    ? computeStepienLocked(picks, allPicks, teamAbbr) : new Set();
 
   // Year and round lead each row and are what a reader scans for, so the
   // year is printed once per group (with a rule above it) and the round is a
@@ -10330,6 +10281,7 @@ function buildHistoricalRoster(allSeasons, teamAbbr, season) {
   await ratingsPopupReady;
   await lineupReady;
   await contractReady;
+  await picksViewReady;
   await capHealthReady;
   await coachingConfigReady;
   await radarReady;
