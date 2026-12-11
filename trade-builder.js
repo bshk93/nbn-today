@@ -144,7 +144,8 @@
       .tb-issue .ui-icon { flex: none; margin-top: 0.2rem; }
       .tb-issue.error .ui-icon { color: var(--danger); }
       .tb-issue.warning .ui-icon { color: var(--gold); }
-      .tb-issue a { white-space: nowrap; }
+      .tb-issue a { white-space: nowrap; color: var(--text-muted); text-decoration: underline; text-decoration-color: var(--border); text-underline-offset: 2px; }
+      .tb-issue a:hover { color: var(--text-primary); text-decoration-color: currentColor; }
       .tb-passed > summary { cursor: pointer; padding: var(--space-2) var(--space-4); font-size: var(--text-xs); color: var(--text-muted); }
       .tb-passed .tb-issue { padding: 0.15rem var(--space-4); font-size: var(--text-xs); color: var(--text-muted); }
       .tb-passed .tb-issue .ui-icon { color: var(--success); margin-top: 0.1rem; }
@@ -1228,7 +1229,7 @@
     }
     function issueHtml(c, team, fs, slugNames, kind) {
       const { msg, sec } = issueText(c, team, fs, slugNames);
-      const link = sec ? ` <a href="/rulebook/#s${sec[1]}-${sec[2]}${sec[3]}" target="_blank" rel="noopener">§ ${sec[1]}.${sec[2]}${sec[3]}</a>` : '';
+      const link = sec ? ` <a href="/rulebook/#s${sec[1]}-${sec[2]}${sec[3]}" target="_blank" rel="noopener">Rule ${sec[1]}.${sec[2]}${sec[3]}</a>` : '';
       const icon = kind === 'pass' ? 'check' : kind === 'warning' ? 'warning' : 'x';
       return `<div class="tb-issue ${kind}">${ICON(icon)}<span>${esc(msg)}${link}</span></div>`;
     }
