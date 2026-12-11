@@ -544,7 +544,7 @@
       const mine = document.documentElement.dataset.myTeam;
       const teams = mine && mine !== t && TEAMS[mine] ? `${mine},${t}` : t;
       const label = mine === t ? 'Build a trade' : `Trade with the ${nick(t)}`;
-      return `<a class="lr-trade" href="/trade/?teams=${teams}"><i class="ui-icon ui-icon--versus" aria-hidden="true"></i>${esc(label)}</a>`;
+      return `<a class="lr-trade" href="/trade/?teams=${teams}">${esc(label)}</a>`;
     }
     function tabs() {
       const b = (k, l) => `<button role="tab" data-tab="${k}" aria-selected="${S.tab === k}">${l}</button>`;

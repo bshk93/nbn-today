@@ -150,7 +150,8 @@
       .tb-passed .tb-issue .ui-icon { color: var(--success); margin-top: 0.1rem; }
 
       .tb-actions { position: relative; display: flex; gap: var(--space-2); padding: var(--space-4); }
-      .tb-actions .ui-btn--primary { flex: 1; justify-content: center; }
+      .tb-actions .ui-btn--primary, .tb-actions #tb-img-btn { flex: 1; justify-content: center; }
+      .tb-actions #tb-trc-btn:not([hidden]) ~ #tb-img-btn { flex: 0 0 auto; }
       .tb-more { position: absolute; right: var(--space-4); bottom: calc(100% - var(--space-3)); z-index: 5; min-width: 13rem; display: flex; flex-direction: column;
         padding: var(--space-1); background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-overlay); }
       .tb-more[hidden] { display: none; }
@@ -244,9 +245,11 @@
           <div id="tb-deal-verdict"></div>
           <div class="tb-actions" id="tb-actions">
             <button type="button" class="ui-btn ui-btn--primary" id="tb-trc-btn" hidden>${ICON('send')} Submit to TRC</button>
+            <button type="button" class="ui-btn" id="tb-img-btn" disabled title="Copy a picture of this trade to paste into Discord">${ICON('image')} Copy image</button>
             <button type="button" class="ui-btn" id="tb-more-btn" aria-haspopup="true" aria-expanded="false" aria-label="More actions" title="More">⋯</button>
             <div class="tb-more" id="tb-more" role="menu" hidden>
               <button type="button" role="menuitem" id="tb-copy-btn">${ICON('link')} Copy link to this trade</button>
+              <button type="button" role="menuitem" id="tb-imgdl-btn">${ICON('image')} Download image</button>
               <button type="button" role="menuitem" id="tb-export-btn">${ICON('clipboard')} Download .xlsx</button>
               <button type="button" role="menuitem" id="tb-sheet-btn">${ICON('bars')} Create Google Sheet</button>
             </div>
@@ -1133,9 +1136,9 @@
     function dealSides() {
       const sides = {};
       teamSlots.forEach(id => { if (slotTeam[id]) sides[slotTeam[id]] = { gets: [], sends: [] }; });
-      const add = (from, to, text) => {
-        if (to && sides[to]) sides[to].gets.push({ text, other: from });
-        if (sides[from]) sides[from].sends.push({ text, other: to || '' });
+      const add = (from, to, text, player) => {
+        if (to && sides[to]) sides[to].gets.push({ text, other: from, player });
+        if (sides[from]) sides[from].sends.push({ text, other: to || '', player });
       };
       teamSlots.forEach(slotId => {
         const from = slotTeam[slotId];
@@ -1143,7 +1146,7 @@
         const sel = selections[slotId];
         sel.players.forEach((dest, slug) => {
           const p = (rosterData[from] || []).find(x => x.slug === slug);
-          if (p) add(from, dest, displayName(p.name) + (p.capHold ? ' (sign-and-trade)' : ''));
+          if (p) add(from, dest, displayName(p.name) + (p.capHold ? ' (sign-and-trade)' : ''), p);
         });
         sel.picks.forEach((dest, key) => {
           const p = (picksData[from] || []).find(x => pickKey(x) === key);
@@ -1160,17 +1163,26 @@
       return sides;
     }
 
+    // The exception a team is absorbing salary into, in words ('' for none).
+    function excLabel(t) {
+      const slotId = slotOf(t);
+      const exc = slotId ? excBySlot[slotId] : '';
+      return !exc ? '' : exc.startsWith('tpe:') ? 'a trade exception' : (EXC_META[exc] || [exc])[0];
+    }
+    // Who a team cuts to make room, as display names.
+    function cutNames(t) {
+      const slotId = slotOf(t);
+      return (slotId ? [...selections[slotId].releases] : []).map(slug => displayName((allBios[slug] || {}).name || slug));
+    }
+
     function sidesHtml() {
       const sides = dealSides();
       const abbrs = Object.keys(sides);
       if (!abbrs.length) return '<div class="tb-side"><p class="none">Choose two teams to start.</p></div>';
       return abbrs.map(t => {
         const s = sides[t];
-        const slotId = slotOf(t);
-        const rel = slotId ? [...selections[slotId].releases] : [];
-        const exc = slotId ? excBySlot[slotId] : '';
-        const excName = !exc ? '' : exc.startsWith('tpe:') ? 'a trade exception' : (EXC_META[exc] || [exc])[0];
-        const relNames = rel.map(slug => displayName((allBios[slug] || {}).name || slug));
+        const excName = excLabel(t);
+        const relNames = cutNames(t);
         const li = (cls, k, x) => `<li class="${cls}"><span class="k">${k}</span><span>${esc(x.text)} <span class="from">${x.other ? `${cls === 'out' ? 'to' : 'from'} ${x.other}` : 'to: choose a team'}</span></span></li>`;
         const items = s.gets.map(x => li('in', 'Gets', x)).join('') + s.sends.map(x => li('out', 'Sends', x)).join('')
           + relNames.map(n => `<li class="out"><span class="k">Cuts</span><span>${esc(n)}</span></li>`).join('');
@@ -1195,7 +1207,10 @@
     }
 
     const SEC_RE = /§\s*(\d+)\.(\d+)([a-z]?)/;
-    function issueHtml(c, team, fs, slugNames, kind) {
+    // The plain words for one check: the message with its § citation lifted
+    // out (sec), slugs turned into names, and salary matching reworded off
+    // the fact sheet. Shared by the deal panel and the trade image.
+    function issueText(c, team, fs, slugNames) {
       let msg = String(c.message || '');
       const sec = SEC_RE.exec(msg);
       const t = (fs.teams || {})[team];
@@ -1209,6 +1224,10 @@
         msg = msg.replace(/\s*\(§\s*[\d.a-z/ ,§]+\)/g, '');
         for (const slug in slugNames) if (msg.includes(slug)) msg = msg.split(slug).join(slugNames[slug]);
       }
+      return { msg, sec };
+    }
+    function issueHtml(c, team, fs, slugNames, kind) {
+      const { msg, sec } = issueText(c, team, fs, slugNames);
       const link = sec ? ` <a href="/rulebook/#s${sec[1]}-${sec[2]}${sec[3]}" target="_blank" rel="noopener">§ ${sec[1]}.${sec[2]}${sec[3]}</a>` : '';
       const icon = kind === 'pass' ? 'check' : kind === 'warning' ? 'warning' : 'x';
       return `<div class="tb-issue ${kind}">${ICON(icon)}<span>${esc(msg)}${link}</span></div>`;
@@ -1278,6 +1297,8 @@
       const ready = checkState === 'done' && !!lastResult;
       document.getElementById('tb-export-btn').disabled = !ready;
       document.getElementById('tb-sheet-btn').disabled = !ready;
+      document.getElementById('tb-img-btn').disabled = !ready;
+      document.getElementById('tb-imgdl-btn').disabled = !ready;
     }
 
     // ── The trade in the URL ─────────────────────────────────────────────────
@@ -1709,6 +1730,226 @@
       el.innerHTML = html;
     }
 
+    // ── The trade as an image ────────────────────────────────────────────────
+    // A card of the deal, drawn on a canvas, to paste into Discord when the
+    // two front offices talk it over: who gets what (with position, OVR and
+    // salary for players), then the verdict and what fails. Colours come off
+    // the theme and the team tokens, so it is the page's own palette.
+
+    const LOGO_SRC = t => `/logos/sm/logo-${t.toLowerCase()}.webp`;
+
+    function loadImg(src) {
+      return new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src; });
+    }
+    function wrapText(ctx, text, maxW) {
+      const words = String(text).split(/\s+/), lines = [];
+      let line = '';
+      words.forEach(w => {
+        const tryLine = line ? line + ' ' + w : w;
+        if (line && ctx.measureText(tryLine).width > maxW) { lines.push(line); line = w; } else line = tryLine;
+      });
+      if (line) lines.push(line);
+      return lines;
+    }
+
+    async function renderTradeImage() {
+      if (!lastResult) return null;
+      const root = document.querySelector('.tb') || document.body;
+      const cs = getComputedStyle(root);
+      const v = name => cs.getPropertyValue(name).trim();
+      const C = {
+        page: v('--bg-page'), card: v('--bg-card'), line: v('--border'), ink: v('--text-primary'),
+        mute: v('--text-muted'), ok: v('--success'), bad: v('--danger'), warn: v('--gold'),
+      };
+      const DISPLAY = v('--font-display') || 'sans-serif', BODY = v('--font-sans') || 'sans-serif';
+      await Promise.all([document.fonts.load(`700 40px ${DISPLAY}`), document.fonts.load(`600 18px ${BODY}`), document.fonts.load(`400 16px ${BODY}`)]).catch(() => {});
+
+      const sides = dealSides();
+      const abbrs = Object.keys(sides);
+      const teamColor = {};
+      abbrs.forEach(t => {
+        const el = document.createElement('i');
+        el.dataset.team = t; el.hidden = true; root.appendChild(el);
+        teamColor[t] = getComputedStyle(el).getPropertyValue('--team-primary').trim() || C.line;
+        el.remove();
+      });
+      const logos = {};
+      await Promise.all(abbrs.map(async t => { logos[t] = await loadImg(LOGO_SRC(t)); }));
+
+      const multi = abbrs.length > 2;
+      const W = 1200, PAD = 40, GAP = 20;
+      const perRow = abbrs.length === 4 ? 2 : Math.min(abbrs.length, 3);
+      const colW = (W - PAD * 2 - GAP * (perRow - 1)) / perRow;
+      const IN = 20;   // inner padding of a team card
+      const scratch = document.createElement('canvas').getContext('2d');
+
+      // Each team card as a list of draw ops, measured once, drawn once.
+      function teamOps(t) {
+        const s = sides[t], ops = [];
+        let y = 76;   // under the band
+        const text = (str, font, color, x, lh) => { scratch.font = font; wrapText(scratch, str, colW - IN * 2 - (x - IN)).forEach(l => { ops.push({ k: 't', str: l, font, color, x, y: y + lh * 0.75 }); y += lh; }); };
+        const label = (str, color) => { y += 14; ops.push({ k: 't', str, font: `700 15px ${DISPLAY}`, color, x: IN, y: y + 12, sp: 2 }); y += 24; };
+        const exc = excLabel(t);
+        if (exc) { y += 10; text(`Using ${exc}`, `italic 400 14px ${BODY}`, C.mute, IN, 20); }
+        label('GETS', C.ok);
+        if (!s.gets.length) text('Nothing', `400 16px ${BODY}`, C.mute, IN, 22);
+        s.gets.forEach(g => {
+          text(g.text, `600 18px ${BODY}`, C.ink, IN, 24);
+          const bits = [];
+          if (g.player) { if (g.player.pos) bits.push(g.player.pos); if (g.player.ovr) bits.push(`${g.player.ovr} OVR`); if (g.player.salary) bits.push(fmtM(g.player.salary)); }
+          if (multi && g.other) bits.push(`from ${g.other}`);
+          if (bits.length) text(bits.join('  ·  '), `400 14px ${BODY}`, C.mute, IN, 20);
+          y += 8;
+        });
+        if (s.sends.length) {
+          label('SENDS', C.mute);
+          s.sends.forEach(x => text(x.text + (multi && x.other ? `  → ${x.other}` : ''), `400 15px ${BODY}`, C.mute, IN, 21));
+        }
+        const cuts = cutNames(t);
+        if (cuts.length) { label('CUTS', C.bad); cuts.forEach(n => text(n, `400 15px ${BODY}`, C.mute, IN, 21)); }
+        return { ops, h: y + IN };
+      }
+      const cards = abbrs.map(t => ({ t, ...teamOps(t) }));
+      const rows = [];
+      for (let i = 0; i < cards.length; i += perRow) rows.push(cards.slice(i, i + perRow));
+      const rowH = rows.map(r => Math.max(...r.map(c => c.h)));
+
+      // The verdict and up to four problems.
+      const { data } = lastResult;
+      const fs = data.fact_sheet || {};
+      const slugTeam = {}, slugNames = {};
+      abbrs.forEach(t => (rosterData[t] || []).forEach(p => { slugTeam[p.slug] = t; slugNames[p.slug] = displayName(p.name); }));
+      const vp = verdictParts();
+      const vColor = vp.cls === 'legal' ? C.ok : vp.cls === 'warn' ? C.warn : C.bad;
+      const fails = (data.checks || []).filter(c => !c.passed);
+      scratch.font = `400 16px ${BODY}`;
+      const issueLines = [];
+      fails.slice(0, 4).forEach(c => {
+        const team = teamOfCheck(c, abbrs, slugTeam);
+        const { msg } = issueText(c, team, fs, slugNames);
+        wrapText(scratch, (team && !msg.startsWith(team) ? team + ': ' : '') + msg, W - PAD * 2 - 60).forEach((l, i) => issueLines.push({ l, first: i === 0, warn: c.level === 'warning' }));
+      });
+      const more = fails.length - Math.min(fails.length, 4);
+      const verdictH = 96 + issueLines.length * 24 + (more ? 26 : 0) + (issueLines.length ? 12 : 0);
+
+      const HEAD = 120;
+      const H = HEAD + rowH.reduce((a, b) => a + b, 0) + GAP * (rows.length - 1) + 24 + verdictH + 56;
+      const DPR = 2;
+      const cv = document.createElement('canvas');
+      cv.width = W * DPR; cv.height = H * DPR;
+      const ctx = cv.getContext('2d');
+      ctx.scale(DPR, DPR);
+      const rr = (x, y, w, h, r) => { ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h); };
+
+      ctx.fillStyle = C.page; ctx.fillRect(0, 0, W, H);
+      // Header
+      ctx.fillStyle = C.mute; ctx.font = `700 16px ${DISPLAY}`;
+      if ('letterSpacing' in ctx) ctx.letterSpacing = '3px';
+      ctx.fillText('NBN TRADE PROPOSAL', PAD, 50);
+      if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
+      ctx.fillStyle = C.ink; ctx.font = `700 46px ${DISPLAY}`;
+      ctx.fillText(abbrs.join('  ⇄  '), PAD, 96);
+      ctx.fillStyle = C.mute; ctx.font = `400 16px ${BODY}`; ctx.textAlign = 'right';
+      ctx.fillText(`${nbnToday()}  ·  ${curYr()} salaries`, W - PAD, 50);
+      ctx.textAlign = 'left';
+
+      // Team cards
+      let y0 = HEAD;
+      rows.forEach((row, ri) => {
+        row.forEach((c, ci) => {
+          const x0 = PAD + ci * (colW + GAP);
+          ctx.save();
+          rr(x0, y0, colW, rowH[ri], 12); ctx.fillStyle = C.card; ctx.fill();
+          ctx.strokeStyle = C.line; ctx.lineWidth = 1; ctx.stroke();
+          ctx.clip();
+          ctx.fillStyle = teamColor[c.t]; ctx.fillRect(x0, y0, colW, 64);
+          ctx.fillStyle = 'white';
+          ctx.beginPath(); ctx.arc(x0 + IN + 20, y0 + 32, 21, 0, Math.PI * 2); ctx.fill();
+          if (logos[c.t]) ctx.drawImage(logos[c.t], x0 + IN + 4, y0 + 16, 32, 32);
+          ctx.font = `700 26px ${DISPLAY}`;
+          let name = (TEAMS[c.t] || c.t).toUpperCase();
+          const room = colW - IN * 2 - 56;
+          while (ctx.measureText(name).width > room && name.length > 4) name = name.slice(0, -2) + '…';
+          ctx.fillText(name, x0 + IN + 54, y0 + 41);
+          c.ops.forEach(o => {
+            ctx.font = o.font; ctx.fillStyle = o.color;
+            if (o.sp && 'letterSpacing' in ctx) ctx.letterSpacing = o.sp + 'px';
+            ctx.fillText(o.str, x0 + o.x, y0 + o.y);
+            if (o.sp && 'letterSpacing' in ctx) ctx.letterSpacing = '0px';
+          });
+          ctx.restore();
+        });
+        y0 += rowH[ri] + GAP;
+      });
+
+      // Verdict
+      y0 += 4;
+      ctx.save();
+      rr(PAD, y0, W - PAD * 2, verdictH, 12); ctx.fillStyle = C.card; ctx.fill(); ctx.strokeStyle = C.line; ctx.stroke();
+      ctx.clip(); ctx.fillStyle = vColor; ctx.fillRect(PAD, y0, 6, verdictH); ctx.restore();
+      ctx.fillStyle = vColor;
+      ctx.font = `700 40px ${DISPLAY}`; ctx.fillText(vp.title.toUpperCase(), PAD + 30, y0 + 54);
+      const tw = ctx.measureText(vp.title.toUpperCase()).width;
+      ctx.fillStyle = C.mute; ctx.font = `400 17px ${BODY}`; ctx.fillText(vp.sub, PAD + 30 + tw + 18, y0 + 52);
+      let iy = y0 + 92;
+      issueLines.forEach(o => {
+        if (o.first) { ctx.fillStyle = o.warn ? C.warn : C.bad; ctx.font = `700 16px ${BODY}`; ctx.fillText(o.warn ? '!' : '×', PAD + 32, iy); }
+        ctx.fillStyle = C.ink; ctx.font = `400 16px ${BODY}`; ctx.fillText(o.l, PAD + 58, iy);
+        iy += 24;
+      });
+      if (more) { ctx.fillStyle = C.mute; ctx.fillText(`and ${more} more`, PAD + 58, iy); }
+
+      // Footer
+      ctx.fillStyle = C.mute; ctx.font = `400 14px ${BODY}`; ctx.textAlign = 'right';
+      ctx.fillText('Checked by the office’s own rules  ·  nbn.today/trade', W - PAD, H - 24);
+      ctx.textAlign = 'left';
+      return cv;
+    }
+
+    function tradeImageName() {
+      return `NBN-Trade-${Object.keys(dealSides()).join('-')}-${nbnToday()}.png`;
+    }
+    function downloadBlob(blob, name) {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob); a.download = name;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    }
+
+    // Copy to the clipboard, ready to paste into Discord. Where the browser
+    // won't (an older Firefox, an iframe), share it on a phone or download it.
+    async function copyTradeImage() {
+      closeMore();
+      const btn = document.getElementById('tb-img-btn');
+      btn.disabled = true;
+      try {
+        const blobP = renderTradeImage().then(cv => new Promise(res => cv.toBlob(res, 'image/png')));
+        if (navigator.clipboard && window.ClipboardItem) {
+          try {
+            await navigator.clipboard.write([new ClipboardItem({ 'image/png': blobP })]);
+            setExportStatus('Image copied. Paste it into Discord.');
+            return;
+          } catch (e) { /* fall through */ }
+        }
+        const blob = await blobP;
+        const file = new File([blob], tradeImageName(), { type: 'image/png' });
+        if (navigator.canShare && navigator.canShare({ files: [file] }) && matchMedia('(pointer: coarse)').matches) {
+          try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === 'AbortError') return; }
+        }
+        downloadBlob(blob, tradeImageName());
+        setExportStatus('Couldn’t copy here, so the image downloaded instead.');
+      } catch (e) {
+        setExportStatus('Couldn’t make the image.', true);
+      } finally {
+        btn.disabled = !(checkState === 'done' && lastResult);
+      }
+    }
+    async function downloadTradeImage() {
+      closeMore();
+      const cv = await renderTradeImage();
+      if (cv) cv.toBlob(b => downloadBlob(b, tradeImageName()), 'image/png');
+    }
+
     async function downloadTradeSheet() {
       const wb = buildTradeWorkbook();
       if (wb) await window.XLSXMini.download(wb.filename, wb.sheets);
@@ -1848,6 +2089,8 @@
     document.addEventListener('click', e => { if (!e.target.closest('#tb-more')) closeMore(); });
     document.addEventListener('keydown', e => { if (e.key === 'Escape') closeMore(); });
     document.getElementById('tb-copy-btn').addEventListener('click', copyLink);
+    document.getElementById('tb-img-btn').addEventListener('click', copyTradeImage);
+    document.getElementById('tb-imgdl-btn').addEventListener('click', downloadTradeImage);
     document.getElementById('tb-export-btn').addEventListener('click', () => { closeMore(); downloadTradeSheet(); });
     document.getElementById('tb-sheet-btn').addEventListener('click', () => { closeMore(); publishTradeSheet(); });
     document.getElementById('tb-trc-btn').addEventListener('click', onSubmitClick);
