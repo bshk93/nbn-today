@@ -299,9 +299,9 @@ Where to start for a change. Each row names the files and symbols to open; **the
 | Change a Frivolities tab, incl. Trade Retros | `frivolities/index.html`, `/trade-retros/`, `redirects.js` |
 | Add a retired jersey | `RETIRED_JERSEYS` in `teams/team.js` |
 | Change the Franchise Records cards | `teams/team.js`, `nbn-api/stats_build/pipeline.py` |
-| Change the trade builder (team/asset selection, exceptions/TPE, sign-and-trade, releases after the trade, pick swaps and new protections (`swap` asset; a team must hold its pick outright), removing or lowering a protection by sending your band (`nbn-api/docs/picks.md` § "Trading a protection away"), live checks, .xlsx export, Google Sheets publish, Submit to TRC) | `trade-builder.js`, `transaction-sim/index.html`, `transaction-sim/xlsx.js` |
+| Change the trade builder (team/asset selection, exceptions/TPE, sign-and-trade, releases after the trade, pick swaps and new protections (`swap` asset; a team must hold its pick outright), removing or lowering a protection by sending your band (`nbn-api/docs/picks.md` § "Trading a protection away"), live checks, .xlsx export, Google Sheets publish, Submit to TRC) | `trade-builder.js`, `trade/index.html`, `nbn-api/routers/trade_locks.py`, `docs/pages.md` § Trade builder |
 | Change a rule that turns on at opening night, the trade deadline or the draft (§ 2.1's in-season 15, § 6.3's windows, § 4.5's trade limit) | `nbn-api/routers/season_calendar.py`, `schedule-{season}.json`, `docs/api-validation-notes.md` |
-| Add a transaction type to the simulator | `setMode`, `runSignCheck` in `transaction-sim/index.html`, `nbn-api/routers/transactions.py`, `trade-builder.js` |
+| Add a transaction type to the simulator | `setMode`, `runSignCheck` in `transaction-sim/index.html`, `nbn-api/routers/transactions.py` (trades are `/trade`, row above) |
 | Change the TRC committee dashboard or a trade's own page (trade review, consent tracking, ballots, reject/finalize) | `committees/trc/index.html`, `trades/trade-request.js`, `nbn-api/routers/trade_requests.py` |
 | Change the contract shorthand (`2+1 PO, $150M`) or the cap-hold vocabulary | `contract.js`, `team.js`, `nbn-api/routers/discord_notify.py` |
 | Change the office's contract entry form (salary rows, EAPS, live signing rubric) | `addSalaryRow`, `collectSalaries` in `transactions/index.html` |
@@ -430,9 +430,9 @@ The whole-block `PUT` also takes an unpersisted `notify_discord` flag — see `d
 
 ### Validation endpoints (Transaction Simulator)
 
-`/transaction-sim/` models a transaction and reports the legal checks against
-it. Every `/api/validate/*` endpoint below stays read-only and unauthenticated,
-exactly as documented here. Trade mode's **Submit to TRC** button is a
+`/transaction-sim/` models a signing, offer sheet or extension, and `/trade/`
+a trade, and each reports the legal checks against it. Every `/api/validate/*` endpoint below stays read-only and unauthenticated,
+exactly as documented here. The trade builder's **Submit to TRC** button is a
 separate, authenticated write to `POST /api/trade-requests`
 (`docs/trc-trade-pipeline.md`), not a hole in these.
 

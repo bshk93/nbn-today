@@ -91,7 +91,8 @@ These are fetched from nbn-api at runtime, not from flat files in the repo.
 | `GET /api/players/{slug}/gamelog` | player profiles | `allstats-{YY-YY}.csv` in NBS_DATA_DIR |
 | `GET /api/deadcap/{team}` | `teams/{ABB}/index.html` | `{abbr}-deadcap.csv` in NBS_DATA_DIR (`team-state.json` holds hard cap and MLE use, not dead cap) |
 | `GET /api/members/public` | `members/index.html` | `members.json` in NBS_DATA_DIR |
-| `GET /api/trade-exceptions` / `GET /api/trade-exceptions/{team}` | `teams/{ABB}/index.html` | `trade-exceptions.json` in NBS_DATA_DIR |
+| `GET /api/trade-locks` | `trade-builder.js` (`/trade`) | Not a stored file: the transaction ledger, through the § 4.5 helpers the trade check uses (`nbn-api/routers/trade_locks.py`) |
+| `GET /api/trade-exceptions` / `GET /api/trade-exceptions/{team}` | `teams/{ABB}/index.html`, `trade-builder.js` | `trade-exceptions.json` in NBS_DATA_DIR |
 | `GET /api/cap-history` / `GET /api/cap-history/current` | (no page yet) | `cap-history.jsonl` in NBS_DATA_DIR — a daily row per team: salary on both bases (§ 2.1a's real Empty Roster Charge included in both, and named separately as `empty_roster_charge`), apron position, hard cap, roster counts |
 | `GET /api/game-highs` | `stats/highs/index.html` | Not a stored file — the raw `allstats-*.csv` files, indexed in memory (rebuilt when one changes) and ranked per request: top single games per category and top counts per feat, for any game type / season / franchise / active slice |
 | `GET /api/edits` | `players/history/index.html` (Edit history disclosure, under Player History) | `edits.jsonl` in NBS_DATA_DIR — the value-level diff of every write that bypasses the ledger. Public since 2026-09-01; the player page always scopes it with `key=<slug>` |

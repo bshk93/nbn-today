@@ -21,11 +21,11 @@
   <link rel="stylesheet" href="/css/shared.css">
   <title>NBN | Transaction Simulator</title>
   <!-- NBN:og -->
-  <meta name="description" content="Model a trade, signing or extension and see every cap rule it passes or fails — before you submit it.">
+  <meta name="description" content="Model a signing, RFA offer sheet or extension and see every cap rule it passes or fails — before you submit it.">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="NBN">
   <meta property="og:title" content="NBN | Transaction Simulator">
-  <meta property="og:description" content="Model a trade, signing or extension and see every cap rule it passes or fails — before you submit it.">
+  <meta property="og:description" content="Model a signing, RFA offer sheet or extension and see every cap rule it passes or fails — before you submit it.">
   <meta property="og:url" content="https://nbn.today/transaction-sim/">
   <meta property="og:image" content="https://nbn.today/og-default.png">
   <meta property="og:image:width" content="1200">
@@ -47,6 +47,7 @@
     .mode-tabs { display: flex; gap: 0.35rem; margin-bottom: 1.25rem; border-bottom: 1px solid var(--border); }
     .mode-tab { background: none; border: none; border-bottom: 2px solid transparent; color: var(--text-muted); font-family: inherit; font-size: var(--text-sm); font-weight: 600; padding: 0.5rem 0.9rem; cursor: pointer; margin-bottom: -1px; }
     .mode-tab:hover { color: var(--text-secondary); }
+    a.mode-tab { margin-left: auto; text-decoration: none; color: var(--link); }
     .mode-tab.active { color: var(--text-primary); border-bottom-color: var(--accent); }
 
     /* Signing / offer-sheet form */
@@ -126,18 +127,12 @@
     </header>
 
   <div class="mode-tabs" id="mode-tabs">
-    <button type="button" class="mode-tab active" data-mode="trade">Trade</button>
-    <button type="button" class="mode-tab" data-mode="sign">FA Signing</button>
+    <button type="button" class="mode-tab active" data-mode="sign">FA Signing</button>
     <button type="button" class="mode-tab" data-mode="offer_sheet">RFA Offer Sheet</button>
     <button type="button" class="mode-tab" data-mode="extension">Extension</button>
+    <a class="mode-tab" href="/trade/">Trades: Trade Builder →</a>
   </div>
 
-  <!-- Trade mode is trade-builder.js, the same module /tradeblock mounts. It
-       brings its own status line and results, so the shared ones below are
-       hidden while it is up. -->
-  <section id="mode-trade">
-    <div id="trade-builder-host"></div>
-  </section>
 
   <section id="mode-sign" hidden>
     <div class="sign-card">
@@ -402,46 +397,16 @@
     <p class="doc-note">Not yet built: the § 4.5 six-month trade-freeze check (belongs in the trade validator, not here), and § 6.3's submission-window deadlines beyond the expiring-veteran June 30 date, which need a regular-season start date the system doesn't track yet.</p>
   </details>
 
-  <details class="checks-doc" open id="doc-trade">
-    <summary>How trade validation works</summary>
-    <p class="doc-note">The simulator and the league's transaction system run the <em>same</em> rubric: the page calls <code>POST /api/validate/trade</code>, which shares its validator with <code>POST /api/transactions</code>. A "legal" result here is what the office will accept. Picks are tracked but carry no cap or roster weight. With 3+ teams in the deal, each selected asset needs an explicit destination — with only 2, the destination is implied and there's nothing extra to pick.</p>
-
-    <h4>Salary matching — max incoming salary by team type</h4>
-    <ul>
-      <li><strong>Below the 1st Apron (§ 4.2)</strong> — tiered on the salary you send out:
-        <ul>
-          <li>outgoing ≤ $8,527,000 → max incoming = <strong>2 × outgoing + $250,000</strong></li>
-          <li>$8,527,000 &lt; outgoing ≤ $29,000,000 → max incoming = <strong>outgoing + $8,527,000</strong></li>
-          <li>outgoing &gt; $29,000,000 → max incoming = <strong>1.25 × outgoing + $250,000</strong></li>
-        </ul>
-      </li>
-      <li><strong>At/above the 1st Apron (§ 4.3)</strong> — no tiers: max incoming = <strong>outgoing + $250,000</strong>.</li>
-      <li><strong>At/above the 2nd Apron (§ 4.4)</strong> — same outgoing + $250,000 limit, <em>and</em> the team may not <strong>aggregate</strong> (combine two or more outgoing salaries) to match incoming. Flagged as a warning for the office to verify.</li>
-    </ul>
-    <p class="doc-note">A team's tier is set by its salary <em>before</em> the trade. Incoming ≤ outgoing always matches. In a multi-team deal, each team's own outgoing/incoming totals (across all its legs) are what's matched — not pairwise per partner.</p>
-
-    <h4>MLE trade absorption (§ 4.2a)</h4>
-    <p class="doc-note">Pick an exception under a team's selector to absorb that team's incoming salary against its remaining season balance instead of matching outgoing salary — outgoing sent back doesn't matter under this path. Eligibility mirrors free-agent use of the same exception: NTMLE is blocked at/above the 1st Apron, TMLE at/above the 2nd Apron, the BAE at/above the 1st Apron (and unavailable in consecutive seasons, or alongside cap space/Room Exception use), and the Room Exception requires Team Salary more than a full NTMLE below the Cap. Using the NTMLE, TMLE, or BAE this way triggers the same hard-cap-at-apron effect as a signing.</p>
-
-    <h4>Trade Exceptions (§ 4.1a)</h4>
-    <p class="doc-note">If a team has an unexpired TPE on file, it appears as an extra option in the same selector ("TPE: $X remaining"). A TPE covers incoming salary up to its remaining balance with no outgoing salary required — but it cannot be combined with another exception, or with any outgoing salary from that team, in the same trade.</p>
-
-    <h4>Sign-and-trade (§ 3.14)</h4>
-    <p class="doc-note">Checking a <strong>Cap Hold</strong> player (a current free-agent hold — UFA/RFA — the team is carrying) reveals a contract-terms form: years (3–4), a per-year salary schedule, Bird-rights tier, and how the new deal is funded. Submitting with this filled in validates it as a sign-and-trade: contract length, the 5% raise cap (Bird's 8% doesn't apply here), that the MLE doesn't fund any part of it, that the signing team hasn't already used the Taxpayer MLE this season, Base Year Compensation where it applies, and that the receiving team ends up below the 1st Apron.</p>
-
-    <h4>Other checks</h4>
-    <ul>
-      <li><strong>Hard cap</strong> — a team hard-capped at an apron (per its team-state) can't exceed that apron after the trade; a league-wide hard cap, if set, applies to everyone.</li>
-      <li><strong>Roster size (Article II)</strong> — 15 standard players in-season; the offseason ceiling is 20. Ending at 16–20 is a warning (trim to 15 before the season); above 20 is a hard block.</li>
-      <li><strong>Leg count (§ 4.1)</strong> — a normal trade has two or more legs. Single-sided legs are allowed (e.g. a draft-show split) but flagged.</li>
-    </ul>
-  </details>
 </div>
 
 <script src="/league-time.js"></script>
-<script src="/transaction-sim/xlsx.js"></script>
-<script src="/trade-builder.js"></script>
 <script>
+// Trades moved to /trade (the Trade Builder). A trade link made for this page,
+// ?teams=OKC,BOS or the older ?a=OKC&b=BOS, opens the same teams there.
+{
+  const q = new URLSearchParams(location.search);
+  if (!q.get('type') && (q.get('teams') || q.get('a'))) location.replace('/trade/' + location.search + location.hash);
+}
 const TEAMS = NBN.TEAMS;
 
 let allBios = {};        // slug → bio (for the player pickers and salary labels)
@@ -485,7 +450,7 @@ const _FA_HOLD_TYPES = ['UFA', 'RFA'];
 // _validate_sign / _validate_offer_sheet the submit path runs. Nothing is
 // computed here — this page only collects the terms and renders the verdict.
 
-let MODE = 'trade';
+let MODE = 'sign';
 const signState = { years: 2, salaries: [0, 0], options: ['', ''], hold: '', eaps: '' };
 
 // Display name -> slug, for the player datalist. Bios carry no duplicate
@@ -501,11 +466,9 @@ let teamMap = {};
 function setMode(mode) {
   MODE = mode;
   document.querySelectorAll('.mode-tab').forEach(b => b.classList.toggle('active', b.dataset.mode === mode));
-  document.getElementById('mode-trade').hidden = (mode !== 'trade');
-  document.getElementById('mode-sign').hidden = (mode === 'trade' || mode === 'extension');
+  document.getElementById('mode-sign').hidden = (mode === 'extension');
   document.getElementById('mode-extension').hidden = (mode !== 'extension');
-  document.getElementById('doc-trade').hidden = (mode !== 'trade');
-  document.getElementById('doc-sign').hidden = (mode === 'trade' || mode === 'extension');
+  document.getElementById('doc-sign').hidden = (mode === 'extension');
   document.getElementById('doc-extension').hidden = (mode !== 'extension');
   // An offer sheet is signed by the offering team unless it's matched, so the
   // team field is labelled and sourced differently from a plain signing.
@@ -528,7 +491,7 @@ function setMode(mode) {
     rebuildExtPlayerList();
   }
   document.getElementById('results').style.display = 'none';
-  document.getElementById('check-status').hidden = (mode === 'trade');
+  document.getElementById('check-status').hidden = false;
   setStatus('');
   updateCheckBtn();
 }
@@ -714,7 +677,7 @@ function setupSignForm() {
     .forEach(id => document.getElementById(id).addEventListener('change', updateCheckBtn));
   document.querySelectorAll('.preset-btn')
     .forEach(b => b.addEventListener('click', () => applyPreset(b.dataset.preset)));
-  document.querySelectorAll('.mode-tab')
+  document.querySelectorAll('.mode-tab[data-mode]')
     .forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
 
   buildSalaryInputs();
@@ -1178,20 +1141,9 @@ async function init() {
   setupSignForm();
   setupExtensionForm();
 
-  // URL params for pre-loading: ?teams=OKC,BOS,DEN (new, any count) or the
-  // legacy ?a=OKC&b=BOS (kept so old shared links still work).
-  const p = new URLSearchParams(location.search);
-  let preload = [];
-  if (p.get('teams')) preload = p.get('teams').split(',').map(s => s.trim().toUpperCase()).filter(Boolean);
-  else {
-    if (p.get('a')) preload.push(p.get('a').toUpperCase());
-    if (p.get('b')) preload.push(p.get('b').toUpperCase());
-  }
-  window.TradeBuilder.mount(document.getElementById('trade-builder-host'), { presetTeams: preload });
-
   // ?type=sign / ?type=offer_sheet / ?type=extension opens straight into that mode.
-  const t = p.get('type');
-  if (t === 'sign' || t === 'offer_sheet' || t === 'extension') setMode(t);
+  const t = new URLSearchParams(location.search).get('type');
+  setMode(t === 'offer_sheet' || t === 'extension' ? t : 'sign');
 }
 
 // ── Live check plumbing (signing and extension modes) ─────────────────────────
@@ -1200,7 +1152,6 @@ let validateTimer = null;
 let validateSeq = 0;   // guards against out-of-order responses
 
 function updateCheckBtn() {
-  if (MODE === 'trade') return;   // trade-builder.js runs its own checks
   clearTimeout(validateTimer);
   const fn = MODE === 'extension' ? runExtensionCheck : runSignCheck;
   validateTimer = setTimeout(fn, 250);

@@ -427,7 +427,7 @@
         <h1 class="ui-title">Trade Block</h1>
       </div>
       <div class="ui-header-actions">
-        <a class="ui-btn ui-btn--primary" id="propose-trade-btn" href="/transaction-sim/">Propose a trade</a>
+        <a class="ui-btn ui-btn--primary" id="propose-trade-btn" href="/trade/">Propose a trade</a>
       </div>
     </header>
 
@@ -1512,8 +1512,8 @@
         const teamRole = userInfo && userInfo.roles.find(r => VALID_TEAMS_LC.has(r));
         if (teamRole) {
           myTeam = teamRole.toUpperCase();
-          // The trade builder lives on /transaction-sim; start it with your team loaded.
-          document.getElementById('propose-trade-btn').href = `/transaction-sim/?teams=${myTeam}`;
+          // The trade builder lives on /trade; start it with your team loaded.
+          document.getElementById('propose-trade-btn').href = `/trade/?teams=${myTeam}`;
         }
 
         // Which roster CSVs to fetch

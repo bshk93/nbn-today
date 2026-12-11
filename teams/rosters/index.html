@@ -74,6 +74,13 @@
       font-size: var(--text-2xl); line-height: 1; cursor: pointer; }
     .lr-arrow:hover { opacity: 1; }
     .lr-figs { position: relative; display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-6, 2rem); }
+    /* Into the trade builder with this team (and the viewer's, when they run
+       another one). The band is the team's colour, so the button is drawn
+       in white over it rather than as an accent button. */
+    .lr-trade { align-self: center; margin-left: auto; display: inline-flex; align-items: center; gap: var(--space-2); min-height: 2.75rem; padding: 0 var(--space-4);
+      border: 1px solid rgba(255,255,255,0.4); border-radius: var(--radius-sm); color: white; text-decoration: none; white-space: nowrap;
+      font-family: var(--font-display); font-weight: 700; font-size: var(--text-md); letter-spacing: 0.05em; text-transform: uppercase; }
+    .lr-trade:hover { background: rgba(255,255,255,0.14); color: white; }
     .lr-fig { display: flex; flex-direction: column; min-width: 0; }
     .lr-fig .v { font-family: var(--font-display); font-size: var(--text-xl); font-weight: 700; line-height: 1; white-space: nowrap; }
     .lr-fig .k { margin-top: 0.2rem; font-size: var(--text-xs); text-transform: uppercase; letter-spacing: 0.08em; opacity: 0.8; white-space: nowrap; }
@@ -526,9 +533,18 @@
         <div class="lr-figs">
           ${fig(fmtM(s.payroll), D.season + ' payroll')}
           ${fig(s.status, s.sub || 'Status')}
-          ${compact ? '' : fig(hc.v, hc.k) + fig(ex.v, ex.k)}
+          ${compact ? '' : fig(hc.v, hc.k) + fig(ex.v, ex.k) + tradeLink(x.t)}
         </div>
       </div>`;
+    }
+    // "Trade with the Wizards" opens /trade with the viewer's team and this
+    // one; on their own team it's "Build a trade" with theirs alone. Signed
+    // out (no team), it opens with this team. my-team.js sets data-my-team.
+    function tradeLink(t) {
+      const mine = document.documentElement.dataset.myTeam;
+      const teams = mine && mine !== t && TEAMS[mine] ? `${mine},${t}` : t;
+      const label = mine === t ? 'Build a trade' : `Trade with the ${nick(t)}`;
+      return `<a class="lr-trade" href="/trade/?teams=${teams}">${esc(label)}</a>`;
     }
     function tabs() {
       const b = (k, l) => `<button role="tab" data-tab="${k}" aria-selected="${S.tab === k}">${l}</button>`;
@@ -714,6 +730,7 @@
       go(dx < 0 ? 1 : -1);
     }, { passive: true });
     window.addEventListener('popstate', () => { if (D) { readHash(); render(); } });
+    document.addEventListener('nbn:mine', () => { if (D && S.view === 'team') render(); });
 
     readHash();
     load().then(d => { D = d; setHash(false); render(); }).catch(err => {
