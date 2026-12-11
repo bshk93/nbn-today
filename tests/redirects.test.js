@@ -17,7 +17,7 @@ const CASES = [
   ['/pdc', '', '', '/committees/pdc/'],
   ['/stream/', '?season=26-27', '', '/committees/stream/?season=26-27'],
   ['/schedule/', '?d=1', '', '/calendar/?d=1'],
-  ['/trade-sim/', '?teams=OKC,BOS', '', '/transaction-sim/?teams=OKC,BOS'],
+  ['/trade-sim/', '?teams=OKC,BOS', '', '/trade/?teams=OKC,BOS'],
   ['/trade-retros/', '?x=1', '#y', '/frivolities/#retros'],
   ['/pickem/', '?d=2', '', '/bet/?d=2#pickem'],
   ['/rookie-scale/', '', '', '/cap-settings/#rookie-scale'],

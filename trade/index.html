@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <!-- NBN:preload (build/head_preloads.py) -->
+  <link rel="preload" href="/css/theme.css" as="style" data-nbn-preload>
+  <link rel="preload" href="/css/nav-chrome.css" as="style" data-nbn-preload>
+  <link rel="preload" href="/css/fonts.css" as="style" data-nbn-preload>
+  <link rel="preload" href="/css/dialogs.css" as="style" data-nbn-preload>
+  <link rel="preload" href="/css/components.css" as="style" data-nbn-preload>
+  <link rel="preload" href="/css/sidebar.css" as="style" data-nbn-preload>
+  <link rel="preload" href="/css/team-colors.css" as="style" data-nbn-preload>
+  <link rel="preload" href="/css/ui-icons.css" as="style" data-nbn-preload>
+  <link rel="preload" href="/fonts/InterVariable.subset.woff2" as="font" type="font/woff2" crossorigin data-nbn-preload>
+  <link rel="preload" href="/fonts/BarlowCondensed-700-latin.woff2" as="font" type="font/woff2" crossorigin data-nbn-preload>
+  <link rel="preload" href="/fonts/BarlowCondensed-600-latin.woff2" as="font" type="font/woff2" crossorigin data-nbn-preload>
+  <!-- /NBN:preload -->
+  <script src="/theme-boot.js"></script>
+  <script src="/nbn-data.js"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="/css/shared.css">
+  <title>NBN | Trade Builder</title>
+  <!-- NBN:og -->
+  <meta name="description" content="Build an NBN trade between any teams, see who gets what and whether it passes the office’s checks, then send it to the TRC.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="NBN">
+  <meta property="og:title" content="NBN | Trade Builder">
+  <meta property="og:description" content="Build an NBN trade between any teams, see who gets what and whether it passes the office’s checks, then send it to the TRC.">
+  <meta property="og:url" content="https://nbn.today/trade/">
+  <meta property="og:image" content="https://nbn.today/og-default.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Nothing But Net — fantasy basketball GM simulation league">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#0d0e11">
+  <link rel="icon" href="/icons/favicon.png">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <link rel="manifest" href="/site.webmanifest">
+  <!-- /NBN:og -->
+  <style>
+    /* The trade builder: everything is trade-builder.js (docs/pages.md §
+       Trade builder). This page only reads the URL and mounts it. */
+    .tr-sub { margin: 0; color: var(--text-muted); font-size: var(--text-sm); }
+  </style>
+  <script src="/league-time.js"></script>
+  <script src="/names.js"></script>
+  <script src="/picks-view.js"></script>
+  <script src="/transaction-sim/xlsx.js"></script>
+  <script src="/trade-builder.js"></script>
+</head>
+<body>
+  <div class="page ui-page ui-page--wide">
+    <nav class="nav"></nav>
+    <header class="ui-header">
+      <div>
+        <h1 class="ui-title">Trade Builder</h1>
+        <p class="tr-sub">Tick what moves. The office's own checks run as you go. <a href="/rulebook/#art4">Trade rules (Article IV)</a></p>
+      </div>
+    </header>
+    <div id="trade-builder-host"><div class="ui-loading">Loading rosters…</div></div>
+  </div>
+
+  <script>
+  {
+    // ?teams=WAS,BOS (any count) preloads teams; ?d= is a whole trade, as the
+    // builder writes it. ?a=&b= is the simulator's old two-team form.
+    const p = new URLSearchParams(location.search);
+    let teams = (p.get('teams') || '').split(',').map(s => s.trim().toUpperCase()).filter(Boolean);
+    if (!teams.length) teams = [p.get('a'), p.get('b')].filter(Boolean).map(s => s.toUpperCase());
+    const host = document.getElementById('trade-builder-host');
+    TradeBuilder.mount(host, { presetTeams: teams, state: p.get('d') || null, syncUrl: true })
+      .then(() => host.querySelector('.ui-loading')?.remove());
+    // mount() replaces the host's markup straight away; the loading line only
+    // shows if the script itself is slow to arrive.
+  }
+  </script>
+  <script src="/nav.js"></script>
+</body>
+</html>

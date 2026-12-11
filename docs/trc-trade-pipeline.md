@@ -253,6 +253,12 @@ Endpoints — all under `/api/trade-requests`:
   It had already drifted: it never got "Release after the trade". The sim now
   mounts `trade-builder.js`, and its inline trade code is
   gone. Don't reintroduce a page-local copy.
+
+  2026-12-11: the builder moved to its own page, `/trade` (`trade/index.html`),
+  and the simulator dropped its Trade tab (old `?teams=` links forward).
+  Submit to TRC is still the same `submitToTRC(tradeBody)` on the last
+  checked body; it is now hidden, not just absent, for non-parties.
+  `docs/pages.md` § Trade builder.
 - `trades/view/index.html` (2026-11-13) — **one request per page**,
   `/trades/view/?id=<id>`. Every inbox notice and both #trc-alerts posts link
   here (`trc_notify.trade_path`), and so does each team page's pending-trade

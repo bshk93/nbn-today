@@ -6071,7 +6071,7 @@ function renderSeasonTop(home, { openOffers, poextEligible, myBlockEntries, cale
       <div><div class="lbl">Waiting on you</div><ul>${waiting}</ul></div>
       <div><div class="lbl">Tools</div><div class="tools">
         <button type="button" class="ui-btn ui-btn--sm" id="os-whatif">What If Mode</button>
-        <a class="ui-btn ui-btn--sm" href="/transaction-sim/?teams=${abbr}">Trade builder</a>
+        <a class="ui-btn ui-btn--sm" href="/trade/?teams=${abbr}">Trade builder</a>
         <a class="ui-btn ui-btn--sm" href="/free-agency/">Free agency</a>
         <a class="ui-btn ui-btn--sm" href="/extensions/">Extensions</a></div></div>
     </div>`;

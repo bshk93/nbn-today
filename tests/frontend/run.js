@@ -92,6 +92,7 @@ const PAGES = [
   { path: '/finances/',              selector: '#tbody tr.row',   min: 30, what: 'a share price per franchise (Market tab)' },
   { path: '/finances/?team=PHX#books', selector: '#ledger tbody tr', min: 10, what: 'one team\'s books' },
   { path: '/tradeblock/',             selector: 'table tbody tr',  min: 5,  what: 'blocked players' },
+  { path: '/trade/?teams=BOS,LAL',    selector: '.tb-row',         min: 20, what: 'two teams\' players and picks in the trade builder' },
   { path: '/draft/',                  selector: 'table tbody tr',  min: 30, what: 'draft history' },
   { path: '/lottery/',                selector: '#odds tbody tr', min: 16, what: 'the lottery odds' },
   { path: '/lottery/',                selector: '#order tbody tr', min: 30, what: 'the first-round order' },
