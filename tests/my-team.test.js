@@ -15,6 +15,7 @@
 //     element itself; the sidebar, nav, identity bands and data-mine-off never.
 //   - Your own team page is recognised (it is never marked).
 //   - Roster CSVs read their SLUG column in any position.
+//   - League Rosters and the Trade Builder opt out (data-mine-off).
 
 const path = require('path');
 const M = require(path.join(__dirname, '..', 'my-team.js'));
@@ -145,6 +146,16 @@ eq('an unknown swatch falls back to team', M.parseStyle('c:mauve').mode, 'team')
 eq('junk falls back to team', M.parseStyle('c:<script>').mode, 'team');
 eq('swatches are theme tokens, never a literal', M.SWATCHES.every(w => /^--[a-z-]+$/.test(w.token)), true);
 eq('no red or green swatch (danger / success)', M.SWATCHES.some(w => /danger|success/.test(w.token)), false);
+
+// ── Pages that never mark your team ──────────────────────────────────────────
+// Work pages where every team is on equal footing: League Rosters and the
+// Trade Builder (whose cards carry data-team as a colour hook, so without the
+// opt-out your own card and players would be tinted).
+const fs = require('fs');
+['teams/rosters/index.html', 'trade/index.html'].forEach(f => {
+  const html = fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+  eq(`${f} opts out with <body data-mine-off>`, /<body[^>]*\bdata-mine-off\b/.test(html), true);
+});
 
 console.log(`${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);
