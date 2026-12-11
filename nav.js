@@ -1527,6 +1527,11 @@ function _buildAccount() {
     if (d?.version) changelog.insertAdjacentHTML('beforeend', `<span class="sb-acct-item-meta">v${d.version}</span>`);
   }).catch(() => {});
 
+  // The sister league's site, under the account menu rather than in the
+  // sidebar. nfl.nbn.today has a basketball by its logo that comes back here
+  // (nbnfl-api's nbnfl-sync.js).
+  const sister = _acctItem('a', 'Nothing But NFL', 'football', 'https://nfl.nbn.today/');
+
   const signedOut = () => {
     menu.replaceChildren();
     const signIn = _acctItem('button', 'Sign in', 'person-plus');
@@ -1539,7 +1544,7 @@ function _buildAccount() {
       if (navBtn && navBtn.tagName === 'BUTTON') { navBtn.click(); return; }
       if (await promptForToken()) location.reload();
     });
-    menu.append(signIn, divider(), themeRow, themeList, ...snow, changelog);
+    menu.append(signIn, divider(), themeRow, themeList, ...snow, changelog, sister);
     _refreshThemeMenu();
   };
   signedOut();
@@ -1563,7 +1568,7 @@ function _buildAccount() {
     signOut.classList.add('sb-acct-signout');
     signOut.addEventListener('click', nbnSignOut);
     const teamSlot = document.createElement('div');
-    menu.replaceChildren(head, profile, teamSlot, nby, divider(), themeRow, themeList, ...snow, changelog, divider(), signOut);
+    menu.replaceChildren(head, profile, teamSlot, nby, divider(), themeRow, themeList, ...snow, changelog, sister, divider(), signOut);
     _refreshThemeMenu();
 
     _fetchBalance().then(b => { if (b != null) headSub.textContent = 'NB¥ ' + b.toLocaleString('en-US', { maximumFractionDigits: 0 }); });
@@ -1647,15 +1652,6 @@ function _buildSidebar() {
   const foot = document.createElement('div');
   foot.className = 'sb-foot';
   foot.appendChild(_buildAccount());
-  // The sister league's site. nfl.nbn.today has a basketball by its logo
-  // that comes back here (nbnfl-api's nbnfl-sync.js).
-  const sister = document.createElement('a');
-  sister.className = 'sb-sister';
-  sister.href = 'https://nfl.nbn.today/';
-  sister.title = 'Nothing But NFL';
-  sister.setAttribute('aria-label', 'Nothing But NFL, the sister football league');
-  sister.innerHTML = _navIcon('football');
-  foot.appendChild(sister);
   aside.appendChild(foot);
 
   const scrim = document.createElement('div');
