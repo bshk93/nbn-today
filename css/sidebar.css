@@ -67,13 +67,6 @@
    display: flex comes later in nav-chrome.css and would win a tie. */
 .sidebar .sb-close { display: none; margin-left: auto; }
 .sb-head .sb-collapse { margin-left: auto; }
-/* The sister league's site: a small football beside the account button. */
-.sb-sister {
-  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
-  width: 2rem; height: 2rem; border-radius: var(--radius-sm);
-}
-.sb-sister .ni { width: 1.15rem; height: 1.15rem; }
-.sb-sister:hover { background: var(--bg-hover); text-decoration: none; }
 
 .sb-search {
   display: flex; align-items: center; gap: 0.55rem;
@@ -335,7 +328,7 @@ a.sb-top-link[aria-current="page"] { background: var(--bg-hover); color: var(--t
   html[data-sidebar="rail"]:not(.sb-peek) .sidebar .sb-label {
     visibility: hidden; opacity: 0; transition: opacity 0.1s ease, visibility 0s linear 0.1s;
   }
-  html[data-sidebar="rail"]:not(.sb-peek) .sb-collapse, html[data-sidebar="rail"]:not(.sb-peek) .sb-sister { display: none; }
+  html[data-sidebar="rail"]:not(.sb-peek) .sb-collapse { display: none; }
   /* Search is just its icon until the box has room. */
   html[data-sidebar="rail"]:not(.sb-peek) .sb-search { border-color: transparent; background: none; }
   html[data-sidebar="rail"]:not(.sb-peek) .sb-search:hover { background: var(--bg-hover); }
