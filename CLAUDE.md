@@ -252,7 +252,7 @@ Where to start for a change. Each row names the files and symbols to open; **the
 | Change cap/MLE/exception display | `renderHardCapBanner`, `renderExceptionsSection` in `teams/team.js` |
 | Change the Cap Health card (standing vs the cap/aprons and § 2.1 roster limits) | `cap-health.js`, `teams/team.js`, `tests/cap-health.test.js` |
 | Change the league-wide compliance board | `committees/rosters/index.html`, `cap-health.js`, `tests/frontend/run.js` |
-| Change the League Rosters page (flip through every team's roster and contracts, compare two, all payrolls) | `teams/rosters/index.html`, `cap-health.js`, `docs/pages.md` § League Rosters |
+| Change the League Rosters page (flip through every team's roster, contracts and draft picks, compare two, all payrolls) | `teams/rosters/index.html`, `picks-view.js`, `cap-health.js` |
 | Change the rosters committee dashboard, or the cap-sheet / picks / data-quality reconciliation | `committees/rosters/index.html`, `/data/poopoo.json`, `build/poopoo.py` |
 | Change the stats committee dashboard (the day-by-day box score worklist, screenshot upload, the day's VOD link, build health) | `committees/stats/index.html`, `nbn-api/routers/boxscore_shots.py`, `tests/frontend/run.js` |
 | Change the committees index | `committees/index.html`, `cap-health.js` |

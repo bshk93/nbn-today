@@ -118,6 +118,7 @@ const PAGES = [
   { path: '/cap-summary/',            selector: 'table tbody tr',  min: 30, what: 'a row per team' },
   { path: '/teams/rosters/#bos',      selector: '.lr-table tbody tr', min: 10, what: "a team's roster and contracts" },
   { path: '/teams/rosters/#payrolls', selector: '.lr-pay a',      min: 30, what: 'a payroll bar per team' },
+  { path: '/teams/rosters/#okc-picks', selector: '.lr-tok',        min: 5,  what: "a team's draft picks" },
   { path: '/committees/',             selector: '.cmte',           min: 4,  what: 'a card per committee' },
   // Hub pages draw their cards from NAV_SECTIONS (hub.js); gated cards don't count.
   { path: '/office/',                 selector: '.ui-hub-card:not([hidden])', min: 4, what: 'a card per League Office page' },
