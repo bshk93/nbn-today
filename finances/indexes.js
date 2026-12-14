@@ -47,6 +47,21 @@
     { label: 'Owners', rows: [
       { ticker: 'AA', name: 'AA Group', owners: ['bryn', 'hkd', 'killerdawg7', 'KVL', 'Kman', 'AJGoh'] },
     ] },
+    { label: "Jonny's Stimmy Audit", rows: [
+      { ticker: 'BTRW', name: 'Built the Right Way', audit: 'right' },
+      { ticker: 'STIM', name: 'Built Wrong', audit: 'wrong' },
+    ] },
+  ];
+
+  // Jonny's rankings of all 30 teams, newest last. His own line splits them:
+  // `right` is everyone above "Built Wrong, But Fixable", `wrong` everyone
+  // below it. An audit sets both indexes from its date until the next one;
+  // the first also covers the season before it. These indexes are fair-value
+  // only: Wall Street has no BTRW or STIM, so nobody holds a position in them.
+  const AUDITS = [
+    { date: '2026-12-09', article: 'bba885a7-8e62-4223-8e67-20c1f6ddb39f',
+      right: ['ORL', 'MIN', 'CHI', 'WAS', 'POR', 'SAC', 'GSW', 'PHI', 'MIA', 'CHA', 'SAS', 'BOS'],
+      wrong: ['TOR', 'NOP', 'HOU', 'DEN', 'DET', 'LAC', 'BKN', 'IND', 'MIL', 'UTA', 'LAL', 'MEM', 'OKC', 'DAL', 'NYK', 'CLE', 'PHX', 'ATL'] },
   ];
 
   const WINDOWS = [
@@ -110,6 +125,24 @@
       }
     }
     return out;
+  }
+
+  // Each team's [first, last] day on one side of Jonny's audits. Both ends
+  // are inclusive, so a window stops the day before the next audit.
+  function auditWindows(side) {
+    const out = [];
+    AUDITS.forEach((a, i) => {
+      const next = AUDITS[i + 1];
+      const last = next ? dayBefore(next.date) : '9999-12-31';
+      for (const team of a[side]) out.push({ team, first: i ? a.date : '', last });
+    });
+    return out;
+  }
+
+  function dayBefore(iso) {
+    const d = new Date(iso + 'T12:00:00Z');
+    d.setUTCDate(d.getUTCDate() - 1);
+    return d.toISOString().slice(0, 10);
   }
 
   // The index level on every day up to `end`: 100 on the first day, then
@@ -265,6 +298,7 @@
     for (const g of GROUPS) {
       for (const r of g.rows) {
         const windows = r.owners ? ownerWindows(r.owners, opts.members)
+          : r.audit ? auditWindows(r.audit)
           : r.teams.map(team => ({ team, first: '', last: '9999-12-31' }));
         if (!windows.length) continue;
         const pts = levels(windows, prices, dates);
@@ -323,7 +357,7 @@
           <thead><tr><th>Index</th><th class="num">Level</th>${WINDOWS.map(w => `<th class="num">${w.key}</th>`).join('')}<th aria-label="Trend"></th></tr></thead>
           <tbody>${body}</tbody>
         </table></div>
-        <div class="ix-note">Wall Street's groups, on these prices. Each index holds one share of each of its teams, so it starts at 100 and moves with their combined value: a pricier team moves it more. AA Group counts a team only while one of its owners held it. Click an index to see its chart and teams.</div>
+        <div class="ix-note">Wall Street's groups, on these prices. Each index holds one share of each of its teams, so it starts at 100 and moves with their combined value: a pricier team moves it more. AA Group counts a team only while one of its owners held it. BTRW and STIM are the two sides of Jonny's <a href="/news/view/?id=${AUDITS[AUDITS.length - 1].article}">Stimmy Audit</a>: the teams he ranks above "Built Wrong, But Fixable" and the ones below it. Click an index to see its chart and teams.</div>
       </div>`;
       fit();
       const r = open && rows.find(x => x.ticker === open);
