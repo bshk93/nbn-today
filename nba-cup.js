@@ -62,7 +62,8 @@
 
     const byPair = new Map();
     for (const r of results || []) {
-      if (r.gametype && r.gametype !== 'REG') continue;
+      // The final is tagged CUP (it counts for nothing else), but the bracket needs it.
+      if (r.gametype && r.gametype !== 'REG' && r.gametype !== 'CUP') continue;
       byPair.set(pairKey(r.date, r.home_team, r.away_team), r);
     }
 

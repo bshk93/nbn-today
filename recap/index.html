@@ -189,7 +189,7 @@
       ]);
 
       // ── Results: margins, streaks, opponents
-      const reg = (games || []).filter(g => g.gametype !== 'PLAYOFF').sort((a, b) => a.date.localeCompare(b.date));
+      const reg = (games || []).filter(g => g.gametype !== 'PLAYOFF' && g.gametype !== 'CUP').sort((a, b) => a.date.localeCompare(b.date));
       const po = (games || []).filter(g => g.gametype === 'PLAYOFF').sort((a, b) => a.date.localeCompare(b.date));
       const side = g => {
         const home = g.home_team === team;

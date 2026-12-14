@@ -3969,7 +3969,7 @@
         return wrap;
       };
 
-      const reg = games.filter(g => g.gametype !== 'PLAYOFF');
+      const reg = games.filter(g => g.gametype !== 'PLAYOFF' && g.gametype !== 'CUP');
       const po = games.filter(g => g.gametype === 'PLAYOFF');
       sections.appendChild(table('', [
         ['All games', games, 'career-row'],

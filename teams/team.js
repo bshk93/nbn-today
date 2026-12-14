@@ -2060,7 +2060,8 @@ async function renderSchedule(allGames, season) {
   const rec = { w: 0, l: 0, hw: 0, hl: 0, aw: 0, al: 0 };
   const form = [];
   rows.forEach(g => {
-    if (!g.result || g.result.gametype === 'PLAYOFF') return;
+    // The Cup final (gametype CUP) is left out of the record, as in the NBA.
+    if (!g.result || g.result.gametype === 'PLAYOFF' || g.result.gametype === 'CUP') return;
     const w = won(g.result), { home } = side(g);
     rec[w ? 'w' : 'l']++;
     rec[(home ? 'h' : 'a') + (w ? 'w' : 'l')]++;
@@ -4399,7 +4400,7 @@ function renderRivalries(allGames) {
     const opp = home ? g.away_team : g.home_team;
     const us = home ? g.home_score : g.away_score;
     const them = home ? g.away_score : g.home_score;
-    if (us == null || them == null || us === them) return;
+    if (us == null || them == null || us === them || g.gametype === 'CUP') return;
     const r = by.get(opp) || by.set(opp, { opp, G: 0, W: 0, L: 0, PO_G: 0, MARGIN: 0, SER_W: 0, SER_L: 0, last: '' }).get(opp);
     r.G++; r.MARGIN += us - them;
     if (us > them) r.W++; else r.L++;

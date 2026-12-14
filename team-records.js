@@ -34,6 +34,7 @@
     for (const g of rows) {
       const hs = +g.home_score, as = +g.away_score;
       if (!g.date || !g.home_team || !g.away_team || !hs || !as || hs === as) continue;
+      if (g.gametype === 'CUP') continue;   // the Cup final counts for nothing
       const game = { date: g.date, season: seasonOf(g), po: g.gametype === 'PLAYOFF',
         home: g.home_team, away: g.away_team, hs, as, ot: +g.ot || 0 };
       out.push(side(game, true), side(game, false));

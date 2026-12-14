@@ -323,7 +323,7 @@
       hdr.innerHTML = `
         <div class="sb">${sbRow(g.away_team, g.away_score, !homeWin)}${sbRow(g.home_team, g.home_score, homeWin)}</div>
         <div class="gm-meta">
-          <div class="gm-status">Final${g.gametype === "PLAYOFF" ? ' <span class="ui-badge ui-badge--danger">Playoffs</span>' : ''}<button type="button" class="gm-link" title="Share a link to this game">Share</button></div>
+          <div class="gm-status">Final${g.gametype === "PLAYOFF" ? ' <span class="ui-badge ui-badge--danger">Playoffs</span>' : g.gametype === "CUP" ? ' <span class="ui-badge">Cup Final</span>' : ''}<button type="button" class="gm-link" title="Share a link to this game">Share</button></div>
           <div class="gm-lead"><span>${g.away_team}</span><span>${bestLine(g.away_players)}</span></div>
           <div class="gm-lead"><span>${g.home_team}</span><span>${bestLine(g.home_players)}</span></div>
           ${attendanceLine(g)}

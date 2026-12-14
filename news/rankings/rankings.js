@@ -777,7 +777,7 @@ async function loadSummary() {
 // Last 10 and streak, regular season, newest first. Same reading as
 // PowerRank.form on the homepage card.
 function formOf(games, team) {
-  const mine = games.filter(g => g && g.gametype !== 'PLAYOFF'
+  const mine = games.filter(g => g && g.gametype !== 'PLAYOFF' && g.gametype !== 'CUP'
       && (g.home_team === team || g.away_team === team) && g.home_score !== g.away_score)
     .sort((a, b) => String(b.date).localeCompare(String(a.date)));
   if (!mine.length) return null;
