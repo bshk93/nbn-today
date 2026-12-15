@@ -19,13 +19,13 @@
   <script src="/nbn-data.js"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <link rel="stylesheet" href="/css/shared.css">
-  <title>NBN | Trade Builder</title>
+  <title>NBN | Trade</title>
   <!-- NBN:og -->
-  <meta name="description" content="Build an NBN trade between any teams, see who gets what and whether it passes the office’s checks, then send it to the TRC.">
+  <meta name="description" content="The NBN trade hub: what every team is shopping, where each one stands, and a workbench that checks a trade as you build it.">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="NBN">
-  <meta property="og:title" content="NBN | Trade Builder">
-  <meta property="og:description" content="Build an NBN trade between any teams, see who gets what and whether it passes the office’s checks, then send it to the TRC.">
+  <meta property="og:title" content="NBN | Trade">
+  <meta property="og:description" content="The NBN trade hub: what every team is shopping, where each one stands, and a workbench that checks a trade as you build it.">
   <meta property="og:url" content="https://nbn.today/trade/">
   <meta property="og:image" content="https://nbn.today/og-default.png">
   <meta property="og:image:width" content="1200">
@@ -38,13 +38,103 @@
   <link rel="manifest" href="/site.webmanifest">
   <!-- /NBN:og -->
   <style>
-    /* The trade builder: everything is trade-builder.js (docs/pages.md §
-       Trade builder). This page only reads the URL and mounts it. Your own
-       team is not tinted here (data-mine-off): every card is a team. */
-    .tr-sub { margin: 0; color: var(--text-muted); font-size: var(--text-sm); }
+    /* The trade hub. Four sections under one header: the Market (everything
+       teams have listed, filterable), Your desk (set what you're shopping and
+       where your team stands), Teams (where all 30 stand) and the Workbench
+       (trade-builder.js, mounted here). docs/pages.md § Trade hub. */
+    .th-sit { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-4); align-items: center;
+      margin: 0 0 var(--space-5); padding: var(--space-4); background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); }
+    .th-sit[hidden] { display: none; }
+    .th-sit-team { display: flex; align-items: center; gap: var(--space-3); }
+    .th-sit-team img { width: 44px; height: 44px; object-fit: contain; }
+    .th-sit-name { font-family: var(--font-display); font-size: var(--text-lg); font-weight: 700; text-transform: uppercase; color: var(--text-primary); line-height: 1.1; }
+    .th-sit-motive { display: flex; flex-wrap: wrap; gap: var(--space-1); margin-top: var(--space-1); }
+    .th-stats { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); justify-content: flex-end; }
+    .th-stat { min-width: 7rem; }
+    .th-stat-label { font-size: var(--text-xs); color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .th-stat-val { font-family: var(--font-display); font-size: var(--text-lg); font-weight: 700; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+    .th-stat-note { font-size: var(--text-xs); color: var(--text-muted); }
+    .th-stat-note[data-tone="over"] { color: var(--gold); }
+    .th-stat-note[data-tone="violation"] { color: var(--danger); }
+    .th-stat-note[data-tone="under"] { color: var(--success); }
+
+    .th-tabs { margin-bottom: var(--space-4); }
+    .th-tab-count { margin-left: var(--space-1); color: var(--text-muted); font-variant-numeric: tabular-nums; }
+    .th-panel[hidden] { display: none; }
+
+    /* Market */
+    .th-filters { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-3); align-items: center; margin-bottom: var(--space-3); }
+    .th-filters .ui-input { height: 2rem; font-size: var(--text-sm); }
+    .th-filters .ui-select { height: 2rem; font-size: var(--text-sm); width: auto; }
+    .th-search { width: 14rem; }
+    .th-num { width: 5.5rem; }
+    .th-check { display: inline-flex; align-items: center; gap: var(--space-1); font-size: var(--text-sm); color: var(--text-secondary); cursor: pointer; }
+    .th-pos { display: inline-flex; gap: 2px; }
+    .th-pos button { padding: var(--space-1) var(--space-2); font: inherit; font-size: var(--text-sm); color: var(--text-muted);
+      background: var(--bg-subtle); border: 1px solid var(--border); border-radius: var(--radius-sm); cursor: pointer; }
+    .th-pos button[aria-pressed="true"] { color: var(--bg-page); background: var(--text-primary); border-color: var(--text-primary); }
+    .th-count { font-size: var(--text-sm); color: var(--text-muted); margin: 0 0 var(--space-2); }
+    .th-table th[data-sort] { cursor: pointer; white-space: nowrap; }
+    .th-table th[data-sort][aria-sort]::after { content: ' ↓'; }
+    .th-table th[data-sort][aria-sort="ascending"]::after { content: ' ↑'; }
+    .th-table td { vertical-align: middle; }
+    .th-table .num { text-align: right; font-variant-numeric: tabular-nums; }
+    .th-asset a { color: var(--text-primary); font-weight: 600; }
+    .th-asset small { display: block; color: var(--text-muted); font-size: var(--text-xs); }
+    .th-notes { max-width: 18rem; color: var(--text-secondary); }
+    .th-quiet { color: var(--text-muted); font-size: var(--text-sm); }
+    .th-teamcell { white-space: nowrap; }
+    .th-teamcell a { font-weight: 700; color: var(--text-primary); }
+    .th-dir { display: block; font-size: var(--text-xs); color: var(--text-muted); }
+    .th-add.ui-btn { min-width: 2rem; padding: 0 var(--space-2); justify-content: center; }
+    .th-toast { position: fixed; left: 50%; bottom: var(--space-5); transform: translateX(-50%); z-index: 50;
+      padding: var(--space-2) var(--space-4); background: var(--text-primary); color: var(--bg-page); border-radius: var(--radius-sm); font-size: var(--text-sm); }
+    .th-toast a { color: inherit; text-decoration: underline; margin-left: var(--space-2); }
+    .th-toast[hidden] { display: none; }
+
+    /* Your desk */
+    .th-desk-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin-bottom: var(--space-4); }
+    .th-save { margin-left: auto; font-size: var(--text-sm); color: var(--text-muted); }
+    .th-save[data-tone="error"] { color: var(--danger); }
+    .th-save[data-tone="ok"] { color: var(--success); }
+    .th-stand { display: grid; gap: var(--space-3); margin-bottom: var(--space-6); }
+    .th-stand-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
+    .th-stand-label { width: 6rem; font-size: var(--text-sm); color: var(--text-muted); }
+    .th-stand-row .ui-segmented { flex-wrap: wrap; }
+    .th-stand-row .ui-input { flex: 1; min-width: 12rem; max-width: 34rem; height: 2rem; font-size: var(--text-sm); }
+    .th-desk-section + .th-desk-section { margin-top: var(--space-6); }
+    .th-stance .ui-segmented > button { padding: 2px var(--space-2); font-size: var(--text-xs); }
+    .th-stance .ui-segmented > [aria-pressed="true"][data-v="shopping"] { background: var(--accent); color: white; }
+    .th-stance .ui-segmented > [aria-pressed="true"][data-v="off_limits"] { background: var(--danger); color: white; }
+    .th-stance .ui-segmented > [aria-pressed="true"][data-v=""] { background: var(--bg-card); color: var(--text-secondary); }
+    .th-desk-note.ui-input { width: 100%; min-width: 10rem; height: 1.9rem; font-size: var(--text-sm); background: transparent; }
+    .th-desk-note.ui-input:disabled { opacity: 0.4; }
+    .th-row-locked td { opacity: 0.55; }
+
+    /* Teams */
+    .th-teams-group + .th-teams-group { margin-top: var(--space-6); }
+    .th-team-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: var(--space-3); }
+    .th-team-card { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3) var(--space-4);
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); border-left: 4px solid var(--team-primary, var(--border)); }
+    .th-team-top { display: flex; align-items: center; gap: var(--space-2); }
+    .th-team-top img { width: 28px; height: 28px; object-fit: contain; }
+    .th-team-top a { font-weight: 700; color: var(--text-primary); }
+    .th-team-line { font-size: var(--text-sm); color: var(--text-secondary); }
+    .th-team-note { font-size: var(--text-sm); color: var(--text-muted); font-style: italic; }
+    .th-team-card .ui-btn { align-self: flex-start; }
+
+    @media (max-width: 760px) {
+      .th-sit { grid-template-columns: 1fr; }
+      .th-stats { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); }
+      .th-stat { min-width: 0; }
+      .th-search { width: 100%; }
+      .th-stand-label { width: 100%; }
+    }
   </style>
   <script src="/league-time.js"></script>
   <script src="/names.js"></script>
+  <script src="/contract.js"></script>
+  <script src="/cap-health.js"></script>
   <script src="/picks-view.js"></script>
   <script src="/transaction-sim/xlsx.js"></script>
   <script src="/trade-builder.js"></script>
@@ -54,27 +144,736 @@
     <nav class="nav"></nav>
     <header class="ui-header">
       <div>
-        <h1 class="ui-title">Trade Builder</h1>
-        <p class="tr-sub"><a href="/rulebook/#art4">Trade rules</a></p>
+        <h1 class="ui-title">Trade</h1>
+      </div>
+      <div class="ui-header-actions">
+        <a class="ui-btn ui-btn--ghost" href="/rulebook/#art4">Trade rules</a>
       </div>
     </header>
-    <div id="trade-builder-host"><div class="ui-loading">Loading rosters…</div></div>
+
+    <section class="th-sit" id="th-sit" hidden aria-label="Your team"></section>
+
+    <nav class="ui-tabs th-tabs" id="th-tabs" role="tablist" aria-label="Trade">
+      <button type="button" class="ui-tab" role="tab" data-tab="market">Market<span class="th-tab-count" id="th-count-market"></span></button>
+      <button type="button" class="ui-tab" role="tab" data-tab="desk" hidden>Your desk</button>
+      <button type="button" class="ui-tab" role="tab" data-tab="teams">Teams</button>
+      <button type="button" class="ui-tab" role="tab" data-tab="workbench">Workbench<span class="th-tab-count" id="th-count-workbench"></span></button>
+    </nav>
+
+    <section class="th-panel" id="th-panel-market" role="tabpanel"><div class="ui-loading">Loading the market…</div></section>
+    <section class="th-panel" id="th-panel-desk" role="tabpanel" hidden></section>
+    <section class="th-panel" id="th-panel-teams" role="tabpanel" hidden></section>
+    <section class="th-panel" id="th-panel-workbench" role="tabpanel" hidden>
+      <div id="trade-builder-host"></div>
+    </section>
+    <div class="th-toast" id="th-toast" role="status" hidden></div>
   </div>
 
   <script>
-  {
-    // ?teams=WAS,BOS (any count) preloads teams; ?d= is a whole trade, as the
-    // builder writes it. ?a=&b= is the simulator's old two-team form.
-    const p = new URLSearchParams(location.search);
-    let teams = (p.get('teams') || '').split(',').map(s => s.trim().toUpperCase()).filter(Boolean);
-    if (!teams.length) teams = [p.get('a'), p.get('b')].filter(Boolean).map(s => s.toUpperCase());
-    const host = document.getElementById('trade-builder-host');
-    TradeBuilder.mount(host, { presetTeams: teams, state: p.get('d') || null, syncUrl: true })
-      .then(() => host.querySelector('.ui-loading')?.remove());
-    // mount() replaces the host's markup straight away; the loading line only
-    // shows if the script itself is slow to arrive.
-  }
+  (() => {
+    const { esc, parseCSV, TEAMS } = NBN;
+    const ABBRS = Object.keys(TEAMS).sort();
+    const TOKEN_KEY = 'nbn_token';
+    const getToken = () => localStorage.getItem(TOKEN_KEY);
+
+    // ── Vocabulary (the API's, in roster_picks.py) ──────────────────────────
+    const STANCES = { listening: 'Listening', shopping: 'Shopping', off_limits: 'Off limits' };
+    const STANCE_ORDER = { shopping: 0, listening: 1, off_limits: 2, '': 3 };
+    const DIRECTIONS = { buying: 'Buying', retooling: 'Retooling', selling: 'Selling' };
+    const SALARY_AIMS = { take_on: 'Taking on salary', shed: 'Shedding salary' };
+    const FA_HOLDS = ['UFA', 'RFA'];
+
+    // ── Small helpers ───────────────────────────────────────────────────────
+    const nameKey = s => String(s || '').toLowerCase().replace(/['’.]/g, '').replace(/\s+/g, ' ').trim();
+    const money = v => { const n = parseFloat(String(v ?? '').replace(/[$,]/g, '')); return isNaN(n) ? 0 : n; };
+    const fmtM = n => !n ? '—' : n < 1e5 ? `$${Math.round(n).toLocaleString()}` : `$${(n / 1e6).toFixed(n >= 1e7 ? 1 : 2)}M`;
+    const roundStr = r => (+r === 1 || r === '1st') ? '1st' : '2nd';
+    const roundNum = r => (r === '1st' || +r === 1) ? 1 : 2;
+    const logo = t => `/logos/sm/logo-${t.toLowerCase()}.webp`;
+    function ageOf(dob) {
+      if (!dob) return null;
+      const d = new Date(dob + 'T12:00:00');
+      return isNaN(d) ? null : Math.floor((Date.now() - d) / (365.25 * 864e5));
+    }
+    function sinceLabel(date) {
+      if (!date) return '';
+      const days = Math.round((Date.now() - new Date(date + 'T12:00:00')) / 864e5);
+      if (days <= 0) return 'today';
+      if (days === 1) return '1 day';
+      if (days < 14) return `${days} days`;
+      return `${Math.round(days / 7)} wks`;
+    }
+    function motiveLabel(m) {
+      if (!m) return '';
+      return [DIRECTIONS[m.direction], SALARY_AIMS[m.salary]].filter(Boolean).join(' · ');
+    }
+    function seg(options, value, onPick, label) {
+      const g = document.createElement('div');
+      g.className = 'ui-segmented';
+      g.setAttribute('role', 'group');
+      if (label) g.setAttribute('aria-label', label);
+      options.forEach(([v, text]) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = text;
+        b.dataset.v = v ?? '';
+        b.setAttribute('aria-pressed', String((v ?? '') === (value ?? '')));
+        b.addEventListener('click', () => {
+          [...g.children].forEach(c => c.setAttribute('aria-pressed', String(c === b)));
+          onPick(v);
+        });
+        g.appendChild(b);
+      });
+      return g;
+    }
+    let toastTimer = null;
+    function toast(html) {
+      const t = document.getElementById('th-toast');
+      t.innerHTML = html;
+      t.hidden = false;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { t.hidden = true; }, 3500);
+    }
+
+    // ── State ───────────────────────────────────────────────────────────────
+    let bios = {}, ovr = {}, block = {}, caps = {}, allPicks = [];
+    let season = null, deadline = null;
+    let rosters = {};          // team → [slug]
+    let me = null, myTeam = null, isAdmin = false;
+    let deskTeam = null;       // the team the desk edits (an admin can pick)
+
+    function normBlock(raw) {
+      raw = raw || {};
+      if (Array.isArray(raw)) raw = { players: raw };
+      const off = raw.off_limits || {};
+      return {
+        players: raw.players || [], picks: raw.picks || [],
+        off_limits: { players: off.players || [], picks: off.picks || [] },
+        motive: raw.motive || null,
+      };
+    }
+    // A block pick's `team` is its orig: "Own"/blank for the team's own pick,
+    // and an old "from NYK" form on some entries.
+    function pickOrig(team, p) {
+      const t = String(p.team || '').replace(/^from\s+/i, '').trim().toUpperCase();
+      return !t || t === 'OWN' ? team : t;
+    }
+    function apiPick(year, round, orig) {
+      return allPicks.find(p => p.year === +year && p.round === roundNum(round) && p.orig === orig) || null;
+    }
+    function pickLabel(team, year, round, orig) {
+      return `${year} ${roundStr(round)}` + (orig !== team ? ` (${orig})` : '');
+    }
+    function slugFor(team, name) {
+      const k = nameKey(name);
+      return (rosters[team] || []).find(s => nameKey(nbnPlayerName((bios[s] || {}).name || '')) === k) || null;
+    }
+
+    // Everything a row shows about a player, from his bio.
+    function playerFacts(slug) {
+      const bio = bios[slug] || {};
+      const holds = bio.cap_holds || {};
+      const sal = (bio.salaries || {});
+      const years = Object.keys(sal).filter(k => /^\d{2}-\d{2}$/.test(k) && k >= season && sal[k] && !FA_HOLDS.includes(holds[k])).sort();
+      return {
+        name: nbnPlayerName(bio.name || slug),
+        pos: (bio.pos || []).join('/'),
+        posList: bio.pos || [],
+        ovr: +ovr[slug] || 0,
+        age: ageOf(bio.dob),
+        salary: FA_HOLDS.includes(holds[season]) ? 0 : money(sal[season]),
+        contract: typeof summarizeContract === 'function' ? summarizeContract(bio, season) : '',
+        yearsLeft: years.length,
+        type: bio.type || 'player',
+      };
+    }
+
+    // ── The market's rows ───────────────────────────────────────────────────
+    function marketRows(includeUnlisted) {
+      const rows = [];
+      ABBRS.forEach(team => {
+        const b = normBlock(block[team]);
+        const seen = new Set();
+        const addPlayer = (e, stance) => {
+          const slug = slugFor(team, e.player);
+          if (slug) seen.add(slug);
+          const f = slug ? playerFacts(slug) : { name: e.player, pos: '', posList: [], ovr: 0, age: null, salary: 0, contract: '', yearsLeft: 0 };
+          rows.push({ kind: 'player', team, slug, stance, notes: e.notes || '', added: e.added_at || '', ...f });
+        };
+        b.players.forEach(e => addPlayer(e, e.stance || 'listening'));
+        b.off_limits.players.forEach(e => addPlayer(e, 'off_limits'));
+        const addPick = (p, stance) => {
+          const orig = pickOrig(team, p);
+          const api = apiPick(p.year, p.round, orig);
+          rows.push({
+            kind: 'pick', team, stance, notes: p.notes || '', added: p.added_at || '',
+            year: +p.year, round: roundNum(p.round), orig,
+            name: pickLabel(team, p.year, p.round, orig), detail: (api && api.notes) || '',
+            pos: '', posList: [], ovr: 0, age: null, salary: 0, contract: '', yearsLeft: 0,
+          });
+        };
+        b.picks.forEach(p => addPick(p, p.stance || 'listening'));
+        b.off_limits.picks.forEach(p => addPick(p, 'off_limits'));
+        if (includeUnlisted) {
+          (rosters[team] || []).forEach(slug => {
+            if (seen.has(slug)) return;
+            const f = playerFacts(slug);
+            if (f.type === 'dead') return;
+            rows.push({ kind: 'player', team, slug, stance: '', notes: '', added: '', ...f });
+          });
+        }
+      });
+      return rows;
+    }
+
+    // ── Market ──────────────────────────────────────────────────────────────
+    const F = { q: '', scope: 'listed', kind: 'all', pos: new Set(), team: '', from: '', ovrMin: '', ageMax: '', salMax: '', expiring: false, hideMine: true };
+    let sort = { key: 'stance', dir: 1 };
+    const COLS = [
+      { key: 'add', label: '', nosort: true },
+      { key: 'team', label: 'Team' },
+      { key: 'name', label: 'Asset' },
+      { key: 'stance', label: 'Stance' },
+      { key: 'pos', label: 'Pos' },
+      { key: 'ovr', label: 'OVR', num: true, dir: -1 },
+      { key: 'age', label: 'Age', num: true },
+      { key: 'salary', label: 'Salary', num: true, dir: -1 },
+      { key: 'contract', label: 'Contract' },
+      { key: 'added', label: 'Listed' },
+      { key: 'notes', label: 'Notes', nosort: true },
+    ];
+
+    function rowPasses(r) {
+      if (F.scope === 'listed' && (!r.stance || r.stance === 'off_limits')) return false;
+      if (F.scope === 'shopping' && r.stance !== 'shopping') return false;
+      if (F.kind !== 'all' && r.kind !== F.kind) return false;
+      if (F.hideMine && myTeam && r.team === myTeam) return false;
+      if (F.team && r.team !== F.team) return false;
+      if (F.q && !nameKey(r.name).includes(nameKey(F.q))) return false;
+      if (F.pos.size && (r.kind !== 'player' || !r.posList.some(p => F.pos.has(p)))) return false;
+      if (F.from) {
+        const m = normBlock(block[r.team]).motive || {};
+        if (m.direction !== F.from && m.salary !== F.from) return false;
+      }
+      if (r.kind === 'player') {
+        if (F.ovrMin && r.ovr < +F.ovrMin) return false;
+        if (F.ageMax && (r.age == null || r.age > +F.ageMax)) return false;
+        if (F.salMax && r.salary > +F.salMax * 1e6) return false;
+        if (F.expiring && r.yearsLeft !== 1) return false;
+      } else if (F.ovrMin || F.ageMax || F.expiring || F.pos.size) {
+        return false;
+      }
+      return true;
+    }
+
+    function sortVal(r, key) {
+      if (key === 'stance') return STANCE_ORDER[r.stance] ?? 3;
+      if (key === 'name') return r.kind === 'pick' ? `~${r.year}${r.round}` : nameKey(r.name);
+      if (key === 'added') return r.added || '0';
+      const v = r[key];
+      return v == null ? '' : v;
+    }
+
+    function renderMarket() {
+      const panel = document.getElementById('th-panel-market');
+      if (!panel.dataset.built) buildMarketControls(panel);
+      const all = marketRows(F.scope === 'everyone');
+      const rows = all.filter(rowPasses);
+      rows.sort((a, b) => {
+        const av = sortVal(a, sort.key), bv = sortVal(b, sort.key);
+        const c = (typeof av === 'number' && typeof bv === 'number') ? av - bv : String(av).localeCompare(String(bv));
+        return c * sort.dir || (b.ovr - a.ovr) || a.team.localeCompare(b.team);
+      });
+      const listed = all.filter(r => r.stance && r.stance !== 'off_limits').length;
+      document.getElementById('th-count-market').textContent = listed ? String(listed) : '';
+      document.getElementById('th-count').textContent = `${rows.length} ${rows.length === 1 ? 'asset' : 'assets'}`;
+
+      const thead = COLS.map(c => {
+        const active = c.key === sort.key;
+        return `<th${c.nosort ? '' : ` data-sort="${c.key}"`}${c.num ? ' class="num"' : ''}${active ? ` aria-sort="${sort.dir === 1 ? 'ascending' : 'descending'}"` : ''}>${c.label}</th>`;
+      }).join('');
+      const body = rows.map(r => {
+        const m = normBlock(block[r.team]).motive;
+        const dir = motiveLabel(m);
+        const asset = r.kind === 'player'
+          ? (r.slug ? `<a href="/players/?p=${esc(r.slug)}">${esc(r.name)}</a>` : esc(r.name))
+          : `<span class="ui-chip ui-chip--sm">${esc(r.name)}</span>${r.detail ? `<small>${esc(r.detail)}</small>` : ''}`;
+        const stance = r.stance === 'shopping' ? '<span class="ui-chip ui-chip--sm ui-chip--accent">Shopping</span>'
+          : r.stance === 'off_limits' ? '<span class="ui-chip ui-chip--sm ui-chip--danger">Off limits</span>'
+          : r.stance === 'listening' ? '<span class="th-quiet">Listening</span>' : '';
+        const addable = r.stance !== 'off_limits' && (r.kind === 'pick' || r.slug);
+        const key = r.kind === 'pick' ? `${r.team}|${r.year}|${r.round}|${r.orig}` : `${r.team}|${r.slug}`;
+        return `<tr>
+          <td>${addable ? `<button type="button" class="ui-btn ui-btn--sm th-add" data-add="${esc(key)}" title="Add to the workbench" aria-label="Add ${esc(r.name)} to the workbench">+</button>` : ''}</td>
+          <td class="th-teamcell"><a href="/teams/${r.team}/">${r.team}</a>${dir ? `<span class="th-dir" title="${esc((m && m.note) || '')}">${esc(dir)}</span>` : ''}</td>
+          <td class="th-asset">${asset}</td>
+          <td>${stance}</td>
+          <td class="muted">${esc(r.pos || '')}</td>
+          <td class="num">${r.ovr ? `<span class="ui-ovr">${r.ovr}</span>` : ''}</td>
+          <td class="num">${r.age ?? ''}</td>
+          <td class="num">${r.kind === 'player' ? fmtM(r.salary) : ''}</td>
+          <td class="muted">${esc(r.contract && r.contract !== '—' ? r.contract : '')}</td>
+          <td class="muted">${esc(sinceLabel(r.added))}</td>
+          <td class="th-notes">${esc(r.notes)}</td>
+        </tr>`;
+      }).join('');
+      const empty = all.length === 0 ? 'Nothing is listed yet.' : 'Nothing matches these filters.';
+      document.getElementById('th-market-table').innerHTML = rows.length
+        ? `<table class="ui-table th-table"><thead><tr>${thead}</tr></thead><tbody>${body}</tbody></table>`
+        : `<p class="ui-empty">${empty}</p>`;
+    }
+
+    function buildMarketControls(panel) {
+      panel.dataset.built = '1';
+      panel.innerHTML = `
+        <div class="th-filters">
+          <input class="ui-input th-search" id="th-q" type="search" placeholder="Search players and picks" aria-label="Search">
+          <span id="th-scope"></span>
+          <span id="th-kind"></span>
+          <label class="th-check" id="th-hide-wrap" hidden><input type="checkbox" id="th-hide" checked> Hide my team</label>
+        </div>
+        <div class="th-filters">
+          <span class="th-pos" id="th-pos" role="group" aria-label="Position"></span>
+          <select class="ui-select" id="th-team" aria-label="Team"><option value="">All teams</option>${ABBRS.map(t => `<option value="${t}">${esc(TEAMS[t])}</option>`).join('')}</select>
+          <select class="ui-select" id="th-from" aria-label="From teams that are">
+            <option value="">From any team</option>
+            ${Object.entries(DIRECTIONS).map(([v, l]) => `<option value="${v}">From teams ${l.toLowerCase()}</option>`).join('')}
+            ${Object.entries(SALARY_AIMS).map(([v, l]) => `<option value="${v}">From teams ${l.toLowerCase()}</option>`).join('')}
+          </select>
+          <input class="ui-input th-num" id="th-ovr" type="number" min="40" max="99" placeholder="OVR ≥" aria-label="Minimum OVR">
+          <input class="ui-input th-num" id="th-age" type="number" min="18" max="45" placeholder="Age ≤" aria-label="Maximum age">
+          <input class="ui-input th-num" id="th-sal" type="number" min="0" step="1" placeholder="$M ≤" aria-label="Maximum salary this season, in millions">
+          <label class="th-check"><input type="checkbox" id="th-exp"> Expiring</label>
+        </div>
+        <p class="th-count" id="th-count"></p>
+        <div class="ui-table-wrap" id="th-market-table"></div>`;
+      const on = (id, ev, fn) => document.getElementById(id).addEventListener(ev, fn);
+      document.getElementById('th-scope').appendChild(seg(
+        [['listed', 'Listed'], ['shopping', 'Shopping'], ['everyone', 'Every player']], F.scope,
+        v => { F.scope = v; renderMarket(); }, 'Show'));
+      document.getElementById('th-kind').appendChild(seg(
+        [['all', 'All'], ['player', 'Players'], ['pick', 'Picks']], F.kind,
+        v => { F.kind = v; renderMarket(); }, 'Kind'));
+      const pos = document.getElementById('th-pos');
+      ['PG', 'SG', 'SF', 'PF', 'C'].forEach(p => {
+        const b = document.createElement('button');
+        b.type = 'button'; b.textContent = p; b.setAttribute('aria-pressed', 'false');
+        b.addEventListener('click', () => {
+          if (F.pos.has(p)) F.pos.delete(p); else F.pos.add(p);
+          b.setAttribute('aria-pressed', String(F.pos.has(p)));
+          renderMarket();
+        });
+        pos.appendChild(b);
+      });
+      on('th-q', 'input', e => { F.q = e.target.value; renderMarket(); });
+      on('th-team', 'change', e => { F.team = e.target.value; renderMarket(); });
+      on('th-from', 'change', e => { F.from = e.target.value; renderMarket(); });
+      on('th-ovr', 'input', e => { F.ovrMin = e.target.value; renderMarket(); });
+      on('th-age', 'input', e => { F.ageMax = e.target.value; renderMarket(); });
+      on('th-sal', 'input', e => { F.salMax = e.target.value; renderMarket(); });
+      on('th-exp', 'change', e => { F.expiring = e.target.checked; renderMarket(); });
+      on('th-hide', 'change', e => { F.hideMine = e.target.checked; renderMarket(); });
+      document.getElementById('th-hide-wrap').hidden = !myTeam;
+      on('th-market-table', 'click', e => {
+        const th = e.target.closest('th[data-sort]');
+        if (th) {
+          const c = COLS.find(x => x.key === th.dataset.sort);
+          sort = sort.key === c.key ? { key: c.key, dir: -sort.dir } : { key: c.key, dir: c.dir || 1 };
+          renderMarket();
+          return;
+        }
+        const add = e.target.closest('[data-add]');
+        if (add) addToWorkbench(add.dataset.add);
+      });
+    }
+
+    function setMarketTeam(team) {
+      F.team = team;
+      F.hideMine = team === myTeam ? false : F.hideMine;
+      const sel = document.getElementById('th-team');
+      if (sel) { sel.value = team; if (window.UiSelect && UiSelect.refresh) UiSelect.refresh(sel); }
+      const hide = document.getElementById('th-hide');
+      if (hide) hide.checked = F.hideMine;
+      showTab('market');
+    }
+
+    // ── Workbench (trade-builder.js) ────────────────────────────────────────
+    let bench = null, benchMounting = null;
+    function mountBench() {
+      if (benchMounting) return benchMounting;
+      const p = new URLSearchParams(location.search);
+      let teams = (p.get('teams') || '').split(',').map(s => s.trim().toUpperCase()).filter(Boolean);
+      if (!teams.length) teams = [p.get('a'), p.get('b')].filter(Boolean).map(s => s.toUpperCase());
+      if (!teams.length && myTeam) teams = [myTeam];
+      const host = document.getElementById('trade-builder-host');
+      benchMounting = TradeBuilder.mount(host, {
+        presetTeams: teams, state: p.get('d') || null, syncUrl: true,
+        onChange: s => { document.getElementById('th-count-workbench').textContent = s.assets ? String(s.assets) : ''; },
+      }).then(c => { bench = c; return c; });
+      return benchMounting;
+    }
+    async function addToWorkbench(key) {
+      const parts = key.split('|');
+      const team = parts[0];
+      const c = await mountBench();
+      const asset = parts.length === 2 ? { slug: parts[1] } : { year: +parts[1], round: +parts[2], orig: parts[3] };
+      const ok = await c.addAsset(team, asset);
+      const name = parts.length === 2 ? nbnPlayerName((bios[parts[1]] || {}).name || parts[1]) : pickLabel(team, asset.year, asset.round, asset.orig);
+      toast(ok ? `${esc(name)} is on the workbench <a href="#workbench">Open it</a>`
+               : `${esc(name)} can't be traded right now`);
+    }
+
+    // ── Your situation ──────────────────────────────────────────────────────
+    function renderSituation() {
+      const el = document.getElementById('th-sit');
+      if (!myTeam) { el.hidden = true; return; }
+      const e = caps[myTeam];
+      const m = normBlock(block[myTeam]).motive;
+      const stats = [];
+      if (e && window.CapHealth) {
+        const { rows } = CapHealth.standing({
+          capLevels: { [e.season]: { cap: e.cap, apron1: e.apron1, apron2: e.apron2 } }, season: e.season,
+          teamSalaryFull: e.salary, teamSalaryExHolds: e.salary_ex_holds, teamState: { hard_cap: e.hard_cap },
+          standardCount: e.roster, twoWayCount: e.two_way, erc: e.empty_roster_charge, inSeason: e.in_season,
+          draftRights: [], fmt: fmtM,
+        });
+        const capped = e.hard_cap === 'second_apron' ? 'apron2' : e.hard_cap === 'first_apron' ? 'apron1' : null;
+        rows.filter(r => r.key !== capped).forEach(r => stats.push({
+          label: r.key === 'salary' ? 'Payroll' : r.label,
+          val: r.key === 'roster' ? r.value : r.amount == null ? '—' : fmtM(r.amount),
+          note: r.note, tone: r.tone,
+        }));
+      }
+      if (deadline) {
+        const days = Math.ceil((new Date(deadline + 'T23:59:00') - Date.now()) / 864e5);
+        const d = new Date(deadline + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+        stats.push({ label: 'Trade deadline', val: d, note: days > 0 ? `${days} day${days === 1 ? '' : 's'} left` : 'passed', tone: days > 0 && days <= 14 ? 'over' : '' });
+      }
+      el.innerHTML = `
+        <div class="th-sit-team">
+          <img src="${logo(myTeam)}" alt="">
+          <div>
+            <div class="th-sit-name">${esc(TEAMS[myTeam])}</div>
+            <div class="th-sit-motive">${m && motiveLabel(m)
+              ? motiveLabel(m).split(' · ').map(t => `<span class="ui-chip ui-chip--sm">${esc(t)}</span>`).join('')
+              : '<a href="#desk" class="th-quiet">Set where you stand</a>'}</div>
+          </div>
+        </div>
+        <div class="th-stats">${stats.map(s => `
+          <div class="th-stat">
+            <div class="th-stat-label">${esc(s.label)}</div>
+            <div class="th-stat-val">${esc(String(s.val ?? ''))}</div>
+            <div class="th-stat-note" data-tone="${esc(s.tone || '')}">${esc(s.note || '')}</div>
+          </div>`).join('')}</div>`;
+      el.hidden = false;
+    }
+
+    // ── Your desk ───────────────────────────────────────────────────────────
+    let desk = null;   // { players: Map slug→{stance, notes}, picks: Map key→{…}, extra: [], motive }
+    let deskPicks = [];
+    let saveTimer = null, saving = Promise.resolve();
+
+    async function loadDesk(team) {
+      deskTeam = team;
+      const b = normBlock(block[team]);
+      const players = new Map(), picks = new Map(), extra = [];
+      const put = (e, stance) => {
+        const slug = slugFor(team, e.player);
+        if (slug) players.set(slug, { stance, notes: e.notes || '' });
+        else if (stance !== 'off_limits') extra.push(e);   // a listing whose name no longer matches: kept as it is
+      };
+      b.players.forEach(e => put(e, e.stance || 'listening'));
+      b.off_limits.players.forEach(e => put(e, 'off_limits'));
+      const pk = (year, round, orig) => `${year}|${roundNum(round)}|${orig}`;
+      b.picks.forEach(p => picks.set(pk(p.year, p.round, pickOrig(team, p)), { stance: p.stance || 'listening', notes: p.notes || '' }));
+      b.off_limits.picks.forEach(p => picks.set(pk(p.year, p.round, pickOrig(team, p)), { stance: 'off_limits', notes: p.notes || '' }));
+      const m = b.motive || {};
+      desk = { players, picks, extra, motive: { direction: m.direction || null, salary: m.salary || null, note: m.note || '' } };
+      const r = await fetch(`/api/picks/${team}`).then(r => r.ok ? r.json() : []).catch(() => []);
+      deskPicks = (Array.isArray(r) ? r : []).filter(p => !p.player && !p.legacy && (!p.owner || p.owner === team))
+        .sort((a, b) => a.year - b.year || a.round - b.round);
+      renderDesk();
+    }
+
+    function blockPayload() {
+      const team = deskTeam;
+      const players = [...desk.extra.map(e => ({ player: e.player, notes: e.notes || '', stance: e.stance || 'listening' }))];
+      const offPlayers = [], picks = [], offPicks = [];
+      desk.players.forEach((v, slug) => {
+        if (!v.stance) return;
+        const e = { player: nbnPlayerName((bios[slug] || {}).name || slug), notes: v.notes.trim() };
+        if (v.stance === 'off_limits') offPlayers.push(e); else players.push({ ...e, stance: v.stance });
+      });
+      desk.picks.forEach((v, key) => {
+        if (!v.stance) return;
+        const [year, round, orig] = key.split('|');
+        const e = { year: +year, round: roundStr(round), team: orig === team ? 'Own' : orig, notes: v.notes.trim() };
+        if (v.stance === 'off_limits') offPicks.push(e); else picks.push({ ...e, stance: v.stance });
+      });
+      return { players, picks, off_limits: { players: offPlayers, picks: offPicks } };
+    }
+
+    function setSave(text, tone) {
+      const s = document.getElementById('th-save');
+      if (!s) return;
+      s.textContent = text;
+      if (tone) s.dataset.tone = tone; else delete s.dataset.tone;
+    }
+
+    async function putJson(url, body) {
+      const res = await fetch(url, {
+        method: 'PUT',
+        headers: { Authorization: `Bearer ${getToken()}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      if (!res.ok) {
+        const d = await res.json().catch(() => ({}));
+        throw new Error(typeof d.detail === 'string' ? d.detail : `Save failed (${res.status})`);
+      }
+      return res.json().catch(() => ({}));
+    }
+
+    // Every change saves itself, a moment after the last one. The block and
+    // the motive are separate endpoints, so each remembers it has a save owed.
+    const owed = { block: false, motive: false };
+    function queueSave(what) {
+      owed[what] = true;
+      setSave('Saving…');
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(() => {
+        const team = deskTeam;
+        const doBlock = owed.block, doMotive = owed.motive;
+        owed.block = owed.motive = false;
+        saving = saving.then(async () => {
+          try {
+            if (doBlock) {
+              const payload = blockPayload();
+              await putJson(`/api/trading-block/${team}`, payload);
+              const today = nbnToday();
+              const prev = normBlock(block[team]);
+              const dated = (list, prevList, key) => list.map(e => ({ ...e, added_at: (prevList.find(x => key(x) === key(e)) || {}).added_at || today }));
+              const pkey = e => nameKey(e.player), kkey = e => `${e.year}|${roundStr(e.round)}|${pickOrig(team, e)}`;
+              block[team] = {
+                ...prev,
+                players: dated(payload.players, prev.players, pkey),
+                picks: dated(payload.picks, prev.picks, kkey),
+                off_limits: { players: dated(payload.off_limits.players, prev.off_limits.players, pkey),
+                              picks: dated(payload.off_limits.picks, prev.off_limits.picks, kkey) },
+              };
+            }
+            if (doMotive) {
+              const r = await putJson(`/api/trading-block/${team}/motive`, desk.motive);
+              block[team] = { ...normBlock(block[team]), motive: r.motive || null };
+            }
+            setSave('Saved', 'ok');
+            renderSituation();
+            renderMarket();
+            renderTeams();
+          } catch (err) {
+            if (doBlock) owed.block = true;
+            if (doMotive) owed.motive = true;
+            setSave(err.message || 'Save failed', 'error');
+          }
+        });
+      }, 600);
+    }
+
+    const STANCE_OPTS = [['', 'Not listed'], ['listening', 'Listening'], ['shopping', 'Shopping'], ['off_limits', 'Off limits']];
+
+    function deskRow(cells, entry, onStance, onNote, label) {
+      const tr = document.createElement('tr');
+      tr.innerHTML = cells;
+      const st = document.createElement('td');
+      st.className = 'th-stance';
+      st.appendChild(seg(STANCE_OPTS, entry.stance || '', v => { onStance(v || ''); note.disabled = !v; }, `Stance for ${label}`));
+      const nt = document.createElement('td');
+      const note = document.createElement('input');
+      note.className = 'ui-input th-desk-note';
+      note.type = 'text'; note.maxLength = 120;
+      note.placeholder = 'Note for other teams';
+      note.setAttribute('aria-label', `Note on ${label}`);
+      note.value = entry.notes || '';
+      note.disabled = !entry.stance;
+      note.addEventListener('change', () => onNote(note.value));
+      nt.appendChild(note);
+      tr.append(st, nt);
+      return tr;
+    }
+
+    function renderDesk() {
+      const panel = document.getElementById('th-panel-desk');
+      if (!desk) { panel.innerHTML = ''; return; }
+      const team = deskTeam;
+      const canWrite = !!getToken();
+      panel.innerHTML = `
+        <div class="th-desk-head">
+          ${isAdmin ? `<select class="ui-select" id="th-desk-team" aria-label="Team">${ABBRS.map(t => `<option value="${t}"${t === team ? ' selected' : ''}>${esc(TEAMS[t])}</option>`).join('')}</select>` : ''}
+          <span class="th-save" id="th-save" role="status">${canWrite ? 'Changes save as you make them' : 'Sign in on this browser to make changes'}</span>
+        </div>
+        <section class="th-stand" id="th-stand"><h2 class="ui-section-title">Where you stand</h2></section>
+        <section class="th-desk-section"><h2 class="ui-section-title">Players</h2><div class="ui-table-wrap"><table class="ui-table th-table"><thead><tr>
+          <th>Player</th><th>Pos</th><th class="num">OVR</th><th class="num">Age</th><th class="num">Salary</th><th>Contract</th><th>Stance</th><th>Note</th>
+        </tr></thead><tbody id="th-desk-players"></tbody></table></div></section>
+        <section class="th-desk-section"><h2 class="ui-section-title">Picks</h2><div class="ui-table-wrap"><table class="ui-table th-table"><thead><tr>
+          <th>Pick</th><th>Detail</th><th>Stance</th><th>Note</th>
+        </tr></thead><tbody id="th-desk-picks"></tbody></table></div></section>`;
+      if (isAdmin) document.getElementById('th-desk-team').addEventListener('change', e => loadDesk(e.target.value));
+
+      // Where you stand
+      const stand = document.getElementById('th-stand');
+      const row = (label, node) => {
+        const r = document.createElement('div');
+        r.className = 'th-stand-row';
+        const l = document.createElement('span'); l.className = 'th-stand-label'; l.textContent = label;
+        r.append(l, node);
+        stand.appendChild(r);
+      };
+      row('Direction', seg([[null, 'Not set'], ...Object.entries(DIRECTIONS)], desk.motive.direction,
+        v => { desk.motive.direction = v; queueSave('motive'); }, 'Direction'));
+      row('Payroll', seg([[null, 'Not set'], ...Object.entries(SALARY_AIMS)], desk.motive.salary,
+        v => { desk.motive.salary = v; queueSave('motive'); }, 'Payroll'));
+      const mnote = document.createElement('input');
+      mnote.className = 'ui-input'; mnote.type = 'text'; mnote.maxLength = 200;
+      mnote.placeholder = 'e.g. vets for picks, can absorb up to $20M';
+      mnote.setAttribute('aria-label', 'Note on where you stand');
+      mnote.value = desk.motive.note;
+      mnote.addEventListener('change', () => { desk.motive.note = mnote.value.trim(); queueSave('motive'); });
+      row('Note', mnote);
+
+      // Players: standard contracts first, best first
+      const tb = document.getElementById('th-desk-players');
+      const slugs = (rosters[team] || []).filter(s => playerFacts(s).type !== 'dead');
+      const rank = s => { const t = playerFacts(s).type; return t === 'draft-rights' ? 2 : t === 'two-way' ? 1 : 0; };
+      slugs.sort((a, b) => rank(a) - rank(b) || playerFacts(b).salary - playerFacts(a).salary || playerFacts(b).ovr - playerFacts(a).ovr);
+      slugs.forEach(slug => {
+        const f = playerFacts(slug);
+        const entry = desk.players.get(slug) || { stance: '', notes: '' };
+        const cells = `<td class="th-asset"><a href="/players/?p=${esc(slug)}">${esc(f.name)}</a>${f.type !== 'player' ? `<small>${esc(f.type)}</small>` : ''}</td>
+          <td class="muted">${esc(f.pos)}</td><td class="num">${f.ovr ? `<span class="ui-ovr">${f.ovr}</span>` : ''}</td>
+          <td class="num">${f.age ?? ''}</td><td class="num">${fmtM(f.salary)}</td><td class="muted">${esc(f.contract && f.contract !== '—' ? f.contract : '')}</td>`;
+        tb.appendChild(deskRow(cells, entry,
+          v => { desk.players.set(slug, { ...entry, stance: v }); entry.stance = v; queueSave('block'); },
+          n => { entry.notes = n; desk.players.set(slug, { ...entry }); if (entry.stance) queueSave('block'); },
+          f.name));
+      });
+      if (!slugs.length) tb.innerHTML = '<tr><td colspan="8" class="ui-empty">No players.</td></tr>';
+
+      // Picks
+      const pb = document.getElementById('th-desk-picks');
+      deskPicks.forEach(p => {
+        const key = `${p.year}|${p.round}|${p.orig}`;
+        const entry = desk.picks.get(key) || { stance: '', notes: '' };
+        const cells = `<td class="th-asset"><span class="ui-chip ui-chip--sm">${esc(pickLabel(team, p.year, p.round, p.orig))}</span></td>
+          <td class="muted">${esc(p.notes || (p.frozen ? 'Frozen' : ''))}</td>`;
+        const tr = deskRow(cells, entry,
+          v => { entry.stance = v; desk.picks.set(key, { ...entry }); queueSave('block'); },
+          n => { entry.notes = n; desk.picks.set(key, { ...entry }); if (entry.stance) queueSave('block'); },
+          pickLabel(team, p.year, p.round, p.orig));
+        pb.appendChild(tr);
+      });
+      if (!deskPicks.length) pb.innerHTML = '<tr><td colspan="4" class="ui-empty">No picks.</td></tr>';
+
+      if (!canWrite) panel.querySelectorAll('button, input, select').forEach(n => { if (n.id !== 'th-desk-team') n.disabled = true; });
+    }
+
+    // ── Teams ───────────────────────────────────────────────────────────────
+    function renderTeams() {
+      const panel = document.getElementById('th-panel-teams');
+      const groups = [['buying', 'Buying'], ['retooling', 'Retooling'], ['selling', 'Selling'], ['', 'Not saying']];
+      panel.innerHTML = groups.map(([dir, title]) => {
+        const teams = ABBRS.filter(t => ((normBlock(block[t]).motive || {}).direction || '') === dir);
+        if (!teams.length) return '';
+        return `<section class="th-teams-group"><h2 class="ui-section-title">${title} <span class="th-quiet">${teams.length}</span></h2>
+          <div class="th-team-grid">${teams.map(teamCard).join('')}</div></section>`;
+      }).join('');
+    }
+    function teamCard(t) {
+      const b = normBlock(block[t]);
+      const m = b.motive || {};
+      const e = caps[t];
+      let capLine = '';
+      if (e && window.CapHealth) {
+        const { warnings } = CapHealth.standing({
+          capLevels: { [e.season]: { cap: e.cap, apron1: e.apron1, apron2: e.apron2 } }, season: e.season,
+          teamSalaryFull: e.salary, teamSalaryExHolds: e.salary_ex_holds, teamState: { hard_cap: e.hard_cap },
+          standardCount: e.roster, twoWayCount: e.two_way, erc: e.empty_roster_charge, inSeason: e.in_season, draftRights: [], fmt: fmtM,
+        });
+        const money = warnings.find(w => /cap|apron/.test(w.code));
+        capLine = `${fmtM(e.salary)} payroll · ${money ? money.short : (e.cap && e.salary <= e.cap ? `${fmtM(e.cap - e.salary)} under the cap` : '')}`;
+      }
+      const listed = b.players.length + b.picks.length;
+      const shopping = [...b.players, ...b.picks].filter(x => x.stance === 'shopping').length;
+      const aim = SALARY_AIMS[m.salary];
+      return `<article class="th-team-card" data-team="${t}">
+        <div class="th-team-top"><img src="${logo(t)}" alt=""><a href="/teams/${t}/">${esc(TEAMS[t])}</a></div>
+        ${aim ? `<div><span class="ui-chip ui-chip--sm">${esc(aim)}</span></div>` : ''}
+        ${m.note ? `<div class="th-team-note">${esc(m.note)}</div>` : ''}
+        ${capLine ? `<div class="th-team-line">${esc(capLine)}</div>` : ''}
+        <div class="th-team-line">${e ? `Roster ${e.roster} · ` : ''}${listed ? `${listed} listed${shopping ? `, ${shopping} shopping` : ''}` : 'Nothing listed'}</div>
+        ${listed ? `<button type="button" class="ui-btn ui-btn--sm" data-see="${t}">See listings</button>` : ''}
+      </article>`;
+    }
+    document.getElementById('th-panel-teams').addEventListener('click', e => {
+      const b = e.target.closest('[data-see]');
+      if (b) setMarketTeam(b.dataset.see);
+    });
+
+    // ── Tabs ────────────────────────────────────────────────────────────────
+    function showTab(name) {
+      const tabs = [...document.querySelectorAll('#th-tabs [data-tab]')].filter(b => !b.hidden);
+      if (!tabs.some(b => b.dataset.tab === name)) name = 'market';
+      tabs.forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === name)));
+      document.querySelectorAll('.th-panel').forEach(p => { p.hidden = p.id !== `th-panel-${name}`; });
+      if (name === 'workbench') mountBench();
+      if (name === 'market') renderMarket();
+      if (location.hash !== `#${name}`) history.replaceState(null, '', location.pathname + location.search + `#${name}`);
+    }
+    document.getElementById('th-tabs').addEventListener('click', e => {
+      const b = e.target.closest('[data-tab]');
+      if (b) showTab(b.dataset.tab);
+    });
+    window.addEventListener('hashchange', () => showTab(location.hash.slice(1)));
+
+    // ── Load ────────────────────────────────────────────────────────────────
+    (async () => {
+      const json = (u, fb, h) => fetch(u, h).then(r => r.ok ? r.json() : fb).catch(() => fb);
+      const tok = getToken();
+      const [blk, bio, ov, capJson, ly, picks, meJson] = await Promise.all([
+        json('/api/trading-block', {}),
+        json('/api/players', {}),
+        json('/api/ovr/current', {}),
+        json('/api/cap-history/current', null),
+        json('/api/league-year', null),
+        json('/api/picks', []),
+        json('/api/auth/me', null, tok ? { headers: { Authorization: `Bearer ${tok}` } } : {}),
+      ]);
+      block = blk || {}; bios = bio || {}; ovr = ov || {}; allPicks = Array.isArray(picks) ? picks : [];
+      ((capJson && capJson.entries) || []).forEach(e => { caps[e.team] = e; });
+      season = (ly && ly.current_season) || null;
+      deadline = ly && ly.calendar && ly.calendar.trade_deadline || null;
+      me = meJson;
+      const roles = (me && me.roles) || [];
+      isAdmin = roles.includes('admin');
+      myTeam = (roles.find(r => TEAMS[r.toUpperCase()]) || '').toUpperCase() || null;
+
+      const texts = await Promise.all(ABBRS.map(t =>
+        fetch(`/data/${t.toLowerCase()}-roster.csv`).then(r => r.ok ? r.text() : '').catch(() => '')));
+      ABBRS.forEach((t, i) => { rosters[t] = texts[i] ? parseCSV(texts[i]).map(r => r.SLUG).filter(Boolean) : []; });
+
+      renderSituation();
+      renderTeams();
+      const deskTab = document.querySelector('#th-tabs [data-tab="desk"]');
+      if (myTeam || isAdmin) {
+        deskTab.hidden = false;
+        await loadDesk(myTeam || ABBRS[0]);
+      }
+      const q = new URLSearchParams(location.search);
+      const want = location.hash.slice(1) || (q.has('d') || q.has('teams') || q.has('a') ? 'workbench' : myTeam ? 'desk' : 'market');
+      showTab(want);
+    })();
+  })();
   </script>
   <script src="/nav.js"></script>
+  <script src="/token-badge.js"></script>
 </body>
 </html>

@@ -135,7 +135,7 @@ PAGES = {
  '/tetris/': (None, 'Tetris, for the wait between games. Your best score is kept in your browser.'),
  '/teams/': (None, 'All 30 NBN franchises — rosters, salary cap, draft picks and franchise history.'),
  '/tradeblock/': (None, 'Who’s available around NBN — every team’s listed players and picks.'),
- '/trade/': (None, 'Build an NBN trade between any teams, see who gets what and whether it passes the office’s checks, then send it to the TRC.'),
+ '/trade/': (None, 'The NBN trade hub: what every team is shopping, where each one stands, and a workbench that checks a trade as you build it.'),
  '/transaction-sim/': (None, 'Model a signing, RFA offer sheet or extension and see every cap rule it passes or fails — before you submit it.'),
  '/trades/view/': ('NBN | Trade', 'One trade request: what each team gives and gets, whether it is legal, and where it stands with the TRC.'),
  '/transactions/': (None, 'Every trade, signing, extension and release in NBN, with the cap rules each one cleared.'),

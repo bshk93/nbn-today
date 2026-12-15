@@ -23,6 +23,9 @@
 // same trade.
 //
 // Usage: TradeBuilder.mount(containerEl, { presetTeams: ['PHX'], syncUrl: true }).
+// mount() resolves to { addAsset(team, {slug} | {year, round, orig}), summary() },
+// which is how the trade hub on /trade drops a listing onto the workbench;
+// opts.onChange(summary) hears every change.
 // Needs /league-time.js, /names.js, /picks-view.js and /transaction-sim/xlsx.js
 // loaded first. One instance per page (fixed element ids).
 
@@ -1085,6 +1088,7 @@
       renderReleaseSections();
       renderTabs();
       syncUrl();
+      if (opts.onChange) opts.onChange(summary());
       clearTimeout(validateTimer);
       const abbrs = teamSlots.map(id => slotTeam[id]).filter(Boolean);
       const missing = unassignedCount();
@@ -1335,8 +1339,8 @@
       const q = new URLSearchParams();
       if (teams.length) q.set('teams', teams.join(','));
       if (d) q.set('d', b64url(JSON.stringify(d)));
-      const url = location.pathname + (q.toString() ? '?' + q.toString().replace(/%2C/g, ',') : '');
-      if (url !== location.pathname + location.search) history.replaceState(null, '', url);
+      const url = location.pathname + (q.toString() ? '?' + q.toString().replace(/%2C/g, ',') : '') + location.hash;
+      if (url !== location.pathname + location.search + location.hash) history.replaceState(null, '', url);
     }
 
     function restore(d) {
@@ -2109,6 +2113,41 @@
     changed();
     await Promise.all(slots.map(s => s.loaded));
     if (state) restore(state);
+
+    // The teams in the trade and how many assets each sends.
+    function summary() {
+      const teams = teamSlots.map(id => slotTeam[id]).filter(Boolean);
+      const assets = teamSlots.reduce((n, id) => n + (selections[id]
+        ? selections[id].players.size + selections[id].picks.size + selections[id].swaps.length : 0), 0);
+      return { teams, assets };
+    }
+
+    // Put a team's player ({slug}) or pick ({year, round, orig}) into the trade:
+    // the team takes an empty slot, or a new one, if it isn't in it yet.
+    async function addAsset(abbr, asset) {
+      if (!TEAMS[abbr]) return false;
+      let id = slotOf(abbr);
+      if (!id) {
+        id = teamSlots.find(s => !slotTeam[s]);
+        if (id) await loadTeam(id, abbr);
+        else { const r = addTeamSlot(abbr); id = r.slotId; await r.loaded; }
+      }
+      const sel = selections[id];
+      let ok = false;
+      if (asset && asset.slug) {
+        const p = (rosterData[abbr] || []).find(r => r.slug === asset.slug);
+        if (p && !p.lock) { if (!sel.players.has(p.slug)) sel.players.set(p.slug, null); ok = true; }
+      } else if (asset && asset.year) {
+        const p = (picksData[abbr] || []).find(k => k.year === +asset.year && k.round === +asset.round && k.orig === asset.orig);
+        if (p && !p.frozen) { const key = pickKey(p); if (!sel.picks.has(key)) sel.picks.set(key, null); ok = true; }
+      }
+      activeSlot = id;
+      renderAllPanels();
+      changed();
+      return ok;
+    }
+
+    return { addAsset, summary };
   }
 
   window.TradeBuilder = { mount };
