@@ -44,7 +44,7 @@ Runs automatically after each box score commit, or manually. Source data: `allst
 | `standings/playoff-brackets.csv` | `standings/index.html` | Every playoff series: teams, wins, seeds, winner |
 | `nbntv-classics/playoff-series-margins.csv` | `nbntv-classics/index.html` | Average margin per completed playoff series |
 | `nbntv-classics/playoff-classics.csv` | `nbntv-classics/index.html` | Top 10 playoff performances by Game Score |
-| `players/player_seasons.csv` | `players/index.html` | Per-player, per-season regular season totals + bio snapshot |
+| `players/player_seasons.csv` | `players/index.html`, `trade/index.html` (this season's per-game line, summed over a player's teams) | Per-player, per-season regular season totals + bio snapshot |
 | `players/player_seasons_playoffs.csv` | `players/index.html` | Same for playoffs |
 | `players/player_awards.csv` | `players/index.html` | One row per award per player per season |
 | `data/game-highs-{p,r,a,s,b,3pm}.csv` | nothing (since 2026-10-02) | Top 50 single games per stat. Still written and served, but no page reads them and they are no longer schema-checked: `/stats/highs` reads `GET /api/game-highs`, which ranks the same rows the same way |
@@ -91,6 +91,7 @@ These are fetched from nbn-api at runtime, not from flat files in the repo.
 | `GET /api/players/{slug}/gamelog` | player profiles | `allstats-{YY-YY}.csv` in NBS_DATA_DIR |
 | `GET /api/deadcap/{team}` | `teams/{ABB}/index.html` | `{abbr}-deadcap.csv` in NBS_DATA_DIR (`team-state.json` holds hard cap and MLE use, not dead cap) |
 | `GET /api/members/public` | `members/index.html` | `members.json` in NBS_DATA_DIR |
+| `POST /api/validate/trade-fit` | `trade/index.html` (Send back, the Fits filter) | Not a stored file: per incoming salary, the least outgoing salary a team must send, searched against the trade check's own helpers (`_trade_fit` in `nbn-api/routers/transactions.py`) |
 | `GET /api/trade-locks` | `trade-builder.js` (`/trade`) | Not a stored file: the transaction ledger, through the § 4.5 helpers the trade check uses (`nbn-api/routers/trade_locks.py`) |
 | `GET /api/trade-exceptions` / `GET /api/trade-exceptions/{team}` | `teams/{ABB}/index.html`, `trade-builder.js` | `trade-exceptions.json` in NBS_DATA_DIR |
 | `GET /api/cap-history` / `GET /api/cap-history/current` | (no page yet) | `cap-history.jsonl` in NBS_DATA_DIR — a daily row per team: salary on both bases (§ 2.1a's real Empty Roster Charge included in both, and named separately as `empty_roster_charge`), apron position, hard cap, roster counts |
