@@ -453,6 +453,7 @@ separate, authenticated write to `POST /api/trade-requests`
 | `POST /api/validate/extension` | `_validate_extension` | `_extension_fact_sheet` |
 | `POST /api/validate/stash` | `_validate_stash` | none |
 | `POST /api/validate/qualifying_offer` | `_validate_qualifying_offer` | `_qualifying_offer_fact_sheet` |
+| `POST /api/validate/trade-fit` | `_trade_fit` (least salary back per incoming salary; searches `_check_salary_matching`, the exception and TPE checks and the hard caps, no rules of its own) | none |
 
 All of them are public (no auth), take the same body shape as the corresponding
 `details` in `POST /api/transactions`, and return

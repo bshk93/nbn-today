@@ -92,6 +92,30 @@
     .th-toast a { color: inherit; text-decoration: underline; margin-left: var(--space-2); }
     .th-toast[hidden] { display: none; }
 
+    .th-act { white-space: nowrap; }
+    .th-act input { vertical-align: middle; margin-right: var(--space-2); }
+    .th-send { white-space: nowrap; }
+    .th-saved-wrap { display: inline-flex; gap: var(--space-1); align-items: center; margin-left: auto; }
+    .th-extra { display: contents; }
+    .th-extra-row { display: inline-flex; gap: 2px; align-items: center; padding: 2px; border: 1px solid var(--border); border-radius: var(--radius-sm); }
+    .th-extra-row .ui-select { max-width: 11rem; }
+    .th-pop { position: relative; }
+    .th-pop > summary { list-style: none; cursor: pointer; }
+    .th-pop > summary::-webkit-details-marker { display: none; }
+    .th-pop-body { position: absolute; z-index: 40; top: calc(100% + 4px); right: 0; width: min(40rem, 90vw); max-height: 60vh; overflow: auto;
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: var(--space-3);
+      padding: var(--space-3); background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-lg, 0 8px 24px rgba(0,0,0,.35)); }
+    .th-pop-body fieldset { border: 0; margin: 0; padding: 0; display: grid; gap: 2px; }
+    .th-pop-body legend { font-size: var(--text-xs); color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: var(--space-1); }
+    .th-countrow { display: flex; align-items: center; gap: var(--space-3); }
+    .th-cmpbar { display: inline-flex; gap: var(--space-2); }
+    .th-cmpbar[hidden] { display: none; }
+    .th-cmp.dlg { max-width: min(60rem, 96vw); }
+    .th-cmp-head { display: flex; align-items: center; justify-content: space-between; }
+    .th-cmp th[scope="row"] { font-family: inherit; text-transform: none; letter-spacing: 0; font-weight: 500; color: var(--text-secondary); white-space: nowrap; }
+    .th-cmp .th-cmp-group th { padding-top: var(--space-4); color: var(--text-muted); }
+    .th-best { color: var(--success) !important; font-weight: 700; }
+
     /* Your desk */
     .th-desk-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin-bottom: var(--space-4); }
     .th-save { margin-left: auto; font-size: var(--text-sm); color: var(--text-muted); }
@@ -128,6 +152,7 @@
       .th-stats { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); }
       .th-stat { min-width: 0; }
       .th-search { width: 100%; }
+      .th-saved-wrap { margin-left: 0; }
       .th-stand-label { width: 100%; }
     }
   </style>
@@ -135,6 +160,7 @@
   <script src="/names.js"></script>
   <script src="/contract.js"></script>
   <script src="/cap-health.js"></script>
+  <script src="/ratings-popup.js"></script>
   <script src="/picks-view.js"></script>
   <script src="/transaction-sim/xlsx.js"></script>
   <script src="/trade-builder.js"></script>
@@ -327,41 +353,123 @@
     }
 
     // ── Market ──────────────────────────────────────────────────────────────
-    const F = { q: '', scope: 'listed', kind: 'all', pos: new Set(), team: '', from: '', ovrMin: '', ageMax: '', salMax: '', expiring: false, hideMine: true };
-    let sort = { key: 'stance', dir: 1 };
-    const COLS = [
-      { key: 'add', label: '', nosort: true },
-      { key: 'team', label: 'Team' },
-      { key: 'name', label: 'Asset' },
-      { key: 'stance', label: 'Stance' },
-      { key: 'pos', label: 'Pos' },
-      { key: 'ovr', label: 'OVR', num: true, dir: -1 },
-      { key: 'age', label: 'Age', num: true },
-      { key: 'salary', label: 'Salary', num: true, dir: -1 },
-      { key: 'contract', label: 'Contract' },
-      { key: 'added', label: 'Listed' },
-      { key: 'notes', label: 'Notes', nosort: true },
-    ];
+    // Extra data, loaded after the first paint: 2K ratings, this season's
+    // stats (summed over a player's teams), and, for a signed-in team, what
+    // it would have to send back for each salary (POST /api/validate/trade-fit,
+    // the trade check's own rules; the page does no cap math).
+    let attrs = {};            // slug → {attr: rating}
+    let stats = {};            // slug → per-game line
+    let fit = null;            // {single_leg, bySalary: Map salary → {min_outgoing, via}}
 
-    function rowPasses(r) {
+    function nextSeason(s) {
+      const a = +String(s || '').slice(0, 2);
+      return isNaN(a) ? null : `${String(a + 1).padStart(2, '0')}-${String(a + 2).padStart(2, '0')}`;
+    }
+
+    // Contract shape for the filters: options and guarantees still to come,
+    // the hold it ends in, and next season's salary.
+    function contractFacts(slug) {
+      const bio = bios[slug] || {};
+      const holds = bio.cap_holds || {};
+      const sal = bio.salaries || {};
+      const ahead = Object.keys(holds).filter(k => k >= season).sort();
+      const types = new Set(ahead.map(k => holds[k]));
+      const endHold = ahead.find(k => FA_HOLDS.includes(holds[k]));
+      const ns = nextSeason(season);
+      return {
+        hasPO: types.has('PLAYER_OPT'), hasTO: types.has('TEAM_OPT'), hasNG: types.has('NON_GTD'),
+        endsAs: endHold ? holds[endHold] : '',
+        nextSalary: ns && !FA_HOLDS.includes(holds[ns]) ? money(sal[ns]) : 0,
+      };
+    }
+
+    const pct = (m, a) => a ? Math.round(1000 * m / a) / 10 : null;
+    const per = (v, g) => g ? Math.round(10 * v / g) / 10 : null;
+    const ratingOf = k => r => r.slug && attrs[r.slug] && attrs[r.slug][k] != null ? +attrs[r.slug][k] : null;
+    const statOf = k => r => r.slug && stats[r.slug] ? stats[r.slug][k] : null;
+
+    // Every field a column, a filter, a sort or the compare view can use.
+    const FIELDS = {};
+    const field = (key, label, group, get, fmt) => { FIELDS[key] = { key, label, group, get, fmt: fmt || (v => v == null ? '' : String(v)) }; };
+    [['gp', 'GP'], ['mpg', 'MPG'], ['ppg', 'PPG'], ['rpg', 'RPG'], ['apg', 'APG'], ['spg', 'SPG'], ['bpg', 'BPG'],
+     ['tpg', '3PM'], ['tov', 'TOV'], ['fgp', 'FG%'], ['tpp', '3P%'], ['ftp', 'FT%']]
+      .forEach(([k, l]) => field(k, l, 'This season', statOf(k)));
+    const RP = window.RatingsPopup || { CATEGORIES: [], LABELS: {} };
+    RP.CATEGORIES.forEach(cat => cat.keys.forEach(k => field(`r_${k}`, RP.LABELS[k] || k, `Ratings: ${cat.label}`, ratingOf(k))));
+    field('years', 'Years left', 'Contract', r => r.kind === 'player' ? r.yearsLeft : null);
+    field('next', 'Next season', 'Contract', r => r.kind === 'player' ? r.nextSalary || null : null, v => v ? fmtM(v) : '');
+    field('send', 'Send back', 'Trade fit', r => {
+      const f = fitFor(r);
+      return f ? f.min_outgoing : null;
+    }, v => v == null ? '' : fmtM(v));
+
+    function fitFor(r) {
+      if (!fit || r.kind !== 'player' || !r.salary) return null;
+      return fit.bySalary.get(Math.round(r.salary)) || null;
+    }
+    function sendLabel(r) {
+      if (!fit || r.kind !== 'player' || (myTeam && r.team === myTeam)) return '';
+      if (!r.salary) return 'Nothing';
+      const f = fitFor(r);
+      if (!f) return '';
+      if (f.min_outgoing == null) return "Can't fit";
+      if (f.min_outgoing === 0) return { tpe: 'Nothing (TPE)', exception: 'Nothing (exception)', room: 'Nothing (cap room)' }[f.via] || 'Nothing';
+      return (fit.single_leg ? 'One player ≥ ' : '') + fmtM(f.min_outgoing);
+    }
+    // What my team could send: everything listed, or the whole roster. At the
+    // Second Apron only one player can go back (§ 4.4), so the biggest counts.
+    function myOutgoing(scope) {
+      const b = normBlock(block[myTeam]);
+      const listed = new Set(b.players.map(e => slugFor(myTeam, e.player)).filter(Boolean));
+      const sals = (rosters[myTeam] || [])
+        .filter(s => scope === 'roster' || listed.has(s))
+        .map(s => playerFacts(s).salary).filter(Boolean);
+      if (!sals.length) return 0;
+      return fit && fit.single_leg ? Math.max(...sals) : sals.reduce((a, b) => a + b, 0);
+    }
+
+    const F = { q: '', scope: 'listed', kind: 'all', pos: [], team: '', from: '', contract: '', fits: '',
+                ovrMin: '', ageMax: '', salMax: '', hideMine: true, extra: [] };
+    let cols = [];             // extra column keys from FIELDS
+    let sort = { key: 'stance', dir: 1 };
+    const compare = new Set(); // "team|slug" of players ticked to compare
+
+    function rowPasses(r, out) {
       if (F.scope === 'listed' && (!r.stance || r.stance === 'off_limits')) return false;
       if (F.scope === 'shopping' && r.stance !== 'shopping') return false;
       if (F.kind !== 'all' && r.kind !== F.kind) return false;
       if (F.hideMine && myTeam && r.team === myTeam) return false;
       if (F.team && r.team !== F.team) return false;
       if (F.q && !nameKey(r.name).includes(nameKey(F.q))) return false;
-      if (F.pos.size && (r.kind !== 'player' || !r.posList.some(p => F.pos.has(p)))) return false;
       if (F.from) {
         const m = normBlock(block[r.team]).motive || {};
         if (m.direction !== F.from && m.salary !== F.from) return false;
       }
-      if (r.kind === 'player') {
-        if (F.ovrMin && r.ovr < +F.ovrMin) return false;
-        if (F.ageMax && (r.age == null || r.age > +F.ageMax)) return false;
-        if (F.salMax && r.salary > +F.salMax * 1e6) return false;
-        if (F.expiring && r.yearsLeft !== 1) return false;
-      } else if (F.ovrMin || F.ageMax || F.expiring || F.pos.size) {
-        return false;
+      const playerOnly = F.pos.length || F.ovrMin || F.ageMax || F.salMax || F.contract || F.extra.some(x => x.key && x.val !== '');
+      if (r.kind !== 'player') return !playerOnly;
+      if (F.pos.length && !r.posList.some(p => F.pos.includes(p))) return false;
+      if (F.ovrMin && r.ovr < +F.ovrMin) return false;
+      if (F.ageMax && (r.age == null || r.age > +F.ageMax)) return false;
+      if (F.salMax && r.salary > +F.salMax * 1e6) return false;
+      if (F.contract) {
+        const c = r.c;
+        const ok = { expiring: r.yearsLeft === 1, po: c.hasPO, to: c.hasTO, ng: c.hasNG, rfa: c.endsAs === 'RFA', ufa: c.endsAs === 'UFA' }[F.contract];
+        if (!ok) return false;
+      }
+      for (const x of F.extra) {
+        if (!x.key || x.val === '' || !FIELDS[x.key]) continue;
+        let v = FIELDS[x.key].get(r);
+        if (v == null) return false;
+        const want = x.key === 'next' || x.key === 'send' ? +x.val * 1e6 : +x.val;
+        if (x.op === 'max' ? v > want : v < want) return false;
+      }
+      if (F.fits && myTeam && fit && r.team !== myTeam && r.salary) {
+        const f = fitFor(r);
+        if (!f) return true;   // not priced: never hide what we can't judge
+        if (f.min_outgoing == null) return false;
+        if (F.fits === 'nothing' && f.min_outgoing > 0) return false;
+        if (F.fits === 'listed' && f.min_outgoing > out.listed) return false;
+        if (F.fits === 'roster' && f.min_outgoing > out.roster) return false;
       }
       return true;
     }
@@ -370,29 +478,48 @@
       if (key === 'stance') return STANCE_ORDER[r.stance] ?? 3;
       if (key === 'name') return r.kind === 'pick' ? `~${r.year}${r.round}` : nameKey(r.name);
       if (key === 'added') return r.added || '0';
+      if (FIELDS[key]) { const v = FIELDS[key].get(r); return v == null ? -Infinity : v; }
       const v = r[key];
       return v == null ? '' : v;
     }
+
+    const BASE_COLS = [
+      { key: 'pick', label: '', nosort: true },
+      { key: 'team', label: 'Team' },
+      { key: 'name', label: 'Asset' },
+      { key: 'stance', label: 'Stance' },
+      { key: 'pos', label: 'Pos' },
+      { key: 'ovr', label: 'OVR', num: true, dir: -1 },
+      { key: 'age', label: 'Age', num: true },
+      { key: 'salary', label: 'Salary', num: true, dir: -1 },
+      { key: 'contract', label: 'Contract' },
+    ];
+    const TAIL_COLS = [{ key: 'added', label: 'Listed' }, { key: 'notes', label: 'Notes', nosort: true }];
+    const allCols = () => [...BASE_COLS,
+      ...cols.filter(k => FIELDS[k]).map(k => ({ key: k, label: FIELDS[k].label, num: true, dir: -1, field: true })),
+      ...TAIL_COLS];
 
     function renderMarket() {
       const panel = document.getElementById('th-panel-market');
       if (!panel.dataset.built) buildMarketControls(panel);
       const all = marketRows(F.scope === 'everyone');
-      const rows = all.filter(rowPasses);
+      all.forEach(r => { if (r.kind === 'player' && r.slug) r.c = contractFacts(r.slug), r.nextSalary = r.c.nextSalary; else r.c = {}; });
+      const out = myTeam ? { listed: myOutgoing('listed'), roster: myOutgoing('roster') } : {};
+      const rows = all.filter(r => rowPasses(r, out));
       rows.sort((a, b) => {
         const av = sortVal(a, sort.key), bv = sortVal(b, sort.key);
-        const c = (typeof av === 'number' && typeof bv === 'number') ? av - bv : String(av).localeCompare(String(bv));
+        const c = (typeof av === 'number' && typeof bv === 'number') ? (av === bv ? 0 : av < bv ? -1 : 1) : String(av).localeCompare(String(bv));
         return c * sort.dir || (b.ovr - a.ovr) || a.team.localeCompare(b.team);
       });
       const listed = all.filter(r => r.stance && r.stance !== 'off_limits').length;
       document.getElementById('th-count-market').textContent = listed ? String(listed) : '';
       document.getElementById('th-count').textContent = `${rows.length} ${rows.length === 1 ? 'asset' : 'assets'}`;
-
-      const thead = COLS.map(c => {
+      const C = allCols();
+      const thead = C.map(c => {
         const active = c.key === sort.key;
-        return `<th${c.nosort ? '' : ` data-sort="${c.key}"`}${c.num ? ' class="num"' : ''}${active ? ` aria-sort="${sort.dir === 1 ? 'ascending' : 'descending'}"` : ''}>${c.label}</th>`;
+        return `<th${c.nosort ? '' : ` data-sort="${c.key}"`}${c.num ? ' class="num"' : ''}${active ? ` aria-sort="${sort.dir === 1 ? 'ascending' : 'descending'}"` : ''}>${esc(c.label)}</th>`;
       }).join('');
-      const body = rows.map(r => {
+      const body = rows.slice(0, 400).map(r => {
         const m = normBlock(block[r.team]).motive;
         const dir = motiveLabel(m);
         const asset = r.kind === 'player'
@@ -403,49 +530,146 @@
           : r.stance === 'listening' ? '<span class="th-quiet">Listening</span>' : '';
         const addable = r.stance !== 'off_limits' && (r.kind === 'pick' || r.slug);
         const key = r.kind === 'pick' ? `${r.team}|${r.year}|${r.round}|${r.orig}` : `${r.team}|${r.slug}`;
-        return `<tr>
-          <td>${addable ? `<button type="button" class="ui-btn ui-btn--sm th-add" data-add="${esc(key)}" title="Add to the workbench" aria-label="Add ${esc(r.name)} to the workbench">+</button>` : ''}</td>
-          <td class="th-teamcell"><a href="/teams/${r.team}/">${r.team}</a>${dir ? `<span class="th-dir" title="${esc((m && m.note) || '')}">${esc(dir)}</span>` : ''}</td>
-          <td class="th-asset">${asset}</td>
-          <td>${stance}</td>
-          <td class="muted">${esc(r.pos || '')}</td>
-          <td class="num">${r.ovr ? `<span class="ui-ovr">${r.ovr}</span>` : ''}</td>
-          <td class="num">${r.age ?? ''}</td>
-          <td class="num">${r.kind === 'player' ? fmtM(r.salary) : ''}</td>
-          <td class="muted">${esc(r.contract && r.contract !== '—' ? r.contract : '')}</td>
-          <td class="muted">${esc(sinceLabel(r.added))}</td>
-          <td class="th-notes">${esc(r.notes)}</td>
-        </tr>`;
+        const cells = C.map(c => {
+          switch (c.key) {
+            case 'pick': return `<td class="th-act">${r.kind === 'player' && r.slug
+                ? `<input type="checkbox" data-cmp="${esc(key)}"${compare.has(key) ? ' checked' : ''} aria-label="Compare ${esc(r.name)}" title="Compare">` : ''}${addable
+                ? `<button type="button" class="ui-btn ui-btn--sm th-add" data-add="${esc(key)}" title="Add to the workbench" aria-label="Add ${esc(r.name)} to the workbench">+</button>` : ''}</td>`;
+            case 'team': return `<td class="th-teamcell"><a href="/teams/${r.team}/">${r.team}</a>${dir ? `<span class="th-dir" title="${esc((m && m.note) || '')}">${esc(dir)}</span>` : ''}</td>`;
+            case 'name': return `<td class="th-asset">${asset}</td>`;
+            case 'stance': return `<td>${stance}</td>`;
+            case 'pos': return `<td class="muted">${esc(r.pos || '')}</td>`;
+            case 'ovr': return `<td class="num">${r.ovr ? `<span class="ui-ovr" data-slug="${esc(r.slug || '')}">${r.ovr}</span>` : ''}</td>`;
+            case 'age': return `<td class="num">${r.age ?? ''}</td>`;
+            case 'salary': return `<td class="num">${r.kind === 'player' ? fmtM(r.salary) : ''}</td>`;
+            case 'contract': return `<td class="muted">${esc(r.contract && r.contract !== '—' ? r.contract : '')}</td>`;
+            case 'added': return `<td class="muted">${esc(sinceLabel(r.added))}</td>`;
+            case 'notes': return `<td class="th-notes">${esc(r.notes)}</td>`;
+            case 'send': return `<td class="num th-send">${esc(sendLabel(r))}</td>`;
+            default: {
+              const f = FIELDS[c.key];
+              return `<td class="num">${f && r.kind === 'player' ? esc(f.fmt(f.get(r))) : ''}</td>`;
+            }
+          }
+        }).join('');
+        return `<tr>${cells}</tr>`;
       }).join('');
+      const more = rows.length > 400 ? `<p class="th-count">Showing the first 400. Narrow the filters to see the rest.</p>` : '';
       const empty = all.length === 0 ? 'Nothing is listed yet.' : 'Nothing matches these filters.';
-      document.getElementById('th-market-table').innerHTML = rows.length
-        ? `<table class="ui-table th-table"><thead><tr>${thead}</tr></thead><tbody>${body}</tbody></table>`
+      const wrap = document.getElementById('th-market-table');
+      wrap.innerHTML = rows.length
+        ? `<table class="ui-table th-table"><thead><tr>${thead}</tr></thead><tbody>${body}</tbody></table>${more}`
         : `<p class="ui-empty">${empty}</p>`;
+      if (window.RatingsPopup) wrap.querySelectorAll('.ui-ovr[data-slug]').forEach(el => {
+        if (el.dataset.slug) RatingsPopup.attach(el, el.dataset.slug, { name: (bios[el.dataset.slug] || {}).name ? nbnPlayerName(bios[el.dataset.slug].name) : '' });
+      });
+      renderCompareBar();
+    }
+
+    // ── Filter and column controls ──────────────────────────────────────────
+    function fieldOptions(selected) {
+      const groups = {};
+      Object.values(FIELDS).forEach(f => { (groups[f.group] = groups[f.group] || []).push(f); });
+      return '<option value="">Choose…</option>' + Object.entries(groups)
+        .filter(([g]) => g !== 'Trade fit' || myTeam)
+        .map(([g, fs]) => `<optgroup label="${esc(g)}">${fs.map(f => `<option value="${f.key}"${f.key === selected ? ' selected' : ''}>${esc(f.label)}</option>`).join('')}</optgroup>`).join('');
+    }
+
+    function renderExtraFilters() {
+      const box = document.getElementById('th-extra');
+      box.innerHTML = '';
+      F.extra.forEach((x, i) => {
+        const row = document.createElement('span');
+        row.className = 'th-extra-row';
+        row.innerHTML = `<select class="ui-select" data-native aria-label="Field">${fieldOptions(x.key)}</select>
+          <select class="ui-select" data-native aria-label="At least or at most"><option value="min"${x.op !== 'max' ? ' selected' : ''}>≥</option><option value="max"${x.op === 'max' ? ' selected' : ''}>≤</option></select>
+          <input class="ui-input th-num" type="number" step="any" value="${esc(x.val)}" aria-label="Value" placeholder="${x.key === 'next' || x.key === 'send' ? '$M' : ''}">
+          <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" aria-label="Remove this filter">×</button>`;
+        const [fsel, osel, inp, rm] = row.children;
+        fsel.addEventListener('change', () => { x.key = fsel.value; renderMarket(); });
+        osel.addEventListener('change', () => { x.op = osel.value; renderMarket(); });
+        inp.addEventListener('input', () => { x.val = inp.value; renderMarket(); });
+        rm.addEventListener('click', () => { F.extra.splice(i, 1); renderExtraFilters(); renderMarket(); });
+        box.appendChild(row);
+      });
+    }
+
+    function renderColumnPicker() {
+      const body = document.getElementById('th-cols-body');
+      const groups = {};
+      Object.values(FIELDS).forEach(f => { if (f.group !== 'Trade fit' || myTeam) (groups[f.group] = groups[f.group] || []).push(f); });
+      body.innerHTML = Object.entries(groups).map(([g, fs]) => `<fieldset><legend>${esc(g)}</legend>${fs.map(f =>
+        `<label class="th-check"><input type="checkbox" value="${f.key}"${cols.includes(f.key) ? ' checked' : ''}> ${esc(f.label)}</label>`).join('')}</fieldset>`).join('');
+      document.getElementById('th-cols-count').textContent = cols.length ? String(cols.length) : '';
+    }
+
+    // ── Saved searches (this browser) ───────────────────────────────────────
+    const SAVED_KEY = 'nbn_trade_searches';
+    const loadSaved = () => { try { return JSON.parse(localStorage.getItem(SAVED_KEY) || '[]'); } catch { return []; } };
+    const storeSaved = list => localStorage.setItem(SAVED_KEY, JSON.stringify(list));
+    function snapshot() { return { F: JSON.parse(JSON.stringify(F)), cols: [...cols], sort: { ...sort } }; }
+    function renderSaved(selected) {
+      const sel = document.getElementById('th-saved');
+      const list = loadSaved();
+      sel.innerHTML = `<option value="">${list.length ? 'Saved searches' : 'No saved searches'}</option>`
+        + list.map((s, i) => `<option value="${i}"${s.name === selected ? ' selected' : ''}>${esc(s.name)}</option>`).join('');
+      sel.disabled = !list.length;
+      document.getElementById('th-saved-del').hidden = !selected;
+      if (window.UiSelect && UiSelect.refresh) UiSelect.refresh(sel);
+    }
+    function applySearch(s) {
+      Object.assign(F, { q: '', scope: 'listed', kind: 'all', pos: [], team: '', from: '', contract: '', fits: '', ovrMin: '', ageMax: '', salMax: '', hideMine: true, extra: [] }, s.F || {});
+      cols = (s.cols || []).filter(k => FIELDS[k]);
+      sort = s.sort || { key: 'stance', dir: 1 };
+      const panel = document.getElementById('th-panel-market');
+      delete panel.dataset.built;
+      renderMarket();
+      renderSaved(s.name);
     }
 
     function buildMarketControls(panel) {
       panel.dataset.built = '1';
+      const opt = (v, l, cur) => `<option value="${v}"${v === cur ? ' selected' : ''}>${esc(l)}</option>`;
       panel.innerHTML = `
         <div class="th-filters">
-          <input class="ui-input th-search" id="th-q" type="search" placeholder="Search players and picks" aria-label="Search">
+          <input class="ui-input th-search" id="th-q" type="search" placeholder="Search players and picks" aria-label="Search" value="${esc(F.q)}">
           <span id="th-scope"></span>
           <span id="th-kind"></span>
-          <label class="th-check" id="th-hide-wrap" hidden><input type="checkbox" id="th-hide" checked> Hide my team</label>
+          <label class="th-check" id="th-hide-wrap" hidden><input type="checkbox" id="th-hide"${F.hideMine ? ' checked' : ''}> Hide my team</label>
+          <span class="th-saved-wrap">
+            <select class="ui-select" id="th-saved" aria-label="Saved searches"></select>
+            <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" id="th-saved-del" hidden aria-label="Delete this saved search" title="Delete this saved search">×</button>
+            <button type="button" class="ui-btn ui-btn--sm" id="th-save-search">Save search</button>
+          </span>
         </div>
         <div class="th-filters">
           <span class="th-pos" id="th-pos" role="group" aria-label="Position"></span>
-          <select class="ui-select" id="th-team" aria-label="Team"><option value="">All teams</option>${ABBRS.map(t => `<option value="${t}">${esc(TEAMS[t])}</option>`).join('')}</select>
+          <select class="ui-select" id="th-team" aria-label="Team">${opt('', 'All teams', F.team)}${ABBRS.map(t => opt(t, TEAMS[t], F.team)).join('')}</select>
           <select class="ui-select" id="th-from" aria-label="From teams that are">
-            <option value="">From any team</option>
-            ${Object.entries(DIRECTIONS).map(([v, l]) => `<option value="${v}">From teams ${l.toLowerCase()}</option>`).join('')}
-            ${Object.entries(SALARY_AIMS).map(([v, l]) => `<option value="${v}">From teams ${l.toLowerCase()}</option>`).join('')}
+            ${opt('', 'From any team', F.from)}
+            ${Object.entries(DIRECTIONS).map(([v, l]) => opt(v, `From teams ${l.toLowerCase()}`, F.from)).join('')}
+            ${Object.entries(SALARY_AIMS).map(([v, l]) => opt(v, `From teams ${l.toLowerCase()}`, F.from)).join('')}
           </select>
-          <input class="ui-input th-num" id="th-ovr" type="number" min="40" max="99" placeholder="OVR ≥" aria-label="Minimum OVR">
-          <input class="ui-input th-num" id="th-age" type="number" min="18" max="45" placeholder="Age ≤" aria-label="Maximum age">
-          <input class="ui-input th-num" id="th-sal" type="number" min="0" step="1" placeholder="$M ≤" aria-label="Maximum salary this season, in millions">
-          <label class="th-check"><input type="checkbox" id="th-exp"> Expiring</label>
+          <select class="ui-select" id="th-contract" aria-label="Contract">
+            ${opt('', 'Any contract', F.contract)}${opt('expiring', 'Expiring', F.contract)}${opt('po', 'Has a player option', F.contract)}
+            ${opt('to', 'Has a team option', F.contract)}${opt('ng', 'Non-guaranteed year', F.contract)}
+            ${opt('rfa', 'Ends as an RFA', F.contract)}${opt('ufa', 'Ends as a UFA', F.contract)}
+          </select>
+          <select class="ui-select" id="th-fits" aria-label="Fits our cap" hidden>
+            ${opt('', 'Any salary', F.fits)}${opt('nothing', 'Fits with nothing back', F.fits)}
+            ${opt('listed', 'Fits for what I’ve listed', F.fits)}${opt('roster', 'Fits for anyone on my roster', F.fits)}
+          </select>
         </div>
-        <p class="th-count" id="th-count"></p>
+        <div class="th-filters">
+          <input class="ui-input th-num" id="th-ovr" type="number" min="40" max="99" placeholder="OVR ≥" aria-label="Minimum OVR" value="${esc(F.ovrMin)}">
+          <input class="ui-input th-num" id="th-age" type="number" min="18" max="45" placeholder="Age ≤" aria-label="Maximum age" value="${esc(F.ageMax)}">
+          <input class="ui-input th-num" id="th-sal" type="number" min="0" step="1" placeholder="$M ≤" aria-label="Maximum salary this season, in millions" value="${esc(F.salMax)}">
+          <span id="th-extra" class="th-extra"></span>
+          <button type="button" class="ui-btn ui-btn--sm" id="th-add-filter">+ Filter</button>
+          <details class="th-pop" id="th-cols"><summary class="ui-btn ui-btn--sm">Columns <span class="th-tab-count" id="th-cols-count"></span></summary>
+            <div class="th-pop-body" id="th-cols-body"></div></details>
+        </div>
+        <div class="th-countrow"><p class="th-count" id="th-count"></p><div class="th-cmpbar" id="th-cmpbar" hidden></div></div>
         <div class="ui-table-wrap" id="th-market-table"></div>`;
       const on = (id, ev, fn) => document.getElementById(id).addEventListener(ev, fn);
       document.getElementById('th-scope').appendChild(seg(
@@ -457,10 +681,10 @@
       const pos = document.getElementById('th-pos');
       ['PG', 'SG', 'SF', 'PF', 'C'].forEach(p => {
         const b = document.createElement('button');
-        b.type = 'button'; b.textContent = p; b.setAttribute('aria-pressed', 'false');
+        b.type = 'button'; b.textContent = p; b.setAttribute('aria-pressed', String(F.pos.includes(p)));
         b.addEventListener('click', () => {
-          if (F.pos.has(p)) F.pos.delete(p); else F.pos.add(p);
-          b.setAttribute('aria-pressed', String(F.pos.has(p)));
+          F.pos = F.pos.includes(p) ? F.pos.filter(x => x !== p) : [...F.pos, p];
+          b.setAttribute('aria-pressed', String(F.pos.includes(p)));
           renderMarket();
         });
         pos.appendChild(b);
@@ -468,16 +692,51 @@
       on('th-q', 'input', e => { F.q = e.target.value; renderMarket(); });
       on('th-team', 'change', e => { F.team = e.target.value; renderMarket(); });
       on('th-from', 'change', e => { F.from = e.target.value; renderMarket(); });
+      on('th-contract', 'change', e => { F.contract = e.target.value; renderMarket(); });
+      on('th-fits', 'change', e => {
+        F.fits = e.target.value;
+        if (F.fits && !cols.includes('send')) { cols.push('send'); renderColumnPicker(); }
+        renderMarket();
+      });
       on('th-ovr', 'input', e => { F.ovrMin = e.target.value; renderMarket(); });
       on('th-age', 'input', e => { F.ageMax = e.target.value; renderMarket(); });
       on('th-sal', 'input', e => { F.salMax = e.target.value; renderMarket(); });
-      on('th-exp', 'change', e => { F.expiring = e.target.checked; renderMarket(); });
       on('th-hide', 'change', e => { F.hideMine = e.target.checked; renderMarket(); });
+      on('th-add-filter', 'click', () => { F.extra.push({ key: '', op: 'min', val: '' }); renderExtraFilters(); });
+      on('th-cols-body', 'change', e => {
+        const k = e.target.value;
+        cols = e.target.checked ? [...cols, k] : cols.filter(x => x !== k);
+        document.getElementById('th-cols-count').textContent = cols.length ? String(cols.length) : '';
+        renderMarket();
+      });
+      on('th-saved', 'change', e => { const s = loadSaved()[+e.target.value]; if (s) applySearch(s); });
+      on('th-saved-del', 'click', () => {
+        const sel = document.getElementById('th-saved');
+        const list = loadSaved();
+        list.splice(+sel.value, 1);
+        storeSaved(list);
+        renderSaved('');
+      });
+      on('th-save-search', 'click', async () => {
+        const name = typeof promptDialog === 'function'
+          ? await promptDialog({ title: 'Save this search', body: 'Saved on this browser.', field: { label: 'Name', placeholder: 'e.g. Backup C under $10M' }, confirmLabel: 'Save' })
+          : prompt('Name this search');
+        if (!name) return;
+        const list = loadSaved().filter(s => s.name !== name);
+        list.push({ name, ...snapshot() });
+        storeSaved(list);
+        renderSaved(name);
+      });
       document.getElementById('th-hide-wrap').hidden = !myTeam;
+      document.getElementById('th-fits').hidden = !myTeam;
+      document.getElementById('th-cmpbar').addEventListener('click', e => {
+        if (e.target.closest('[data-cmp-open]')) openCompare();
+        if (e.target.closest('[data-cmp-clear]')) { compare.clear(); renderMarket(); }
+      });
       on('th-market-table', 'click', e => {
         const th = e.target.closest('th[data-sort]');
         if (th) {
-          const c = COLS.find(x => x.key === th.dataset.sort);
+          const c = allCols().find(x => x.key === th.dataset.sort);
           sort = sort.key === c.key ? { key: c.key, dir: -sort.dir } : { key: c.key, dir: c.dir || 1 };
           renderMarket();
           return;
@@ -485,16 +744,126 @@
         const add = e.target.closest('[data-add]');
         if (add) addToWorkbench(add.dataset.add);
       });
+      on('th-market-table', 'change', e => {
+        const cb = e.target.closest('[data-cmp]');
+        if (!cb) return;
+        if (cb.checked && compare.size >= 4) { cb.checked = false; toast('Compare up to four players'); return; }
+        if (cb.checked) compare.add(cb.dataset.cmp); else compare.delete(cb.dataset.cmp);
+        renderCompareBar();
+      });
+      document.addEventListener('click', e => {
+        const pop = document.getElementById('th-cols');
+        if (pop && pop.open && !pop.contains(e.target)) pop.open = false;
+      });
+      renderExtraFilters();
+      renderColumnPicker();
+      renderSaved('');
+    }
+
+    // ── Compare ─────────────────────────────────────────────────────────────
+    function renderCompareBar() {
+      const bar = document.getElementById('th-cmpbar');
+      if (!bar) return;
+      bar.hidden = compare.size === 0;
+      bar.innerHTML = compare.size
+        ? `<button type="button" class="ui-btn ui-btn--sm ui-btn--primary" data-cmp-open${compare.size < 2 ? ' disabled' : ''}>Compare ${compare.size}</button>
+           <button type="button" class="ui-btn ui-btn--sm ui-btn--ghost" data-cmp-clear>Clear</button>`
+        : '';
+    }
+
+    function openCompare() {
+      const players = [...compare].map(k => {
+        const [team, slug] = k.split('|');
+        const f = playerFacts(slug);
+        const r = { kind: 'player', team, slug, ...f };
+        r.c = contractFacts(slug); r.nextSalary = r.c.nextSalary;
+        return r;
+      });
+      const line = (label, vals, best) => {
+        const nums = vals.map(v => typeof v === 'number' ? v : null);
+        const top = best ? Math.max(...nums.filter(n => n != null)) : null;
+        const fmt = vals.map((v, i) => `<td class="num${best && nums[i] != null && nums[i] === top && nums.filter(n => n === top).length < vals.length ? ' th-best' : ''}">${esc(v == null ? '—' : String(v))}</td>`);
+        return `<tr><th scope="row">${esc(label)}</th>${fmt.join('')}</tr>`;
+      };
+      const group = title => `<tr class="th-cmp-group"><th colspan="${players.length + 1}">${esc(title)}</th></tr>`;
+      let rows = '';
+      rows += line('Team', players.map(p => p.team));
+      rows += line('Position', players.map(p => p.pos));
+      rows += line('OVR', players.map(p => p.ovr || null), true);
+      rows += line('Age', players.map(p => p.age));
+      rows += line('Salary', players.map(p => fmtM(p.salary)));
+      rows += line('Next season', players.map(p => p.nextSalary ? fmtM(p.nextSalary) : '—'));
+      rows += line('Contract', players.map(p => p.contract && p.contract !== '—' ? p.contract : ''));
+      if (fit) rows += line('Send back', players.map(p => sendLabel(p) || '—'));
+      const groups = {};
+      Object.values(FIELDS).forEach(f => { if (f.group === 'This season' || f.group.startsWith('Ratings')) (groups[f.group] = groups[f.group] || []).push(f); });
+      Object.entries(groups).forEach(([g, fs]) => {
+        rows += group(g);
+        fs.forEach(f => { rows += line(f.label, players.map(p => f.get(p)), !['tov'].includes(f.key)); });
+      });
+      const head = players.map(p => `<th scope="col"><a href="/players/?p=${esc(p.slug)}">${esc(p.name)}</a></th>`).join('');
+      const ov = document.createElement('div');
+      ov.className = 'dlg-overlay';
+      ov.innerHTML = `<div class="dlg th-cmp" role="dialog" aria-modal="true" aria-label="Compare players">
+        <div class="th-cmp-head"><h3>Compare</h3><button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" data-close aria-label="Close">×</button></div>
+        <div class="ui-table-wrap"><table class="ui-table th-table"><thead><tr><th></th>${head}</tr></thead><tbody>${rows}</tbody></table></div></div>`;
+      const close = () => { ov.remove(); document.removeEventListener('keydown', onKey); };
+      const onKey = e => { if (e.key === 'Escape') close(); };
+      ov.addEventListener('click', e => { if (e.target === ov || e.target.closest('[data-close]')) close(); });
+      document.addEventListener('keydown', onKey);
+      document.body.appendChild(ov);
     }
 
     function setMarketTeam(team) {
       F.team = team;
       F.hideMine = team === myTeam ? false : F.hideMine;
-      const sel = document.getElementById('th-team');
-      if (sel) { sel.value = team; if (window.UiSelect && UiSelect.refresh) UiSelect.refresh(sel); }
-      const hide = document.getElementById('th-hide');
-      if (hide) hide.checked = F.hideMine;
+      const panel = document.getElementById('th-panel-market');
+      delete panel.dataset.built;
       showTab('market');
+    }
+
+    // ── Loading the extras ──────────────────────────────────────────────────
+    async function loadExtras() {
+      const json = (u, fb, init) => fetch(u, init).then(r => r.ok ? r.json() : fb).catch(() => fb);
+      const attrsP = json('/api/attributes/current', {}).then(d => {
+        Object.entries(d || {}).forEach(([slug, snap]) => { if (snap && snap.attributes) attrs[slug] = snap.attributes; });
+        if (window.RatingsPopup) RatingsPopup.setSource(s => (d || {})[s] || null);
+      });
+      const statsP = fetch('/players/player_seasons.csv').then(r => r.ok ? r.text() : '').then(text => {
+        if (!text) return;
+        const sum = {};
+        const N = v => { const n = parseFloat(v); return isNaN(n) ? 0 : n; };
+        parseCSV(text).forEach(r => {
+          if (r.SEASON !== season || !r.SLUG) return;
+          const t = sum[r.SLUG] = sum[r.SLUG] || {};
+          ['G', 'MIN', 'PTS', 'REB', 'AST', 'STL', 'BLK', 'TOV', 'FGM', 'FGA', '3PM', '3PA', 'FTM', 'FTA']
+            .forEach(k => { t[k] = (t[k] || 0) + N(r[k]); });
+        });
+        Object.entries(sum).forEach(([slug, t]) => {
+          const g = t.G;
+          stats[slug] = {
+            gp: g || null, mpg: per(t.MIN, g), ppg: per(t.PTS, g), rpg: per(t.REB, g), apg: per(t.AST, g),
+            spg: per(t.STL, g), bpg: per(t.BLK, g), tpg: per(t['3PM'], g), tov: per(t.TOV, g),
+            fgp: pct(t.FGM, t.FGA), tpp: pct(t['3PM'], t['3PA']), ftp: pct(t.FTM, t.FTA),
+          };
+        });
+      });
+      const fitP = myTeam ? (async () => {
+        const sals = new Set();
+        ABBRS.forEach(t => { if (t !== myTeam) (rosters[t] || []).forEach(s => { const v = Math.round(playerFacts(s).salary); if (v) sals.add(v); }); });
+        const res = await fetch('/api/validate/trade-fit', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ team: myTeam, incoming: [...sals] }),
+        }).then(r => r.ok ? r.json() : null).catch(() => null);
+        if (res && Array.isArray(res.results)) {
+          fit = { single_leg: !!res.single_leg, bySalary: new Map(res.results.map(x => [x.incoming, x])) };
+        }
+      })() : Promise.resolve();
+      await Promise.all([attrsP, statsP, fitP]);
+      if (fit && !cols.includes('send')) cols.push('send');
+      const panel = document.getElementById('th-panel-market');
+      if (panel.dataset.built) renderColumnPicker();
+      renderMarket();
     }
 
     // ── Workbench (trade-builder.js) ────────────────────────────────────────
@@ -870,6 +1239,7 @@
       const q = new URLSearchParams(location.search);
       const want = location.hash.slice(1) || (q.has('d') || q.has('teams') || q.has('a') ? 'workbench' : myTeam ? 'desk' : 'market');
       showTab(want);
+      loadExtras();
     })();
   })();
   </script>
