@@ -363,6 +363,7 @@ async function init() {
     fetch('/api/members/public').then(r => r.json()).catch(() => []),
     fetch(`/api/tips/${encodeURIComponent(memberName)}`).then(r => r.ok ? r.json() : []).catch(() => []),
     fetch(`/api/bets/balance/${encodeURIComponent(memberName)}`).then(r => r.ok ? r.json() : null).catch(() => null),
+    fetch('/api/nbnfl/members').then(r => r.ok ? r.json() : null).catch(() => null),
   ];
   if (token) req1.push(fetch('/api/me', { headers: { Authorization: `Bearer ${token}` } }).then(r => r.ok ? r.json() : null).catch(() => null));
 
@@ -379,7 +380,10 @@ async function init() {
   ];
 
   const [results1, results2] = await Promise.all([Promise.all(req1), Promise.all(req2)]);
-  const [allMembers, tips, balData, me] = results1;
+  const [allMembers, tips, balData, nflData, me] = results1;
+  // Their entry on the NBNFL Members list (kept on nfl.nbn.today), matched by name
+  const nfl = (nflData?.members || []).find(n => n.name.toLowerCase() === memberName.toLowerCase()) || null;
+  const nflTeam = nfl?.team ? (nflData.teams || []).find(t => t.abbr === nfl.team) : null;
   const [ownerStatsCsv, standingsCsv, betsStats, investStats, bios, awardsCsv, txnResp, playerSeasonsCsv, h2hOwnersCsv] = results2;
   const nameLower = memberName.toLowerCase();
   const ownerRow = parseCSV(ownerStatsCsv).find(r => r.owner.toLowerCase() === nameLower) || null;
@@ -457,6 +461,15 @@ async function init() {
       </tr>`;
     }
     html += `</table></div>`;
+  }
+
+  // NBNFL
+  if (nfl) {
+    html += `<div class="section"><div class="section-title">NBNFL</div><table class="tenure-table"><tr>
+      <td>${nfl.team ? `<span class="team-badge">${esc(nfl.team)}</span>` : '—'}</td>
+      <td>${esc(nfl.role || 'Member')}</td>
+      <td>${nflTeam ? esc(nflTeam.name) + ' · ' : ''}${nfl.joined ? 'joined ' + fmtDate(nfl.joined) : ''} · <a href="https://nfl.nbn.today/" target="_blank" rel="noopener">nfl.nbn.today</a></td>
+    </tr></table></div>`;
   }
 
   // Achievements

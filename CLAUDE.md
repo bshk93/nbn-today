@@ -313,6 +313,7 @@ Where to start for a change. Each row names the files and symbols to open; **the
 | Verify a page still *renders* (not just that its columns exist) | `tests/frontend/run.js` (CI runs it), `tests/frontend/README.md` |
 | Add a league office memo | `MEMOS` in `memos/`, `memos/memos.js`, `/memos/` |
 | Change the suggestions board or its comment threads | `suggestions/index.html`, `nbn-api/routers/suggestions.py`, `docs/members-and-rewards.md` |
+| Change the members page (Committees and Teams tabs, the Manage dialog, NBNFL people) | `members/index.html`, `member-roles.js`, `nbn-api/routers/nbnfl.py` |
 | Write an NBN Today article (or anything that needs league history) | `lore`, `sagas` |
 | Change power rankings — the ballot, the consensus math, blurbs | `nbn-api/routers/news_rankings.py`, `tests/test_news_rankings.py`, `nbn-api/routers/news.py` |
 | Change futures markets (the Futures tab on `/bet`: buying/selling outcome shares, the market maker, settlement) | `nbn-api/routers/markets.py`, `tests/test_markets.py`, `bet/futures.js` |
