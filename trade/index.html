@@ -95,6 +95,7 @@
     .th-act { white-space: nowrap; }
     .th-act input { vertical-align: middle; margin-right: var(--space-2); }
     .th-send { white-space: nowrap; }
+    .th-listed { white-space: nowrap; }
     .th-saved-wrap { display: inline-flex; gap: var(--space-1); align-items: center; margin-left: auto; }
     .th-extra { display: contents; }
     .th-extra-row { display: inline-flex; gap: 2px; align-items: center; padding: 2px; border: 1px solid var(--border); border-radius: var(--radius-sm); }
@@ -229,6 +230,14 @@
       if (days < 14) return `${days} days`;
       return `${Math.round(days / 7)} wks`;
     }
+    // "6 wks", and "· shopping since Dec 13" once the stance has changed
+    // since he was listed (stance_at, kept by the API while the stance holds).
+    function listedLabel(r) {
+      const base = sinceLabel(r.added);
+      if (!r.stanceAt || !r.added || r.stanceAt <= r.added || !STANCES[r.stance] || r.stance === 'off_limits') return base;
+      const d = new Date(r.stanceAt + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+      return `${base} · ${STANCES[r.stance].toLowerCase()} since ${d}`;
+    }
     function motiveLabel(m) {
       if (!m) return '';
       return [DIRECTIONS[m.direction], SALARY_AIMS[m.salary]].filter(Boolean).join(' · ');
@@ -324,7 +333,7 @@
           const slug = slugFor(team, e.player);
           if (slug) seen.add(slug);
           const f = slug ? playerFacts(slug) : { name: e.player, pos: '', posList: [], ovr: 0, age: null, salary: 0, contract: '', yearsLeft: 0 };
-          rows.push({ kind: 'player', team, slug, stance, notes: e.notes || '', added: e.added_at || '', ...f });
+          rows.push({ kind: 'player', team, slug, stance, notes: e.notes || '', added: e.added_at || '', stanceAt: e.stance_at || '', ...f });
         };
         b.players.forEach(e => addPlayer(e, e.stance || 'listening'));
         b.off_limits.players.forEach(e => addPlayer(e, 'off_limits'));
@@ -332,7 +341,7 @@
           const orig = pickOrig(team, p);
           const api = apiPick(p.year, p.round, orig);
           rows.push({
-            kind: 'pick', team, stance, notes: p.notes || '', added: p.added_at || '',
+            kind: 'pick', team, stance, notes: p.notes || '', added: p.added_at || '', stanceAt: p.stance_at || '',
             year: +p.year, round: roundNum(p.round), orig,
             name: pickLabel(team, p.year, p.round, orig), detail: (api && api.notes) || '',
             pos: '', posList: [], ovr: 0, age: null, salary: 0, contract: '', yearsLeft: 0,
@@ -543,7 +552,7 @@
             case 'age': return `<td class="num">${r.age ?? ''}</td>`;
             case 'salary': return `<td class="num">${r.kind === 'player' ? fmtM(r.salary) : ''}</td>`;
             case 'contract': return `<td class="muted">${esc(r.contract && r.contract !== '—' ? r.contract : '')}</td>`;
-            case 'added': return `<td class="muted">${esc(sinceLabel(r.added))}</td>`;
+            case 'added': return `<td class="muted th-listed">${esc(listedLabel(r))}</td>`;
             case 'notes': return `<td class="th-notes">${esc(r.notes)}</td>`;
             case 'send': return `<td class="num th-send">${esc(sendLabel(r))}</td>`;
             default: {
@@ -1018,17 +1027,9 @@
             if (doBlock) {
               const payload = blockPayload();
               await putJson(`/api/trading-block/${team}`, payload);
-              const today = nbnToday();
-              const prev = normBlock(block[team]);
-              const dated = (list, prevList, key) => list.map(e => ({ ...e, added_at: (prevList.find(x => key(x) === key(e)) || {}).added_at || today }));
-              const pkey = e => nameKey(e.player), kkey = e => `${e.year}|${roundStr(e.round)}|${pickOrig(team, e)}`;
-              block[team] = {
-                ...prev,
-                players: dated(payload.players, prev.players, pkey),
-                picks: dated(payload.picks, prev.picks, kkey),
-                off_limits: { players: dated(payload.off_limits.players, prev.off_limits.players, pkey),
-                              picks: dated(payload.off_limits.picks, prev.off_limits.picks, kkey) },
-              };
+              // The server dates listings and stance changes; read them back.
+              const fresh = await fetch('/api/trading-block').then(r => r.ok ? r.json() : null).catch(() => null);
+              if (fresh && fresh[team]) block[team] = fresh[team];
             }
             if (doMotive) {
               const r = await putJson(`/api/trading-block/${team}/motive`, desk.motive);
