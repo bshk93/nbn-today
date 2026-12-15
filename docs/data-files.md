@@ -84,7 +84,7 @@ These are fetched from nbn-api at runtime, not from flat files in the repo.
 
 | Endpoint | Used by | Backed by |
 |---|---|---|
-| `GET /api/trading-block` | `tradeblock/index.html` | `trading-block.json` in NBS_DATA_DIR |
+| `GET /api/trading-block` | `tradeblock/index.html`, `trade/index.html` | `trading-block.json` in NBS_DATA_DIR |
 | `GET /api/players` | player profiles, roster pages | `player-bios.json` in NBS_DATA_DIR |
 | `GET /api/rosters/slugs` | `milestones.js` (homepage Milestone Watch) | Every `{abbr}-roster.csv` in one answer, `{ATL: [slug, …]}`. For a page that needs all 30 rosters; one team still reads its own CSV |
 | `GET /api/boxscores` | `boxscores/index.html` | `allstats-{YY-YY}.csv` in NBS_DATA_DIR |

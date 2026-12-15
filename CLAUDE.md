@@ -299,6 +299,7 @@ Where to start for a change. Each row names the files and symbols to open; **the
 | Change a Frivolities tab, incl. Trade Retros | `frivolities/index.html`, `/trade-retros/`, `redirects.js` |
 | Add a retired jersey | `RETIRED_JERSEYS` in `teams/team.js` |
 | Change the Franchise Records cards | `teams/team.js`, `nbn-api/stats_build/pipeline.py` |
+| Change the trade hub (`/trade`: the Market of listings, Your desk's stances and motive, the Teams tab, the Workbench tab) | `trade/index.html`, `trade-builder.js`, `nbn-api/routers/roster_picks.py` |
 | Change the trade builder (team/asset selection, exceptions/TPE, sign-and-trade, releases after the trade, pick swaps and new protections (`swap` asset; a team must hold its pick outright), removing or lowering a protection by sending your band (`nbn-api/docs/picks.md` § "Trading a protection away"), live checks, .xlsx export, Google Sheets publish, Submit to TRC) | `trade-builder.js`, `trade/index.html`, `nbn-api/routers/trade_locks.py`, `docs/pages.md` § Trade builder |
 | Change a rule that turns on at opening night, the trade deadline or the draft (§ 2.1's in-season 15, § 6.3's windows, § 4.5's trade limit) | `nbn-api/routers/season_calendar.py`, `schedule-{season}.json`, `docs/api-validation-notes.md` |
 | Add a transaction type to the simulator | `setMode`, `runSignCheck` in `transaction-sim/index.html`, `nbn-api/routers/transactions.py` (trades are `/trade`, row above) |
@@ -422,8 +423,11 @@ The token itself never enters the cookie, which is what makes a session revocabl
 
 | Endpoint | Auth | Description |
 |---|---|---|
-| `GET /api/trading-block` | Public | Returns `{ "ATL": {players: [{player, notes, added_at, snoozed_until?}], picks: [...]}, … }` for all 30 teams |
-| `PUT /api/trading-block/{team}` | Team role or admin | Replaces that team's block; body is `{players: [{player, notes}], picks}`. `added_at` and `snoozed_until` are server-set and kept across saves |
+| `GET /api/trading-block` | Public | Returns `{ "ATL": {players: [{player, notes, stance, added_at, snoozed_until?}], picks: [...], off_limits: {players, picks}, motive}, … }` for all 30 teams |
+| `PUT /api/trading-block/{team}` | Team role or admin | Replaces that team's block; body is `{players: [{player, notes, stance}], picks, off_limits?}`. `added_at` and `snoozed_until` are server-set and kept across saves; leaving out `off_limits` keeps what is stored |
+| `PUT /api/trading-block/{team}/motive` | Team role or admin | `{direction: buying\|retooling\|selling\|null, salary: take_on\|shed\|null, note}`; all unset clears it |
+
+A listed asset's `stance` is `shopping` or `listening` (the default; old entries read as it). Off-limits assets are **not** a stance on a listed entry: they live in `off_limits`, so everything that reads `players`/`picks` as "available" (the stale-block nudge, the Discord post, the team page's on-block badge) never sees them. An asset can't be in both (422). `/trade`'s desk sets all three. `/tradeblock` sets none of them, but its save sends back the entries it read, so stances, off limits and the motive survive an edit there.
 
 Data stored in `/var/lib/nothing-but-stats/trading-block.json`. The page at `tradeblock/index.html` fetches this API plus the relevant teams' roster CSVs (for team membership) and `player-bios.json`/`GET /api/ovr/current` to join player metadata (POS, OVR, AGE, salary columns).
 
