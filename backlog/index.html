@@ -16,6 +16,7 @@
   <link rel="preload" href="/fonts/BarlowCondensed-600-latin.woff2" as="font" type="font/woff2" crossorigin data-nbn-preload>
   <!-- /NBN:preload -->
   <script src="/theme-boot.js"></script>
+  <script src="/nbn-data.js"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <link rel="stylesheet" href="/css/shared.css">
   <title>NBN | Backlog</title>
@@ -346,12 +347,41 @@
 
   // ── Doc loading ───────────────────────────────────────────────────────────
 
+  // Backlogged suggestions live on the board (the API's suggestions.json), not
+  // in BACKLOG.md: the API can't write a repo file without dirtying the live
+  // checkout. So the page joins the two. A failed fetch just leaves them out.
+  function fetchBackloggedSuggestions() {
+    return fetch('/api/suggestions')
+      .then(r => r.ok ? r.json() : [])
+      .then(items => items.filter(s => s.status === 'backlogged'))
+      .catch(() => []);
+  }
+
+  function suggestionsSection(items) {
+    if (!items.length) return '';
+    const rank = s => ['P1', 'P2', 'P3'].indexOf(s.priority) + 1 || 4;
+    items.sort((x, y) => rank(x) - rank(y) || (x.number || 0) - (y.number || 0));
+    let html = '<hr><h2>From the suggestions board</h2>'
+      + '<p>Member suggestions the board has backlogged. Rank or finish them on '
+      + '<a href="/suggestions#backlogged">/suggestions</a>: marking one complete '
+      + 'takes it off this list and tells its author.</p>';
+    items.forEach(s => {
+      const date = (s.created_at || '').slice(0, 10);
+      // A member's own headings would land in the table of contents; drop them to h5.
+      const desc = s.description
+        ? renderMarkdown(s.description).replace(/<(\/?)h[1-6]\b/g, '<$1h5') : '';
+      html += `<h3>[${NBN.esc(s.priority || 'P3')}] #${s.number} ${NBN.esc(s.title)}</h3>`
+        + `<p><em>Suggested by ${NBN.esc(s.author)} on ${date} · `
+        + `<a href="/suggestions#backlogged">thread</a></em></p>${desc}`;
+    });
+    return html;
+  }
+
   function loadDoc() {
     if (rawHTML) return; // already loaded
-    fetch('/BACKLOG.md')
-      .then(r => r.text())
-      .then(md => {
-        contentEl.innerHTML = renderMarkdown(md);
+    Promise.all([fetch('/BACKLOG.md').then(r => r.text()), fetchBackloggedSuggestions()])
+      .then(([md, suggestions]) => {
+        contentEl.innerHTML = renderMarkdown(md) + suggestionsSection(suggestions);
         buildToc();
         // ids are assigned by buildToc, so snapshot *after* it — search resets
         // #content to rawHTML and the anchors have to survive that.

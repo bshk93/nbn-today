@@ -85,6 +85,17 @@ author can no longer rewrite what was triaged, and the page shows the Edit
 button **disabled with that reason** rather than hiding it, pointing at the
 comment thread instead.
 
+**Backlogged suggestions show on `/backlog`.** Statuses are `open`,
+`backlogged`, `in_progress`, `complete` and `closed`. `backlogged` means the
+board has taken it on as work. It carries a `priority` (`P1`/`P2`/`P3`, the
+`BACKLOG.md` legend, default `P3`) that only BOD can set and only while the item
+is backlogged; any other status drops it. `/backlog` fetches the backlogged
+items and renders them as a "From the suggestions board" section after
+`BACKLOG.md`, so they count in its table of contents and P tallies. The API
+never writes `BACKLOG.md`: it is a repo file, and writing it would dirty the
+live checkout. Finishing one is marking it `complete` on the board, which takes
+it off `/backlog` and sends its author the usual inbox note.
+
 Suggestions predating comments have no `comments` key; `list_suggestions`
 defaults it in the response so no client guards for its absence, without
 writing the key back. `tests/test_suggestions.py` pins all of the above.
