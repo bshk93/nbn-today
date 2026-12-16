@@ -427,7 +427,7 @@ The token itself never enters the cookie, which is what makes a session revocabl
 |---|---|---|
 | `GET /api/trading-block` | Public | Returns `{ "ATL": {players: [{player, notes, stance, added_at, snoozed_until?}], picks: [...], off_limits: {players, picks}, motive}, … }` for all 30 teams |
 | `PUT /api/trading-block/{team}` | Team role or admin | Replaces that team's block; body is `{players: [{player, notes, stance}], picks, off_limits?}`. `added_at` and `snoozed_until` are server-set and kept across saves; leaving out `off_limits` keeps what is stored |
-| `PUT /api/trading-block/{team}/motive` | Team role or admin | `{direction: buying\|retooling\|selling\|null, salary: take_on\|shed\|null, note}`; all unset clears it |
+| `PUT /api/trading-block/{team}/motive` | Team role or admin | `{direction: buying\|retooling\|selling\|null, salary: take_on\|shed\|null, wants_positions: [PG..C], wants_assets: [picks\|young\|vets\|expiring\|cap_relief], note}`; all unset clears it |
 | `POST /api/trading-block/{team}/announce` | Team role or admin | `{since: {players, picks}}`: posts to Discord what is listed now and wasn't in `since`, and what was and isn't. The desk's Post to Discord button |
 
 A listed asset's `stance` is `shopping` or `listening` (the default; old entries read as it). Off-limits assets are **not** a stance on a listed entry: they live in `off_limits`, so everything that reads `players`/`picks` as "available" (the stale-block nudge, the Discord post, the team page's on-block badge) never sees them. An asset can't be in both (422). `/trade`'s desk sets all three; it is the one page that edits a whole block (`/tradeblock` was retired into it 2026-12-16 and redirects there).
