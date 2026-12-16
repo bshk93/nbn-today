@@ -823,6 +823,15 @@
     .slate-rec .alt { display: none; }
     .slate-at { text-align: center; color: var(--text-muted); font-size: var(--text-xs); }
     .slate-end { justify-self: end; display: flex; align-items: center; gap: 0.35rem; }
+    /* A phone-width row has no room for the NBNTV bug beside the matchup
+       (it spilled left over the home record), so it drops to a line of its
+       own under the teams; the chevron stays put. */
+    .slate-game { container-type: inline-size; }
+    @container (max-width: 23rem) {
+      .slate-end { display: contents; }
+      .slate-end .ui-tv-bug { grid-column: 1 / -1; grid-row: 2; justify-self: start; margin-top: 0.3rem; }
+      .slate-end .slate-chev { grid-column: 4; grid-row: 1; justify-self: end; }
+    }
     /* The spread: in the favourite's record cell, only on hover/focus/open. */
     .slate-game:not(.played):is(:hover, :focus-visible, .open) .slate-team.is-fav {
       background: color-mix(in srgb, var(--accent) 16%, transparent);
