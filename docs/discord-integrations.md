@@ -284,11 +284,14 @@ already posted, so it stays quiet. Pinned by `tests/test_roster_move_notify.py`.
 
 ## Trade Block Discord notifications
 
-`/tradeblock`'s edit panel has an "Also post to Discord" checkbox, **off by
-default**, next to Save. Checked, it sends `notify_discord: true` on
-`PUT /api/trading-block/{team}`; `roster_picks.put_trading_block` diffs the
-save against the block as it was before writing, and — only if something
-actually changed — `routers/tradeblock_notify.py` posts a plain-text line to
+The trade hub's desk (`/trade/#desk`) saves every change as it's made, so it
+never posts per save. Once something has been listed or taken off, it shows
+what changed since the desk loaded (or since the last post) with a **Post to
+Discord** button. That sends the earlier state as `since` to
+`POST /api/trading-block/{team}/announce`, which diffs it against the stored
+block (`roster_picks._block_diff`), so only what is really listed now can be
+announced as added. If something changed, `routers/tradeblock_notify.py` posts
+a plain-text line to
 `DISCORD_TRADEBLOCK_CHANNEL`: `**{member}** ({TEAM}) added X, Y to the
 tradeblock and removed Z.` Players and picks share one added/removed list;
 a pick reads `2027 1st` for the team's own or `2028 2nd (NYK)` for one it
@@ -298,8 +301,9 @@ acquired.
 that true — it falls out of who calls the notify function.** A player also
 comes off the block automatically when they're traded away
 (`_scrub_trading_block`, called from `transactions.py`'s apply paths), and
-that path never touches `tradeblock_notify` — only the `/tradeblock` save
-button does, and only when the box is checked. Extending notification to any
+that path never touches `tradeblock_notify`. Only the desk's button does (and
+the whole-block `PUT`'s `notify_discord` flag, which the retired `/tradeblock`
+page used and nothing sends now). Extending notification to any
 other write path (the roster-page ⋯ menu's scoped `PUT`/`DELETE
 /api/trading-block/{team}/player/{slug}`, say) means adding a call there
 deliberately, not toggling a shared setting.

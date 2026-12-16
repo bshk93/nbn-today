@@ -428,12 +428,13 @@ The token itself never enters the cookie, which is what makes a session revocabl
 | `GET /api/trading-block` | Public | Returns `{ "ATL": {players: [{player, notes, stance, added_at, snoozed_until?}], picks: [...], off_limits: {players, picks}, motive}, … }` for all 30 teams |
 | `PUT /api/trading-block/{team}` | Team role or admin | Replaces that team's block; body is `{players: [{player, notes, stance}], picks, off_limits?}`. `added_at` and `snoozed_until` are server-set and kept across saves; leaving out `off_limits` keeps what is stored |
 | `PUT /api/trading-block/{team}/motive` | Team role or admin | `{direction: buying\|retooling\|selling\|null, salary: take_on\|shed\|null, note}`; all unset clears it |
+| `POST /api/trading-block/{team}/announce` | Team role or admin | `{since: {players, picks}}`: posts to Discord what is listed now and wasn't in `since`, and what was and isn't. The desk's Post to Discord button |
 
-A listed asset's `stance` is `shopping` or `listening` (the default; old entries read as it). Off-limits assets are **not** a stance on a listed entry: they live in `off_limits`, so everything that reads `players`/`picks` as "available" (the stale-block nudge, the Discord post, the team page's on-block badge) never sees them. An asset can't be in both (422). `/trade`'s desk sets all three. `/tradeblock` sets none of them, but its save sends back the entries it read, so stances, off limits and the motive survive an edit there.
+A listed asset's `stance` is `shopping` or `listening` (the default; old entries read as it). Off-limits assets are **not** a stance on a listed entry: they live in `off_limits`, so everything that reads `players`/`picks` as "available" (the stale-block nudge, the Discord post, the team page's on-block badge) never sees them. An asset can't be in both (422). `/trade`'s desk sets all three; it is the one page that edits a whole block (`/tradeblock` was retired into it 2026-12-16 and redirects there).
 
-Data stored in `/var/lib/nothing-but-stats/trading-block.json`. The page at `tradeblock/index.html` fetches this API plus the relevant teams' roster CSVs (for team membership) and `player-bios.json`/`GET /api/ovr/current` to join player metadata (POS, OVR, AGE, salary columns).
+Data stored in `/var/lib/nothing-but-stats/trading-block.json`. The trade hub (`trade/index.html`) reads it with the 30 roster CSVs, `GET /api/players` and `GET /api/ovr/current`, joining block entries (display names) to players by `nameKey`.
 
-The whole-block `PUT` also takes an unpersisted `notify_discord` flag — see `docs/discord-integrations.md`. A player listed 7+ days gets his team a weekly inbox nudge with Remove / Still available (a 2-week snooze — no permanent keep, on purpose) — `nbn-api/docs/site-features.md` § "Trading block nudge".
+The whole-block `PUT` also takes an unpersisted `notify_discord` flag; the desk uses `/announce` instead — see `docs/discord-integrations.md`. A player listed 7+ days gets his team a weekly inbox nudge with Remove / Still available (a 2-week snooze — no permanent keep, on purpose) — `nbn-api/docs/site-features.md` § "Trading block nudge".
 
 ### Validation endpoints (Transaction Simulator)
 
@@ -499,7 +500,7 @@ journalctl -u nbn-api -n 50       # last 50 log lines
 
 All other player data (name, pos, age, type, cap holds, salaries) lives in `player-bios.json` and is joined at render time. **OVR is not a roster CSV column** — it lives only in `ovr-history.json`, joined via `GET /api/ovr/current`. Don't reintroduce an OVR column: the old one went unmaintained and drifted to empty for every player.
 
-**Legacy format:** `PLAYER, POS, AGE, OVR, TYPE, CAP_HOLDS, 25-26, …`. No roster file uses it (all 30 are `SLUG`-only), and since 2026-11-16 no page reads it either: the fallback paths in `team.js` and `tradeblock` are gone.
+**Legacy format:** `PLAYER, POS, AGE, OVR, TYPE, CAP_HOLDS, 25-26, …`. No roster file uses it (all 30 are `SLUG`-only), and since 2026-11-16 no page reads it either: the fallback paths in `team.js` and the old `/tradeblock` page are gone.
 
 ## Data model
 

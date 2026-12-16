@@ -91,7 +91,6 @@ const PAGES = [
   { path: '/nbntv-classics/',         selector: '.classic-entry',  min: 10, what: 'the classics list' },
   { path: '/finances/',              selector: '#tbody tr.row',   min: 30, what: 'a share price per franchise (Market tab)' },
   { path: '/finances/?team=PHX#books', selector: '#ledger tbody tr', min: 10, what: 'one team\'s books' },
-  { path: '/tradeblock/',             selector: 'table tbody tr',  min: 5,  what: 'blocked players' },
   { path: '/trade/#market',           selector: '.th-table tbody tr', min: 5, what: 'the trade hub market' },
   { path: '/trade/?teams=BOS,LAL',    selector: '.tb-row',         min: 20, what: 'two teams\' players and picks in the trade builder' },
   { path: '/draft/',                  selector: 'table tbody tr',  min: 30, what: 'draft history' },
@@ -218,8 +217,8 @@ const PAGES = [
 // which is empty in the offseason and empty again whenever the committee is
 // caught up. Same "red on success" problem.
 //
-// **/trade-retros/, /schedule/, /pdc/ and /stream/** — redirect stubs.
-// /calendar, /frivolities and /committees carry what they used to.
+// **/trade-retros/, /schedule/, /pdc/, /stream/ and /tradeblock/** — redirect stubs.
+// /calendar, /frivolities, /committees and /trade carry what they used to.
 
 function findChrome() {
   if (process.env.CHROME_PATH) return process.env.CHROME_PATH;

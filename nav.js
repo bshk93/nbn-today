@@ -1765,11 +1765,10 @@ const NAV_SECTIONS = [
     { title: 'Season Stats', href: '/stats/seasons', icon: 'bar-chart' },
   ] },
   { label: 'Front Office', icon: 'swap', items: [
-    { title: 'Trade Block', href: '/tradeblock/', icon: 'swap' },
     { title: 'Free Agency', href: '/free-agency/', icon: 'pen' },
     { title: 'Extensions', href: '/extensions/', icon: 'doc-plus' },
     { title: 'Transactions', href: '/transactions', icon: 'doc-lines' },
-    { title: 'Trade', href: '/trade/', icon: 'versus', keywords: ['trade hub', 'trade builder', 'trade machine', 'trade simulator', 'propose a trade', 'trc', 'trade market', 'shopping'] },
+    { title: 'Trade', href: '/trade/', icon: 'versus', keywords: ['trade hub', 'trade block', 'tradeblock', 'trading block', 'trade builder', 'trade machine', 'trade simulator', 'propose a trade', 'trc', 'trade market', 'shopping'] },
     { title: 'Transaction Simulator', href: '/transaction-sim/', icon: 'calculator', keywords: ['signing simulator', 'offer sheet', 'extension check'] },
     { title: 'Cap Summary', href: '/cap-summary/', icon: 'money' },
     { title: 'Franchise Finances', href: '/finances/', icon: 'line-chart', keywords: ['finances', 'front office ledger', 'franchise value', 'share price', 'market cap', 'fair value', 'attendance', 'profit', 'revenue', 'arena naming rights'] },

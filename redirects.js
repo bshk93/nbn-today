@@ -22,6 +22,7 @@
     ['/stream/',        '/committees/stream/',       'search hash'],
     ['/schedule/',      '/calendar/',                'search hash'],
     ['/trade-sim/',     '/trade/',                   'search hash'],
+    ['/tradeblock/',    '/trade/',                   ''],
     ['/trade-retros/',  '/frivolities/#retros',      ''],
     ['/pickem/',        '/bet/#pickem',              'search'],
     ['/rookie-scale/',  '/cap-settings/#rookie-scale', ''],
