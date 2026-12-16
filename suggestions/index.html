@@ -235,6 +235,7 @@
   <div class="section">
     <div class="tabs">
       <button class="tab active" data-tab="open" onclick="setTab('open')">Open <span class="tab-count" id="count-open"></span></button>
+      <button class="tab" data-tab="backlogged" onclick="setTab('backlogged')">Backlogged <span class="tab-count" id="count-backlogged"></span></button>
       <button class="tab" data-tab="in_progress" onclick="setTab('in_progress')">In Progress <span class="tab-count" id="count-in_progress"></span></button>
       <button class="tab" data-tab="complete" onclick="setTab('complete')">Complete <span class="tab-count" id="count-complete"></span></button>
       <button class="tab" data-tab="closed" onclick="setTab('closed')">Closed <span class="tab-count" id="count-closed"></span></button>
@@ -394,7 +395,9 @@ document.addEventListener('keydown', e => {
   if ((e.ctrlKey || e.metaKey) && e.key === 'k') { e.preventDefault(); mdFmtLink(el.id); }
 });
 
-const STATUS_LABELS = { open: 'Open', in_progress: 'In Progress', complete: 'Complete', closed: 'Closed' };
+const STATUS_LABELS = { open: 'Open', backlogged: 'Backlogged', in_progress: 'In Progress', complete: 'Complete', closed: 'Closed' };
+// A backlogged suggestion is ranked with BACKLOG.md's legend and listed on /backlog.
+const PRIORITY_LABELS = { P1: 'P1 · correctness', P2: 'P2 · should do', P3: 'P3 · nice to have' };
 
 function badge(status) {
   return `<span class="ui-badge${{ open: ' ui-badge--accent', in_progress: ' ui-badge--warning', complete: ' ui-badge--success' }[status] || ''}">${STATUS_LABELS[status] || status}</span>`;
@@ -523,6 +526,7 @@ function renderCard(s) {
         <div class="card-title">${s.number ? `#${s.number} — ` : ''}${escHtml(s.title)}</div>
         <div class="card-meta">
           ${badge(s.status)}
+          ${s.status === 'backlogged' && s.priority ? `<span class="ui-badge">${s.priority}</span>` : ''}
           <span class="sep">•</span>
           <span>${escHtml(s.author)}</span>
           <span class="sep">•</span>
@@ -556,8 +560,22 @@ function renderCard(s) {
       sel.appendChild(opt);
     });
     sel.addEventListener('click', e => e.stopPropagation());
-    sel.addEventListener('change', () => changeStatus(s.id, sel.value));
+    sel.addEventListener('change', () => patchSuggestion(s.id, { status: sel.value }, 'Could not update status.'));
     actions.appendChild(sel);
+
+    if (s.status === 'backlogged') {
+      const pri = document.createElement('select');
+      pri.title = 'Backlog priority';
+      Object.keys(PRIORITY_LABELS).forEach(p => {
+        const opt = document.createElement('option');
+        opt.value = p; opt.textContent = PRIORITY_LABELS[p];
+        if (p === s.priority) opt.selected = true;
+        pri.appendChild(opt);
+      });
+      pri.addEventListener('click', e => e.stopPropagation());
+      pri.addEventListener('change', () => patchSuggestion(s.id, { priority: pri.value }, 'Could not update priority.'));
+      actions.appendChild(pri);
+    }
   }
 
   // Shown disabled with the reason rather than hidden: "why can't I edit this?"
@@ -620,7 +638,7 @@ function renderSuggestions() {
 }
 
 function updateTabCounts() {
-  ['open', 'in_progress', 'complete', 'closed', 'all'].forEach(tab => {
+  ['open', 'backlogged', 'in_progress', 'complete', 'closed', 'all'].forEach(tab => {
     const el = document.getElementById(`count-${tab}`);
     if (el) el.textContent = `(${allSuggestions.filter(s => matchesTab(s, tab)).length})`;
   });
@@ -638,17 +656,17 @@ async function loadSuggestions() {
   }
 }
 
-async function changeStatus(id, status) {
+async function patchSuggestion(id, fields, failMsg) {
   const token = localStorage.getItem('nbn_token');
   try {
     const res = await fetch(`${API}/suggestions/${id}`, {
       method: 'PATCH',
       headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ status }),
+      body: JSON.stringify(fields),
     });
-    if (!res.ok) { toast('Could not update status.', true); return; }
+    if (!res.ok) { toast(failMsg, true); return; }
     await loadSuggestions();
-  } catch { toast('Could not update status.', true); }
+  } catch { toast(failMsg, true); }
 }
 
 async function deleteSuggestion(id) {
@@ -892,10 +910,10 @@ document.getElementById('token-input').addEventListener('keydown', e => {
 (async () => {
   await initAuth();
   await loadSuggestions();
-  // Open first, unless there are none: then the page opens on something
+  // Open first, unless a tab was linked or there are no open ones: then it opens on something
   // rather than an empty tab.
-  if (!allSuggestions.some(s => matchesTab(s, 'open'))) {
-    const tab = ['in_progress', 'all'].find(t => allSuggestions.some(s => matchesTab(s, t)));
+  if (!location.hash && !allSuggestions.some(s => matchesTab(s, 'open'))) {
+    const tab = ['backlogged', 'in_progress', 'all'].find(t => allSuggestions.some(s => matchesTab(s, t)));
     if (tab) setTab(tab);
   }
 })();

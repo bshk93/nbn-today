@@ -2,6 +2,8 @@
 
 Internal working list of what needs doing and what would be nice to have.
 Viewable at `/backlog` (admin-only nav link); the member-facing board is `/suggestions`.
+Suggestions the board marks **backlogged** show on `/backlog` after this file,
+ranked by their own P1-P3; they live in `suggestions.json`, not here.
 
 Last full review: **2026-10-06**; recounted **2026-11-16** after the cleanup
 pass (which deleted two items, retitled two to what is left, and added five).
@@ -625,16 +627,6 @@ Futures markets shipped 2026-09-25 (`docs/nbyen-economy.md` § 4a). Left:
   `docs/nbyen-economy.md` § 4a). If it becomes a problem: pause a team's
   outcome while it has an open TRC request (but the pause itself leaks that a
   trade is coming). Decide once there's real trading to look at.
-
-### [P3] Seed `/suggestions` with the member-facing part of this file
-The board is no longer empty (checked 2026-08-08: two live suggestions, #4 MCP
-server and #5 comments/editing, seq at 5; #5 is built — threads, status history,
-and an Edit button the UI had never exposed despite the PATCH existing since
-launch).
-
-What is still open: this file holds plenty that members would have opinions on,
-and none of it is in front of them. Seeding the board with that subset is the
-job.
 
 ---
 
