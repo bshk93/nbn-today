@@ -81,9 +81,11 @@ signed-in member's nbn.today balance. Before that it was its own play money
   sends a price. A payout is computed here from the stake and the price
   taken, so the NFL service can only say how a bet ended.
 - **The cap is NBN's**: 200 a game per member, all their bets on it together.
-- **A week closes** once any of its box scores is in, or once the league has
-  moved past it. Games are streamed before their box scores are entered, so
-  waiting for a game's own score would let people bet on a game already played.
+- **A game closes** once its own box score is in, and a whole week once the
+  league has moved past it (nbnfl-api's `book.js`). Until 2026-12-16 a week
+  closed on its first box score, but his page closes per game, so members saw
+  open buttons the server refused. The cost, accepted: a game played on stream
+  takes bets until its box score is entered.
 - **No house wallet**, as above: his prices carry a small edge, and payouts
   create NB¥ when the book loses. A corrected box score doesn't reverse a
   settled bet; an admin adjustment does.
@@ -244,6 +246,10 @@ paying it. So switching them back on pays unlocks from then on, not a backlog.
   kind's mistake is counted against that kind (`nbyen.CORRECTS`, keyed by the
   adjustment's `ref`), so KVL's Donations column reads the $100 actually donated rather
   than the three test credits and their reversal.
+- **NB¥ can be traced back to the channel it came in by.** Decided 2026-12-16,
+  so that NFL-site money (or any other channel's) could be reversed one day.
+  Nothing reverses it today; what matters is that the data to do it is kept.
+  See "Tracing NB¥ by channel" below.
 - **Tests can't reach the live wallet.** `tests/__init__.py` points it at a temp
   directory before any test runs. It exists because `test_donations` once wrote
   a test donation into the live balances.
@@ -256,3 +262,54 @@ it, `nbyen_reset.py`, copied `member-balances.json` and `invest-holdings.json`
 to `*-pre-reset.json` first, and was removed 2026-11-16 (it is in nbn-api's git
 history). The Twitch sub credit it was paired with is the recurring
 `nbn-twitch-subs.timer` (monthly, the 1st at 18:00): `credit_twitch_subs.py`.
+
+## 9. Tracing NB¥ by channel
+
+The goal: for any member, say how much of what they hold came in by each
+channel (nbn.today, the NFL site, and so on), so one channel could be reversed
+without touching the rest. Money doesn't stay in its lane. NB¥ won on an NFL
+bet can be lost on an NBA bet, or turned into stock. So the answer is a
+**replay**, not a sum.
+
+**How a reversal would work.** Replay a member's ledger in order, keeping one
+pot per channel:
+
+- A credit that enters NB¥ (a start grant, a donation, a box score reward, an
+  NFL payout's winnings) goes into its channel's pot.
+- A spend (a wager, a stock buy, a stream) takes from the pots in proportion
+  to their size at that moment, and remembers that mix under its `ref`.
+- Whatever comes back on the same `ref` (a payout, a sale, a refund) goes back
+  into the pots in that same mix. Only the profit on top counts as new money,
+  and it belongs to the channel the game itself is in.
+- At the end, each pot is how much of the member's balance that channel
+  accounts for. Reversing a channel means debiting its pot, capped at what's
+  left, as one `admin` line per member with a shared `ref`.
+
+Proportional is the fair default. NFL-first or last-in-first-out are a single
+rule change in the replay, so the choice can wait until a reversal is real.
+
+**What the replay needs, and where it lives:**
+
+| Need | Where |
+|---|---|
+| Every movement, in order, with member, amount and balance after | `nbyen-ledger.jsonl`, append-only. **Never compact, rewrite or trim it.** File order is the order; lines from one `post()` share a `ts` |
+| Each line's channel | Its `kind` (`nfl_*` is the NFL site). Where the kind can't say, the line carries `via`: a start grant for an account made on nfl.nbn.today is `"via": "nbnfl"` (since 2026-12-16) |
+| What a return is returning | `ref`, shared by a spend and everything that comes back on it: `bet:`, `nflbet:`, `market:`, `stream:`, and `invest:{team}:{side}` (since 2026-12-16; earlier stock lines have no `ref`, but `invest-trades.json` logs each trade with its time and the balance after) |
+| Box score rewards, avatars | No `ref` needed: pure earns and spends, nothing comes back |
+| Backups | `nbyen-ledger.jsonl`, `members.json`, `nfl-bets.json` and `invest-trades.json` are all in the data backup (`/var/lib/nbs-backup.git`, committed every 10 minutes and pushed to `bshk93/nbn-data`), with history |
+
+**Known gaps:**
+
+- **The 28 accounts made on the NFL site before 2026-12-16** have start grant
+  lines with no `via` (28,000 NB¥). They're known from `members.json`
+  (`"created_via": "nbnfl"`), and a deleted member's record is still in the
+  backup's history.
+- **Tips** move NB¥ between members, so a replay would have to carry pots from
+  one member to the next. Tips are paused; if they come back, a tip's two
+  lines share a `post()`, which is enough to do it.
+- **Admin adjustments** carry only a reason. One that corrects a specific line
+  should set a `ref` and, if it undoes another kind, go in `nbyen.CORRECTS`.
+
+**Keeping it true:** a new ledger kind needs a channel (its kind, or `via`)
+and, if anything can come back on it, a `ref` shared with the return.
+
