@@ -5713,8 +5713,8 @@ function openBlockDialog(slug, bio, abbr, onBlock, currentNotes, afterChange) {
   openConfirmModal({
     title: onBlock ? `Remove ${name} from the trade block?` : `Put ${name} on the trade block?`,
     sub: onBlock
-      ? `${name} stops being listed as available on /tradeblock.`
-      : `${name} is listed as available on /tradeblock. This is a listing only — it moves no salary and makes no trade.`,
+      ? `${name} stops being listed as available in the trade hub.`
+      : `${name} is listed as available in the trade hub. This is a listing only — it moves no salary and makes no trade.`,
     confirmLabel: onBlock ? 'Remove' : 'Add to block',
     danger: false,
     render: (body, ctl) => {
@@ -6086,7 +6086,7 @@ function renderSeasonTop(home, { openOffers, poextEligible, myBlockEntries, cale
     openOffers.length ? `<li><a href="#offer-sheet-banner" data-goto="roster">${openOffers.length} offer sheet${openOffers.length === 1 ? '' : 's'} to answer</a></li>` : '',
     options.length ? `<li><a href="#roster" data-goto="roster">${options.length} team option${options.length === 1 ? '' : 's'} for ${nextSeason}: ${options.map(s => esc(pname(s))).join(', ')}</a></li>` : '',
     extensionCount ? `<li><a href="/extensions/">${extensionCount} player${extensionCount === 1 ? '' : 's'} eligible for an extension</a></li>` : '',
-    myBlockEntries.length ? `<li><a href="/tradeblock/">${myBlockEntries.length} on your trading block</a></li>` : '',
+    myBlockEntries.length ? `<li><a href="/trade/#desk">${myBlockEntries.length} on your trading block</a></li>` : '',
   ].join('') || '<li class="none">Nothing waiting on you</li>';
   panel.innerHTML = `<summary><span class="os-title">Your front office</span><span class="os-brief">${money(cap.salary)}${where ? ` · ${where}` : ''}</span></summary>
     <div class="os-grid">

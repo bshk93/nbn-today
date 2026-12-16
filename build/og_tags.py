@@ -136,7 +136,6 @@ PAGES = {
  '/suggestions/': (None, 'Suggest a change to NBN, and see what the league thinks of it.'),
  '/tetris/': (None, 'Tetris, for the wait between games. Your best score is kept in your browser.'),
  '/teams/': (None, 'All 30 NBN franchises — rosters, salary cap, draft picks and franchise history.'),
- '/tradeblock/': (None, 'Who’s available around NBN — every team’s listed players and picks.'),
  '/trade/': (None, 'The NBN trade hub: what every team is shopping, where each one stands, and a workbench that checks a trade as you build it.'),
  '/transaction-sim/': (None, 'Model a signing, RFA offer sheet or extension and see every cap rule it passes or fails — before you submit it.'),
  '/trades/view/': ('NBN | Trade', 'One trade request: what each team gives and gets, whether it is legal, and where it stands with the TRC.'),

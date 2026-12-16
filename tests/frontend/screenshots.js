@@ -55,7 +55,6 @@ const PAGES = [
   ['members',     '/members/'],
   ['bet',         '/bet/'],
   ['frivolities', '/frivolities/'],
-  ['tradeblock',  '/tradeblock/'],
   ['tsim',        '/transaction-sim/'],
   ['trade',       '/trade/?teams=BOS,LAL'],
   ['rulebook',    '/rulebook/'],

@@ -122,6 +122,10 @@
     .th-save { margin-left: auto; font-size: var(--text-sm); color: var(--text-muted); }
     .th-save[data-tone="error"] { color: var(--danger); }
     .th-save[data-tone="ok"] { color: var(--success); }
+    .th-announce { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); width: 100%;
+      padding: var(--space-3) var(--space-4); background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); font-size: var(--text-sm); }
+    .th-announce[hidden] { display: none; }
+    .th-announce-text { flex: 1; min-width: 12rem; color: var(--text-secondary); }
     .th-stand { display: grid; gap: var(--space-3); margin-bottom: var(--space-6); }
     .th-stand-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
     .th-stand-label { width: 6rem; font-size: var(--text-sm); color: var(--text-muted); }
@@ -949,6 +953,7 @@
     // ── Your desk ───────────────────────────────────────────────────────────
     let desk = null;   // { players: Map slug→{stance, notes}, picks: Map key→{…}, extra: [], motive }
     let deskPicks = [];
+    let announced = null;   // the listed players and picks as last announced (or loaded): { players: [name], picks: [{year, round, team}] }
     let saveTimer = null, saving = Promise.resolve();
 
     async function loadDesk(team) {
@@ -967,10 +972,67 @@
       b.off_limits.picks.forEach(p => picks.set(pk(p.year, p.round, pickOrig(team, p)), { stance: 'off_limits', notes: p.notes || '' }));
       const m = b.motive || {};
       desk = { players, picks, extra, motive: { direction: m.direction || null, salary: m.salary || null, note: m.note || '' } };
+      announced = listedNow(team);
       const r = await fetch(`/api/picks/${team}`).then(r => r.ok ? r.json() : []).catch(() => []);
       deskPicks = (Array.isArray(r) ? r : []).filter(p => !p.player && !p.legacy && (!p.owner || p.owner === team))
         .sort((a, b) => a.year - b.year || a.round - b.round);
       renderDesk();
+    }
+
+    // ── Post to Discord ─────────────────────────────────────────────────────
+    // Every change saves itself, so the channel isn't told per save. What the
+    // team has listed and taken off since the desk loaded (or since its last
+    // post) waits here until it presses Post to Discord.
+    function listedNow(team) {
+      const b = normBlock(block[team]);
+      return {
+        players: b.players.map(e => e.player),
+        picks: b.picks.map(p => ({ year: +p.year, round: roundStr(p.round), team: pickOrig(team, p) === team ? 'Own' : pickOrig(team, p) })),
+      };
+    }
+    function announceDiff(team) {
+      if (!announced) return { added: [], removed: [] };
+      const now = listedNow(team);
+      const pk = p => `${p.year}|${roundNum(p.round)}|${p.team === 'Own' ? team : p.team}`;
+      const label = p => pickLabel(team, p.year, p.round, p.team === 'Own' ? team : p.team);
+      const was = new Set(announced.players.map(nameKey)), is = new Set(now.players.map(nameKey));
+      const wasP = new Set(announced.picks.map(pk)), isP = new Set(now.picks.map(pk));
+      return {
+        added: [...now.players.filter(n => !was.has(nameKey(n))), ...now.picks.filter(p => !wasP.has(pk(p))).map(label)],
+        removed: [...announced.players.filter(n => !is.has(nameKey(n))), ...announced.picks.filter(p => !isP.has(pk(p))).map(label)],
+      };
+    }
+    function renderAnnounce() {
+      const box = document.getElementById('th-announce');
+      if (!box || !desk) return;
+      const { added, removed } = announceDiff(deskTeam);
+      box.hidden = !getToken() || (!added.length && !removed.length);
+      if (box.hidden) return;
+      const parts = [];
+      if (added.length) parts.push(`Listed ${added.map(esc).join(', ')}`);
+      if (removed.length) parts.push(`took off ${removed.map(esc).join(', ')}`);
+      box.querySelector('.th-announce-text').innerHTML = parts.join('; ') + '.';
+    }
+    async function postAnnounce(btn) {
+      const team = deskTeam;
+      btn.disabled = true;
+      try {
+        await saving;   // the last change has to be stored before it can be announced
+        const res = await fetch(`/api/trading-block/${team}/announce`, {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${getToken()}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ since: announced }),
+        });
+        const d = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(typeof d.detail === 'string' ? d.detail : `Post failed (${res.status})`);
+        announced = listedNow(team);
+        renderAnnounce();
+        toast(d.posted ? 'Posted to Discord' : 'Nothing new to post');
+      } catch (err) {
+        toast(esc(err.message || 'Post failed'));
+      } finally {
+        btn.disabled = false;
+      }
     }
 
     function blockPayload() {
@@ -1036,6 +1098,7 @@
               block[team] = { ...normBlock(block[team]), motive: r.motive || null };
             }
             setSave('Saved', 'ok');
+            renderAnnounce();
             renderSituation();
             renderMarket();
             renderTeams();
@@ -1079,6 +1142,10 @@
         <div class="th-desk-head">
           ${isAdmin ? `<select class="ui-select" id="th-desk-team" aria-label="Team">${ABBRS.map(t => `<option value="${t}"${t === team ? ' selected' : ''}>${esc(TEAMS[t])}</option>`).join('')}</select>` : ''}
           <span class="th-save" id="th-save" role="status">${canWrite ? 'Changes save as you make them' : 'Sign in on this browser to make changes'}</span>
+          <div class="th-announce" id="th-announce" hidden>
+            <span class="th-announce-text"></span>
+            <button type="button" class="ui-btn ui-btn--sm" id="th-announce-btn">Post to Discord</button>
+          </div>
         </div>
         <section class="th-stand" id="th-stand"><h2 class="ui-section-title">Where you stand</h2></section>
         <section class="th-desk-section"><h2 class="ui-section-title">Players</h2><div class="ui-table-wrap"><table class="ui-table th-table"><thead><tr>
@@ -1088,6 +1155,8 @@
           <th>Pick</th><th>Detail</th><th>Stance</th><th>Note</th>
         </tr></thead><tbody id="th-desk-picks"></tbody></table></div></section>`;
       if (isAdmin) document.getElementById('th-desk-team').addEventListener('change', e => loadDesk(e.target.value));
+      document.getElementById('th-announce-btn').addEventListener('click', e => postAnnounce(e.currentTarget));
+      renderAnnounce();
 
       // Where you stand
       const stand = document.getElementById('th-stand');

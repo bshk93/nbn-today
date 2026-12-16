@@ -45,7 +45,7 @@ old name) computed by that same function, so the UI can't offer a move the API
 would refuse. Admin passes everything, consistent with every other check in `auth.py`.
 
 The scoped trading-block endpoints exist because the whole-block `PUT` is a
-last-write-wins replace — fine for the `/tradeblock` editor which owns the entire
+last-write-wins replace — fine for the trade hub's desk, which owns the entire
 form, wrong for a one-click add from the roster page, where a stale read would
 silently wipe the rest of the team's listing.
 
