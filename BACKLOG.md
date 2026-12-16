@@ -5,7 +5,7 @@ Viewable at `/backlog` (admin-only nav link); the member-facing board is `/sugge
 
 Last full review: **2026-10-06**; recounted **2026-11-16** after the cleanup
 pass (which deleted two items, retitled two to what is left, and added five).
-**33 open items: 5 P1, 13 P2, 15 P3, plus 5 nice-to-haves**, counted from the
+**34 open items: 5 P1, 13 P2, 16 P3, plus 7 nice-to-haves**, counted from the
 `###` headings and the § 4 bullets. Recount rather than adjust.
 
 Legend: **[P1]** correctness/data integrity · **[P2]** should do · **[P3]** nice to have
@@ -693,6 +693,16 @@ check it out; without it those two skip there (they run on the box).
   section). Still unbuilt from the spec: feed / NBN Today headlines ("PHX posts
   record loss after a ¥40M tax bill") and a Business section in the season
   recap. `docs/franchise-finances-spec.md` § Outputs.
+- **NBN Wrapped (revisit near the end of 26-27)** — an end-of-season page
+  per owner, told as a scroll: best trade by value gained, most-used player,
+  best game, Pick'em and bet results, NB¥ won or lost, their rival. Parked
+  2026-12-16 to build closer to season's end. Most inputs exist already:
+  Trade Retros (trade value), box scores, `pickem-{season}.json`, the bets
+  ledger, `h2h-owners.csv`.
+- **All-Star fan vote** — members vote for the All-Star starters (perhaps with
+  NB¥ in play), shown beside the formula picks. Parked 2026-12-16 until the
+  All-Star voting plan is settled. The site has award ballots
+  (`awards-ballots-*.json`, `/awards/{season}/vote`) to start from.
 - **Decide whether fair value replaces Wall Street pricing** — the Market tab
   of `/finances` (2026-10-24, public since 2026-11-06) prices every franchise by a DCF on the ledger,
   snapshotted daily from its first hourly run. Watch it through 26-27, then

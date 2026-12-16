@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <!-- NBN:preload (build/head_preloads.py) -->
+  <link rel="preload" href="/css/theme.css" as="style" data-nbn-preload>
+  <link rel="preload" href="/css/nav-chrome.css" as="style" data-nbn-preload>
+  <link rel="preload" href="/css/fonts.css" as="style" data-nbn-preload>
+  <link rel="preload" href="/css/dialogs.css" as="style" data-nbn-preload>
+  <link rel="preload" href="/css/components.css" as="style" data-nbn-preload>
+  <link rel="preload" href="/css/sidebar.css" as="style" data-nbn-preload>
+  <link rel="preload" href="/css/team-colors.css" as="style" data-nbn-preload>
+  <link rel="preload" href="/css/ui-icons.css" as="style" data-nbn-preload>
+  <link rel="preload" href="/fonts/InterVariable.subset.woff2" as="font" type="font/woff2" crossorigin data-nbn-preload>
+  <link rel="preload" href="/fonts/BarlowCondensed-700-latin.woff2" as="font" type="font/woff2" crossorigin data-nbn-preload>
+  <link rel="preload" href="/fonts/BarlowCondensed-600-latin.woff2" as="font" type="font/woff2" crossorigin data-nbn-preload>
+  <!-- /NBN:preload -->
+  <script src="/theme-boot.js"></script>
+  <script src="/nbn-data.js"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="/css/shared.css">
+  <title>NBN | Compare Teams</title>
+  <!-- NBN:og -->
+  <meta name="description" content="Two NBN franchises side by side: this season, the roster, the cap and picks, head to head and their history.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="NBN">
+  <meta property="og:title" content="NBN | Compare Teams">
+  <meta property="og:description" content="Two NBN franchises side by side: this season, the roster, the cap and picks, head to head and their history.">
+  <meta property="og:url" content="https://nbn.today/teams/compare/">
+  <meta property="og:image" content="https://nbn.today/og-default.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Nothing But Net — fantasy basketball GM simulation league">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#0d0e11">
+  <link rel="icon" href="/icons/favicon.png">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <link rel="manifest" href="/site.webmanifest">
+  <!-- /NBN:og -->
+  <style>
+    .ct-pick { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
+    .ct-vs { color: var(--text-muted); font-size: var(--text-sm); }
+    .ct-heads { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4); margin-bottom: var(--space-4); }
+    .ct-head { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-4) var(--space-5); background: var(--bg-card); border: 1px solid var(--border); border-top: 4px solid var(--team-primary, var(--border)); border-radius: var(--radius); min-width: 0; }
+    .ct-head.right { flex-direction: row-reverse; text-align: right; }
+    .ct-head img { width: 52px; height: 52px; object-fit: contain; flex-shrink: 0; }
+    .ct-head-name { font-family: var(--font-display); font-size: var(--text-xl); font-weight: 700; color: var(--text-primary); line-height: 1.1; }
+    .ct-head-name a { color: inherit; }
+    .ct-head-sub { font-size: var(--text-sm); color: var(--text-muted); }
+    .ct-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: var(--space-3) var(--space-5); margin-bottom: var(--space-4); }
+    .ct-card-title { font-family: var(--font-display); font-size: var(--text-md); font-weight: 700; color: var(--text-primary); text-align: center; padding: var(--space-1) 0 var(--space-2); }
+    .ct-row { display: grid; grid-template-columns: 1fr minmax(8rem, auto) 1fr; align-items: center; gap: var(--space-3); padding: var(--space-2) 0; border-top: 1px solid var(--border-subtle); font-variant-numeric: tabular-nums; }
+    .ct-row:first-of-type { border-top: none; }
+    .ct-label { text-align: center; font-size: var(--text-xs); text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); }
+    .ct-a { text-align: right; color: var(--text-secondary); }
+    .ct-b { text-align: left; color: var(--text-secondary); }
+    .ct-a.win, .ct-b.win { color: var(--text-primary); font-weight: 700; }
+    .ct-a.win::after { content: ' ◀'; color: var(--success); font-size: var(--text-xs); }
+    .ct-b.win::before { content: '▶ '; color: var(--success); font-size: var(--text-xs); }
+    .ct-sub { display: block; font-size: var(--text-xs); color: var(--text-muted); font-weight: 400; }
+    .ct-five { display: flex; flex-direction: column; gap: 2px; font-size: var(--text-sm); }
+    .ct-five a { color: var(--text-primary); }
+    .ct-five span { color: var(--text-muted); font-size: var(--text-xs); }
+    .ct-links { display: flex; gap: var(--space-2); justify-content: center; flex-wrap: wrap; margin-top: var(--space-2); }
+    @media (max-width: 600px) {
+      .ct-heads { grid-template-columns: 1fr; }
+      .ct-head.right { flex-direction: row; text-align: left; }
+      .ct-row { grid-template-columns: 1fr 5.5rem 1fr; gap: var(--space-2); font-size: var(--text-sm); }
+    }
+  </style>
+</head>
+<body>
+  <div class="page ui-page">
+    <nav class="nav"></nav>
+    <header class="ui-header">
+      <h1 class="ui-title">Compare Teams</h1>
+      <div class="ui-header-actions ct-pick">
+        <select class="ui-select" id="team-a" aria-label="First team"></select>
+        <button class="ui-btn ui-btn--sm ui-btn--ghost" id="swap" type="button" title="Swap sides">⇄</button>
+        <select class="ui-select" id="team-b" aria-label="Second team"></select>
+      </div>
+    </header>
+    <div id="body"><div class="ui-loading">Loading…</div></div>
+  </div>
+
+  <script src="/league-time.js"></script>
+  <script src="/names.js"></script>
+  <script src="/teams/lineup.js"></script>
+  <script src="/nav.js"></script>
+  <script>
+    // Two franchises side by side: this season, the roster, the cap, the
+    // picks, head to head and their history. Everything here is read from
+    // data other pages already use; the player-by-player contracts are the
+    // League Rosters compare (/teams/rosters/#compare-a-b), linked below.
+    const esc = NBN.esc;
+    const ABBRS = Object.keys(NBN.TEAMS);
+    const json = u => fetch(u).then(r => (r.ok ? r.json() : null)).catch(() => null);
+    const text = u => fetch(u).then(r => (r.ok ? r.text() : '')).catch(() => '');
+    const logo = t => `/logos/sm/logo-${t.toLowerCase()}.webp`;
+    const pct = (w, l) => (w + l ? (w / (w + l)).toFixed(3).replace(/^0/, '') : '—');
+    const money = v => `$${(v / 1e6).toFixed(1)}M`;
+    const signedM = v => `${v >= 0 ? '' : '−'}$${(Math.abs(v) / 1e6).toFixed(1)}M`;
+    const pc = v => (v == null ? '—' : v >= 0.995 ? '>99%' : v > 0 && v < 0.005 ? '<1%' : `${Math.round(v * 100)}%`);
+    const fullSeason = s => `20${s.slice(0, 2)}–${s.slice(3, 5)}`;
+
+    const selA = document.getElementById('team-a');
+    const selB = document.getElementById('team-b');
+    const opts = ABBRS.map(t => `<option value="${t}">${esc(NBN.TEAMS[t])}</option>`).join('');
+    selA.innerHTML = opts;
+    selB.innerHTML = opts;
+    const q = new URLSearchParams(location.search);
+    const pickParam = (k, dflt) => (ABBRS.includes((q.get(k) || '').toUpperCase()) ? q.get(k).toUpperCase() : dflt);
+    selA.value = pickParam('a', 'BOS');
+    selB.value = pickParam('b', selA.value === 'LAL' ? 'BOS' : 'LAL');
+
+    // League-wide data, loaded once; each team's own files are loaded on demand.
+    const shared = Promise.all([
+      json('/api/playoff-odds'), json('/api/cap-history/current'), json('/api/players'),
+      json('/api/ovr/current'), json('/api/rotations'), json('/api/picks'),
+      text('/data/h2h-alltime.csv'), text('/data/h2h-playoffs.csv'), nbnCurrentSeason(),
+    ]);
+    const perTeam = {};
+    const teamData = t => perTeam[t] || (perTeam[t] = Promise.all([
+      text(`/data/${t.toLowerCase()}-seasons.csv`),
+      text(`/data/${t.toLowerCase()}-roster.csv`),
+      json(`/api/boxscores/games?team=${t}`),
+    ]));
+
+    // "11-23" from an h2h matrix: row team's wins and losses against the column team.
+    function h2hCell(csv, a, b) {
+      const row = NBN.parseCSV(csv).find(r => r.TEAM === a);
+      const [w, l] = String((row && row[b]) || '0-0').split('-').map(Number);
+      return { w: w || 0, l: l || 0 };
+    }
+
+    function summarize(t, d, sh) {
+      const [seasonsCsv, rosterCsv, games] = d;
+      const [odds, capHist, bios, ovr, rotations, picks, , , season] = sh;
+      const seasons = seasonsCsv ? NBN.parseCSV(seasonsCsv) : [];
+      const now = seasons.find(r => r.SEASON === season) || {};
+      const done = seasons.filter(r => r.SEASON !== season || (r.PLAYOFF_RESULT || '').trim());
+      const o = ((odds && odds.teams) || []).find(x => x.team === t) || {};
+      const cap = ((capHist && capHist.entries) || []).find(e => e.team === t && e.season === season) || null;
+
+      const slugs = rosterCsv ? NBN.parseCSV(rosterCsv).map(r => r.SLUG).filter(Boolean) : [];
+      const pool = slugs.filter(s => ['player', 'two-way'].includes((bios[s] || {}).type))
+        .map(s => ({ slug: s, type: bios[s].type, name: bios[s].name || s, _posList: bios[s].pos || [],
+                     OVR: (ovr || {})[s] || 0, dob: bios[s].dob }));
+      const std = pool.filter(p => p.type === 'player');
+      const top8 = [...std].sort((x, y) => y.OVR - x.OVR).slice(0, 8);
+      const five = rotationFive(pool, (rotations || {})[t]) || (std.length ? computeStartingFive(std) : []);
+      const today = new Date(nbnToday());
+      const ages = std.map(p => p.dob && (today - new Date(p.dob)) / (365.25 * 864e5)).filter(Boolean);
+
+      const future = (picks || []).filter(p => !p.player && p.year > +('20' + season.slice(3, 5)) - 1);
+      const outright = r => future.filter(p => p.round === r && p.owner === t).length;
+      const contingent = future.filter(p => p.owner !== t && (p.leaves || []).some(l => l.team === t)).length;
+
+      const sum = k => seasons.reduce((a, r) => a + (+r[k] || 0), 0);   // this season too, as on team pages
+      const res = k => done.filter(r => r.PLAYOFF_RESULT === k).length;
+      const best = [...done].filter(r => +r.W + +r.L > 0).sort((x, y) => (+y.PCT - +x.PCT) || (+y.DIFF - +x.DIFF))[0];
+      return {
+        t, season, now, o, cap, five, top8, games: games || [],
+        w: o.w ?? (+now.W || 0), l: o.l ?? (+now.L || 0),
+        top8Ovr: top8.length ? top8.reduce((a, p) => a + p.OVR, 0) / top8.length : null,
+        bestPlayer: [...std].sort((x, y) => y.OVR - x.OVR)[0] || null,
+        age: ages.length ? ages.reduce((a, b) => a + b, 0) / ages.length : null,
+        firsts: outright(1), seconds: outright(2), contingent,
+        allW: sum('W'), allL: sum('L'),
+        apps: done.filter(r => r.PLAYOFF_RESULT && r.PLAYOFF_RESULT !== 'Missed').length,
+        titles: res('Champion'), finals: res('Champion') + res('Runner-Up'), best,
+        seasonsPlayed: done.length,
+      };
+    }
+
+    // A row: label, both values, and which side is better (+1 a, −1 b, 0 none).
+    function row(label, a, b, better = 0) {
+      return `<div class="ct-row"><div class="ct-a${better > 0 ? ' win' : ''}">${a}</div>`
+        + `<div class="ct-label">${esc(label)}</div><div class="ct-b${better < 0 ? ' win' : ''}">${b}</div></div>`;
+    }
+    const cmp = (x, y, higher = true) => (x == null || y == null || x === y ? 0 : (x > y) === higher ? 1 : -1);
+    const card = (title, rows) => `<section class="ct-card"><div class="ct-card-title">${esc(title)}</div>${rows.join('')}</section>`;
+
+    function fiveHtml(s) {
+      if (!s.five.length) return '<span class="ct-sub">Roster unavailable</span>';
+      return `<div class="ct-five">${s.five.map((p, i) => p
+        ? `<div><span>${DEPTH_SLOTS[i]}</span> <a href="/players/?p=${encodeURIComponent(p.slug)}">${esc(nbnPlayerName(p.name))}</a> <span>${p.OVR || ''}</span></div>`
+        : `<div><span>${DEPTH_SLOTS[i]}</span> —</div>`).join('')}</div>`;
+    }
+
+    function capCell(s, key) {
+      const c = s.cap;
+      if (!c) return { html: '—', v: null };
+      const room = c[key] - c.salary;
+      return { html: room >= 0 ? `${money(room)} under` : `${money(-room)} over`, v: room };
+    }
+
+    function render(A, B, sh) {
+      const [, , , , , , h2hAll, h2hPo, season] = sh;
+      const a = A, b = B;
+      const meetings = a.games.filter(g => g.gametype === 'REG' && nbnSeasonForDate(g.date) === season
+        && ((g.home_team === a.t && g.away_team === b.t) || (g.home_team === b.t && g.away_team === a.t)));
+      const aWon = meetings.filter(g => (g.home_team === a.t ? g.home_score > g.away_score : g.away_score > g.home_score)).length;
+      const reg = h2hCell(h2hAll, a.t, b.t);
+      const po = h2hCell(h2hPo, a.t, b.t);
+
+      const head = (s, right) => `<div class="ct-head${right ? ' right' : ''}" data-team="${s.t}">
+        <img src="${logo(s.t)}" alt="">
+        <div><div class="ct-head-name"><a href="/teams/${s.t}/">${esc(NBN.TEAMS[s.t])}</a></div>
+        <div class="ct-head-sub">${s.w}-${s.l}${s.now.SEED ? ` · ${esc(s.now.SEED.replace('-', ' #'))}` : ''}</div></div></div>`;
+
+      const capA = k => capCell(a, k), capB = k => capCell(b, k);
+      const capRow = (label, k) => { const x = capA(k), y = capB(k); return row(label, x.html, y.html, cmp(x.v, y.v)); };
+      const best = s => (s.best ? `${s.best.W}-${s.best.L}<span class="ct-sub">${fullSeason(s.best.SEASON)}${s.best.PLAYOFF_RESULT && s.best.PLAYOFF_RESULT !== 'Missed' ? `, ${esc(s.best.PLAYOFF_RESULT)}` : ''}</span>` : '—');
+      const bp = s => (s.bestPlayer ? `<a href="/players/?p=${encodeURIComponent(s.bestPlayer.slug)}">${esc(nbnPlayerName(s.bestPlayer.name))}</a> <span class="ct-sub">${s.bestPlayer.OVR} OVR</span>` : '—');
+      const f1 = v => (v == null || isNaN(v) ? '—' : (+v).toFixed(1));
+      const diff = v => (v == null || v === '' || isNaN(+v) ? '—' : `${+v > 0 ? '+' : ''}${(+v).toFixed(1)}`);
+
+      document.getElementById('body').innerHTML = `
+        <div class="ct-heads">${head(a, false)}${head(b, true)}</div>
+        ${card(`${season} season`, [
+          row('Record', `${a.w}-${a.l}`, `${b.w}-${b.l}`, cmp(+pct(a.w, a.l), +pct(b.w, b.l))),
+          row('Point diff', diff(a.now.DIFF), diff(b.now.DIFF), cmp(+a.now.DIFF, +b.now.DIFF)),
+          row('Points for', f1(a.now.PPG), f1(b.now.PPG), cmp(+a.now.PPG, +b.now.PPG)),
+          row('Points against', f1(a.now.OPPG), f1(b.now.OPPG), cmp(+a.now.OPPG, +b.now.OPPG, false)),
+          row('Power rating', diff(a.o.rating), diff(b.o.rating), cmp(a.o.rating, b.o.rating)),
+          row('Projected wins', f1(a.o.proj_w), f1(b.o.proj_w), cmp(a.o.proj_w, b.o.proj_w)),
+          row('Playoff odds', pc(a.o.playoffs), pc(b.o.playoffs), cmp(a.o.playoffs, b.o.playoffs)),
+          row('Title odds', pc(a.o.title), pc(b.o.title), cmp(a.o.title, b.o.title)),
+        ])}
+        ${card('Head to head', [
+          row(`${season} series`, `${aWon}`, `${meetings.length - aWon}`, cmp(aWon, meetings.length - aWon)),
+          row('All-time, regular season', `${reg.w}`, `${reg.l}`, cmp(reg.w, reg.l)),
+          row('All-time, playoffs', `${po.w}`, `${po.l}`, cmp(po.w, po.l)),
+        ])}
+        ${card('Roster', [
+          row('Top-8 OVR', f1(a.top8Ovr), f1(b.top8Ovr), cmp(a.top8Ovr, b.top8Ovr)),
+          row('Best player', bp(a), bp(b), cmp(a.bestPlayer && a.bestPlayer.OVR, b.bestPlayer && b.bestPlayer.OVR)),
+          row('Average age', f1(a.age), f1(b.age)),
+          row('Starting five', fiveHtml(a), fiveHtml(b)),
+        ])}
+        ${card('Cap', [
+          row('Team salary', a.cap ? money(a.cap.salary) : '—', b.cap ? money(b.cap.salary) : '—'),
+          capRow('Cap', 'cap'),
+          capRow('1st apron', 'apron1'),
+          capRow('2nd apron', 'apron2'),
+          row('Roster spots', a.cap ? `${a.cap.roster} + ${a.cap.two_way} two-way` : '—', b.cap ? `${b.cap.roster} + ${b.cap.two_way} two-way` : '—'),
+          row('Future 1sts', `${a.firsts}`, `${b.firsts}`, cmp(a.firsts, b.firsts)),
+          row('Future 2nds', `${a.seconds}`, `${b.seconds}`, cmp(a.seconds, b.seconds)),
+          row('Shared or protected picks', `${a.contingent}`, `${b.contingent}`),
+        ])}
+        ${card('Franchise history', [
+          row('Titles', `${a.titles}`, `${b.titles}`, cmp(a.titles, b.titles)),
+          row('Finals trips', `${a.finals}`, `${b.finals}`, cmp(a.finals, b.finals)),
+          row('Playoff seasons', `${a.apps} of ${a.seasonsPlayed}`, `${b.apps} of ${b.seasonsPlayed}`, cmp(a.apps, b.apps)),
+          row('All-time record', `${a.allW}-${a.allL}<span class="ct-sub">${pct(a.allW, a.allL)}</span>`,
+              `${b.allW}-${b.allL}<span class="ct-sub">${pct(b.allW, b.allL)}</span>`, cmp(+pct(a.allW, a.allL), +pct(b.allW, b.allL))),
+          row('Best season', best(a), best(b)),
+        ])}
+        <div class="ct-links">
+          <a class="ui-btn ui-btn--sm" href="/teams/rosters/#compare-${a.t.toLowerCase()}-${b.t.toLowerCase()}">Compare rosters and contracts</a>
+          <a class="ui-btn ui-btn--sm ui-btn--ghost" href="/h2h/">Head to head history</a>
+        </div>`;
+    }
+
+    async function update(push) {
+      const a = selA.value, b = selB.value;
+      const url = `?a=${a}&b=${b}`;
+      if (location.search !== url) history[push ? 'pushState' : 'replaceState'](null, '', url);
+      document.title = `NBN | ${a} vs ${b}`;
+      const [sh, da, db] = await Promise.all([shared, teamData(a), teamData(b)]);
+      if (selA.value !== a || selB.value !== b) return;   // changed while loading
+      render(summarize(a, da, sh), summarize(b, db, sh), sh);
+    }
+
+    selA.onchange = () => update(true);
+    selB.onchange = () => update(true);
+    document.getElementById('swap').onclick = () => { [selA.value, selB.value] = [selB.value, selA.value]; update(true); };
+    window.addEventListener('popstate', () => {
+      const p = new URLSearchParams(location.search);
+      if (ABBRS.includes(p.get('a'))) selA.value = p.get('a');
+      if (ABBRS.includes(p.get('b'))) selB.value = p.get('b');
+      update(false);
+    });
+    update(false).catch(e => {
+      document.getElementById('body').innerHTML = `<div class="ui-empty">Couldn’t load the comparison: ${esc(e.message)}</div>`;
+    });
+  </script>
+  <script src="/token-badge.js"></script>
+</body>
+</html>

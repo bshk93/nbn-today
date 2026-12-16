@@ -2380,13 +2380,12 @@
       }
     });
 
-    if (!badges.length) return;
-
     const div = document.createElement('div');
     div.className = 'accolades';
-    badges.forEach(b => {
+    const addBadge = b => {
       const span = document.createElement('span');
       span.className = 'badge' + (b.gold ? ' badge-gold' : '');
+      if (b.title) span.title = b.title;
       if (b.count > 1) {
         const n = document.createElement('b');
         n.textContent = `${b.count}×`;
@@ -2394,8 +2393,24 @@
       }
       span.appendChild(document.createTextNode(b.label));
       div.appendChild(span);
-    });
-    container.appendChild(div);
+      if (!div.isConnected) container.appendChild(div);
+    };
+    badges.forEach(addBadge);
+
+    // Players of the Week and Month come from the API (the box scores, by
+    // formula: /awards/weekly), so they land a moment after the rest.
+    fetch(`/api/player-of-week?slug=${encodeURIComponent(playerSlug)}`)
+      .then(r => (r.ok ? r.json() : null))
+      .then(d => {
+        const wins = (d && d.wins) || [];
+        [['month', 'Player of the Month'], ['week', 'Player of the Week']].forEach(([kind, label]) => {
+          const list = wins.filter(w => w.kind === kind);
+          if (!list.length) return;
+          addBadge({ count: list.length, label,
+            title: list.map(w => `${w.season} ${w.label} (${w.conf === 'east' ? 'East' : 'West'}, ${w.team})`).join('\n') });
+        });
+      })
+      .catch(() => {});
   }
 
   // ── Row icon helper ──────────────────────────────────────────────────────────

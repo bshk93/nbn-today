@@ -54,6 +54,8 @@ PAGES = {
  '/awards/': (None, 'NBN award winners by season — MVP, DPOY, All-NBN teams and the rest of the ballot.'),
  '/recap/': (None, 'One NBN team’s season on a page: record, result, who carried them, the game of the season, the trades and the honours.'),
  '/awards/race/': (None, 'Who leads the MVP, DPOY, Rookie, Sixth Man and Most Improved races, by formula — and how often that formula has named the real winner.'),
+ '/awards/weekly/': (None, 'Players of the Week and Month for the East and West, every week of every NBN season, picked by formula from the box scores.'),
+ '/teams/compare/': (None, 'Two NBN franchises side by side: this season, the roster, the cap and picks, head to head and their history.'),
  '/lottery/': (None, "The draft lottery as the standings stand: each team's balls and odds for every pick under the 3-2-1 format, who owns each pick, and a button to run the draw."),
  '/about/': (None, 'About NBN — the members, the roles, the constitution, the rulebook and how to join.'),
  '/office/': (None, 'The NBN league office — proposals, suggestions, memos and league settings.'),

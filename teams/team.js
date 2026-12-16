@@ -639,6 +639,8 @@ const coachingConfigReady = new Promise(resolve => {
   .tn-hero-main, .tn-hero-side { position: relative; z-index: 1; min-width: 0; }
   .tn-hero-side { display: flex; flex-direction: column; align-items: stretch; gap: 0.75rem; }
   .tn-hero-side .tn-share { align-self: flex-end; }
+  .tn-hero-btns { display: flex; gap: 0.5rem; align-self: flex-end; }
+  a.tn-share { text-decoration: none; }
   .tn-name-row { display: flex; align-items: center; gap: 1rem; }
   .tn-arrow { color: white; opacity: 0.6; font-size: var(--text-xl); line-height: 1; text-decoration: none; padding: 0 0.15rem; }
   .tn-arrow:hover { opacity: 1; }
@@ -1060,6 +1062,22 @@ const coachingConfigReady = new Promise(resolve => {
   .fo-strip .fo-patch { font-size: var(--text-sm); color: var(--text-secondary); }
   .fo-strip .fo-up { color: var(--success); }
   .fo-strip .fo-down { color: var(--danger); }
+  /* Banners in the rafters: team colour, a notched foot, gold trim for a title. */
+  .champ-banners { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-bottom: var(--space-4); }
+  .champ-banner {
+    display: flex; flex-direction: column; align-items: center; gap: 0.35rem;
+    width: 104px; padding: 0.8rem 0.5rem 1.6rem;
+    background: var(--team-primary, var(--bg-card));
+    border-top: 4px solid var(--team-accent, var(--text-muted));
+    color: var(--text-on-accent);
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 0.9rem), 0 100%);
+    text-align: center;
+  }
+  .champ-banner.is-title { border-top-color: var(--gold); }
+  .champ-banner-logo img { width: 34px; height: 34px; object-fit: contain; }
+  .champ-banner-what { font-family: var(--font-display); font-size: var(--text-xs); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; line-height: 1.15; }
+  .champ-banner.is-title .champ-banner-what { color: var(--gold); font-size: var(--text-sm); }
+  .champ-banner-year { font-family: var(--font-display); font-size: var(--text-md); font-weight: 700; }
   .retired-banners {
     display: flex;
     flex-wrap: wrap;
@@ -1609,7 +1627,10 @@ document.body.innerHTML = `
         <div class="tn-record" id="hero-record"></div>
       </div>
       <div class="tn-hero-side">
-        <button type="button" class="tn-share" id="team-share-btn" title="Share this team">Share</button>
+        <div class="tn-hero-btns">
+          <a class="tn-share" href="/teams/compare/?a=${abbr}" title="Compare this team with another">Compare</a>
+          <button type="button" class="tn-share" id="team-share-btn" title="Share this team">Share</button>
+        </div>
         <div id="hero-next"></div>
         <a class="tn-coach" id="hero-coach" href="#coaching" hidden>
           <span class="ui-icon ui-icon--gear" aria-hidden="true"></span>
@@ -1738,7 +1759,8 @@ document.body.innerHTML = `
         <div class="fo-strip" id="frontoffice-wrap"></div>
       </section>
       <section id="retired-section" data-sub="franchise" style="display:none">
-        <h2 class="section-title">Retired Numbers</h2>
+        <h2 class="section-title">Banners</h2>
+        <div class="champ-banners" id="champ-banners"></div>
         <div class="retired-banners" id="retired-banners"></div>
       </section>
       </div>
@@ -10990,6 +11012,28 @@ function buildHistoricalRoster(allSeasons, teamAbbr, season) {
     setupPicksEditable('picks-title', picksWrap, pkr.value, abbr, biosData, allPicks);
   } else {
     picksWrap.innerHTML = '<div class="status">Failed to load picks data.</div>';
+  }
+
+  // Championship banners, then conference-title banners, each oldest first,
+  // from Season History's PLAYOFF_RESULT. A Finals loss is still a
+  // conference title; the conference is the one in that season's SEED.
+  const fullSeason = s => `20${s.slice(0, 2)}–${s.slice(3, 5)}`;
+  const champBanners = seasonRows
+    .filter(r => r.PLAYOFF_RESULT === 'Champion' || r.PLAYOFF_RESULT === 'Runner-Up')
+    .sort((a, b) => a.SEASON.localeCompare(b.SEASON));
+  if (champBanners.length) {
+    document.getElementById('retired-section').style.display = '';
+    const el = document.getElementById('champ-banners');
+    champBanners.sort((a, b) => (b.PLAYOFF_RESULT === 'Champion') - (a.PLAYOFF_RESULT === 'Champion'));
+    el.innerHTML = champBanners.map(r => {
+      const title = r.PLAYOFF_RESULT === 'Champion';
+      const conf = String(r.SEED || '').startsWith('East') ? 'Eastern' : 'Western';
+      return `<div class="champ-banner${title ? ' is-title' : ''}" title="${r.SEASON}: ${r.W}–${r.L}, ${title ? 'won the Finals' : 'lost the Finals'}">
+        <span class="champ-banner-logo"><img src="/logos/sm/logo-${slug}.webp" alt=""></span>
+        <span class="champ-banner-what">${title ? 'NBN Champions' : `${conf} Conference Champions`}</span>
+        <span class="champ-banner-year">${fullSeason(r.SEASON)}</span>
+      </div>`;
+    }).join('');
   }
 
   const retired = RETIRED_JERSEYS[abbr];

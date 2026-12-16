@@ -253,6 +253,7 @@ Where to start for a change. Each row names the files and symbols to open; **the
 | Change the Cap Health card (standing vs the cap/aprons and § 2.1 roster limits) | `cap-health.js`, `teams/team.js`, `tests/cap-health.test.js` |
 | Change the league-wide compliance board | `committees/rosters/index.html`, `cap-health.js`, `tests/frontend/run.js` |
 | Change the League Rosters page (flip through every team's roster, contracts and draft picks, compare two, all payrolls) | `teams/rosters/index.html`, `picks-view.js`, `cap-health.js` |
+| Change Compare Teams (two franchises side by side), the NBNTV bug on stream games, or team-page championship banners | `teams/compare/index.html`, `tvBug` in `nbn-data.js`, `teams/team.js` |
 | Change the rosters committee dashboard, or the cap-sheet / picks / data-quality reconciliation | `committees/rosters/index.html`, `/data/poopoo.json`, `build/poopoo.py` |
 | Change the stats committee dashboard (the day-by-day box score worklist, screenshot upload, the day's VOD link, build health) | `committees/stats/index.html`, `nbn-api/routers/boxscore_shots.py`, `tests/frontend/run.js` |
 | Change the committees index | `committees/index.html`, `cap-health.js` |
@@ -272,6 +273,7 @@ Where to start for a change. Each row names the files and symbols to open; **the
 | Change the coaching-settings field/option schema, or the Coaching tab on team pages (which also holds the Roster Settings section — see above) | `coaching-config.js`, `nbn-api/routers/coaching_settings.py`, `docs/pages.md` |
 | Change the game preview page (form, head-to-head, projected starters, milestones for one game) | `preview/index.html`, `index.html`, `teams/lineup.js` |
 | Change the award race (`/awards/race`: the MVP / DPOY / ROTY / 6MOY / MIP formula ladders) | `award-race.js`, `tests/award-race.test.js`, `awards/race/index.html` |
+| Change Players of the Week / Month (`/awards/weekly`, the player-page badges, the #leaguetalk post) | `nbn-api/routers/player_of_week.py`, `awards/weekly/index.html`, `players/index.html` |
 | Change the draft lottery page (`/lottery`: the 3-2-1 balls, odds by pick, the repeat-pick bars, the draw, who owns each pick) | `lottery/index.html`, `nbn-api/routers/picks_resolve.py`, `docs/task-lookup.md` |
 | Change the Front Office Ledger (fake franchise attendance, P&L and valuation) | `nbn-api/stats_build/finances.py`, `tests/test_finances.py`, `build.sh` |
 | Change the franchise share prices (the Market tab `/finances` opens on: fair value, its market map, indexes and Market Summary) | `finances/market.js`, `finances/indexes.js`, `finances/market-summary.js` |

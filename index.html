@@ -822,7 +822,7 @@
     .slate-rec { font-size: var(--text-xs); color: var(--text-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
     .slate-rec .alt { display: none; }
     .slate-at { text-align: center; color: var(--text-muted); font-size: var(--text-xs); }
-    .slate-end { justify-self: end; display: flex; align-items: center; }
+    .slate-end { justify-self: end; display: flex; align-items: center; gap: 0.35rem; }
     /* The spread: in the favourite's record cell, only on hover/focus/open. */
     .slate-game:not(.played):is(:hover, :focus-visible, .open) .slate-team.is-fav {
       background: color-mix(in srgb, var(--accent) 16%, transparent);
@@ -1598,13 +1598,13 @@
     // they run, stream or not, so tagging each claim put the same name on the
     // whole slate and the actual stream games couldn't be told apart. The
     // claim (`streamer`) and the flag (`stream`) are independent; the name is
-    // shown only alongside the flag. Same Stream chip as /calendar.
+    // shown only alongside the flag. Same NBNTV bug as /calendar (NBN.tvBug).
     function streamTag(g) {
       if (!g.stream) return '';
       const who = g.streamer ? ` ${esc(g.streamer)}` : '';
       const title = 'Stream game' + (g.streamer ? `, streamed by ${g.streamer}` : '')
         + (g.stream_buyer ? `, bought by ${g.stream_buyer}` : '');
-      return `<span class="dash-game-stream" title="${esc(title)}"><span class="ui-chip ui-chip--warning">Stream</span>${who}</span>`;
+      return `<span class="dash-game-stream" title="${esc(title)}">${NBN.tvBug(g)}${who}</span>`;
     }
 
     Promise.all([schedulePromise, recordsPromise]).then(([sched, recs]) => {
@@ -1711,7 +1711,7 @@
         + (g.stream ? ` title="${esc(streamTitle(g))}"` : '') + '>'
         + '<div class="slate-body">'
         + `${side(g.away_team, 'away')}<span class="slate-at">@</span>${side(g.home_team, 'home')}`
-        + '<span class="slate-end"><span class="slate-chev" aria-hidden="true">›</span></span>'
+        + `<span class="slate-end">${NBN.tvBug(g, { small: true })}<span class="slate-chev" aria-hidden="true">›</span></span>`
         + '</div></div><div class="dash-five"><div class="dash-five-inner"></div></div>';
 
       // Only the title text is the link: a night's box-score video link is added
@@ -3749,7 +3749,7 @@
           prev = g.date;
           const rec = recs && recs[opp] ? `<span class="dash-game-rec">${esc(recs[opp])}</span>` : '';
           const tags = (b2b ? '<span class="ui-chip ui-chip--sm" title="Second night of a back-to-back">B2B</span>' : '')
-            + (g.stream ? `<span class="ui-chip ui-chip--sm ui-chip--warning" title="${esc('Stream game' + (g.streamer ? `, streamed by ${g.streamer}` : ''))}">Stream</span>` : '');
+            + NBN.tvBug(g, { small: true });
           schedTiles.push(`<a class="dash-sched-g${b2b ? ' b2b' : ''}" href="${previewHref(g)}">`
             + `<span class="dash-sched-when"><span>${esc(relDate(g.date))}</span><span>${esc(g.time_et || '')}</span></span>`
             + `<span class="dash-sched-opp"><span class="dash-sched-vs">${home ? 'vs' : '@'}</span>`
