@@ -855,9 +855,8 @@
     function makeStreamControl(g) {
       if (g.stream) {
         const tag = document.createElement('span');
-        tag.className = 'ui-chip ui-chip--warning';
-        tag.textContent = g.stream_buyer ? `Stream · bought by ${g.stream_buyer}` : 'Stream';
-        return tag;
+        tag.innerHTML = NBN.tvBug(g);
+        return tag.firstChild;
       }
       if (g.stream_request) {
         const wrap = document.createElement('span');
@@ -1240,8 +1239,8 @@
           let text = `${g.away_team} @ ${g.home_team}`;
           if (g.note === 'NBA Cup') text += ' · Cup';
           if (g.streamer) text += ` · ${g.streamer}`;
-          if (g.stream) text += ' · stream';
           pip.textContent = text;
+          if (g.stream) pip.insertAdjacentHTML('afterbegin', NBN.tvBug(g, { small: true }) + ' ');
           const titleParts = [`${g.away_team} @ ${g.home_team}`];
           if (g.note) titleParts.push(g.note);
           if (g.streamer) titleParts.push(`streamed by ${g.streamer}`);

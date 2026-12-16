@@ -191,6 +191,7 @@
         slot && slot.arena,
         slot && slot.streamer ? `Streamed by ${slot.streamer}` : '',
       ].filter(Boolean).join(' · ');
+      if (slot && slot.stream) $('pv-sub').insertAdjacentHTML('afterbegin', NBN.tvBug(slot) + ' ');
 
       // Their games this season before this one, newest first.
       const before = t => games[t]

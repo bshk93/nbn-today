@@ -66,6 +66,17 @@
     TOR: 'Toronto Raptors', UTA: 'Utah Jazz', WAS: 'Washington Wizards',
   });
 
-  global.NBN = Object.freeze({ esc, parseLine, parseCSV, TEAMS });
+  /** The NBNTV broadcast bug for a streamed schedule game (`stream` set),
+   *  else ''. One look everywhere a stream game is listed (calendar,
+   *  preview, homepage), styled by `.ui-tv-bug` in css/components.css. */
+  function tvBug(g, { small = false } = {}) {
+    if (!g || !g.stream) return '';
+    const title = 'On NBNTV' + (g.streamer ? `, streamed by ${g.streamer}` : '')
+      + (g.stream_buyer ? `, bought by ${g.stream_buyer}` : '');
+    return `<span class="ui-tv-bug${small ? ' ui-tv-bug--sm' : ''}" title="${esc(title)}">`
+      + '<i class="ui-icon ui-icon--tv" aria-hidden="true"></i>NBN<b>TV</b></span>';
+  }
+
+  global.NBN = Object.freeze({ esc, parseLine, parseCSV, TEAMS, tvBug });
   if (typeof module !== 'undefined') module.exports = global.NBN;
 })(typeof window !== 'undefined' ? window : globalThis);

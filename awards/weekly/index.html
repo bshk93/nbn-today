@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <!-- NBN:preload (build/head_preloads.py) -->
+  <link rel="preload" href="/css/theme.css" as="style" data-nbn-preload>
+  <link rel="preload" href="/css/nav-chrome.css" as="style" data-nbn-preload>
+  <link rel="preload" href="/css/fonts.css" as="style" data-nbn-preload>
+  <link rel="preload" href="/css/dialogs.css" as="style" data-nbn-preload>
+  <link rel="preload" href="/css/components.css" as="style" data-nbn-preload>
+  <link rel="preload" href="/css/sidebar.css" as="style" data-nbn-preload>
+  <link rel="preload" href="/css/team-colors.css" as="style" data-nbn-preload>
+  <link rel="preload" href="/css/ui-icons.css" as="style" data-nbn-preload>
+  <link rel="preload" href="/fonts/InterVariable.subset.woff2" as="font" type="font/woff2" crossorigin data-nbn-preload>
+  <link rel="preload" href="/fonts/BarlowCondensed-700-latin.woff2" as="font" type="font/woff2" crossorigin data-nbn-preload>
+  <link rel="preload" href="/fonts/BarlowCondensed-600-latin.woff2" as="font" type="font/woff2" crossorigin data-nbn-preload>
+  <!-- /NBN:preload -->
+  <script src="/theme-boot.js"></script>
+  <script src="/nbn-data.js"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="/css/shared.css">
+  <title>NBN | Players of the Week</title>
+  <!-- NBN:og -->
+  <meta name="description" content="Players of the Week and Month for the East and West, every week of every NBN season, picked by formula from the box scores.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="NBN">
+  <meta property="og:title" content="NBN | Players of the Week">
+  <meta property="og:description" content="Players of the Week and Month for the East and West, every week of every NBN season, picked by formula from the box scores.">
+  <meta property="og:url" content="https://nbn.today/awards/weekly/">
+  <meta property="og:image" content="https://nbn.today/og-default.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Nothing But Net — fantasy basketball GM simulation league">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#0d0e11">
+  <link rel="icon" href="/icons/favicon.png">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <link rel="manifest" href="/site.webmanifest">
+  <!-- /NBN:og -->
+  <style>
+    .pow-controls { display: flex; align-items: center; gap: var(--space-2); }
+    .pow-section { margin-bottom: var(--space-6); }
+    .pow-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: var(--space-4); }
+    .pow-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: var(--space-4) var(--space-5); min-width: 0; }
+    .pow-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-3); }
+    .pow-title { font-family: var(--font-display); font-size: var(--text-lg); font-weight: 700; color: var(--text-primary); }
+    .pow-dates { font-size: var(--text-xs); color: var(--text-muted); white-space: nowrap; }
+    .pow-live { font-size: var(--text-xs); font-weight: 600; color: var(--text-secondary); white-space: nowrap; }
+    .pow-confs { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4); }
+    .pow-conf-label { font-size: var(--text-xs); font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); margin-bottom: var(--space-1); }
+    .pow-win { display: flex; align-items: center; gap: var(--space-2); font-weight: 600; color: var(--text-primary); min-width: 0; }
+    .pow-win a { color: inherit; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .pow-win img, .pow-alt img { width: 18px; height: 18px; object-fit: contain; flex-shrink: 0; }
+    .pow-win .ui-icon { color: var(--gold); flex-shrink: 0; }
+    .pow-line { font-size: var(--text-sm); color: var(--text-secondary); font-variant-numeric: tabular-nums; margin-top: 2px; }
+    .pow-alt { display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-xs); color: var(--text-muted); margin-top: var(--space-1); min-width: 0; }
+    .pow-alt a { color: inherit; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .pow-note { margin-bottom: var(--space-4); font-size: var(--text-sm); color: var(--text-muted); }
+    .pow-count { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); margin-bottom: var(--space-5); font-size: var(--text-sm); color: var(--text-secondary); }
+    .pow-count a { color: var(--text-primary); font-weight: 600; }
+    @media (max-width: 520px) { .pow-grid { grid-template-columns: 1fr; } .pow-confs { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="page ui-page ui-page--wide">
+    <nav class="nav"></nav>
+    <header class="ui-header">
+      <h1 class="ui-title">Players of the Week</h1>
+      <div class="ui-header-actions pow-controls">
+        <a class="ui-btn ui-btn--sm ui-btn--ghost" href="/awards/race/">Award Race</a>
+        <select class="ui-select" id="season" aria-label="Season"></select>
+      </div>
+    </header>
+    <p class="pow-note" id="note"></p>
+    <div id="body"><div class="ui-loading">Loading…</div></div>
+  </div>
+
+  <script src="/names.js"></script>
+  <script src="/nav.js"></script>
+  <script>
+    // Every week and month of a season, East and West, from GET /api/player-of-week.
+    // The formula lives in nbn-api/routers/player_of_week.py; the API returns
+    // its wording, so the note here never drifts from it.
+    const esc = NBN.esc;
+    const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const day = iso => { const [, m, d] = iso.split('-'); return `${MON[+m - 1]} ${+d}`; };
+    const logo = t => `<img src="/logos/sm/logo-${esc(t.toLowerCase())}.webp" alt="" onerror="this.style.visibility='hidden'">`;
+    const link = r => `<a href="/players/?p=${encodeURIComponent(r.slug)}">${esc(nbnPlayerName(r.player))}</a>`;
+    const line = r => `${r.pts} pts · ${r.reb} reb · ${r.ast} ast · ${r.w}-${r.l}`;
+
+    function conf(label, rows, final) {
+      if (!rows.length) return `<div><div class="pow-conf-label">${label}</div><div class="ui-empty">Nobody qualifies.</div></div>`;
+      const [win, ...rest] = rows;
+      return `<div>
+        <div class="pow-conf-label">${label}</div>
+        <div class="pow-win">${final ? '<i class="ui-icon ui-icon--trophy" aria-hidden="true"></i>' : ''}${logo(win.team)}${link(win)}<span class="pow-dates">${esc(win.team)}</span></div>
+        <div class="pow-line">${esc(line(win))}</div>
+        ${rest.map(r => `<div class="pow-alt">${logo(r.team)}${link(r)}<span>${esc(line(r))}</span></div>`).join('')}
+      </div>`;
+    }
+
+    function card(title, dates, p) {
+      return `<section class="pow-card">
+        <div class="pow-head"><span class="pow-title">${esc(title)}</span>
+          ${p.final ? `<span class="pow-dates">${esc(dates)}</span>` : `<span class="pow-live">So far · ${esc(dates)}</span>`}</div>
+        <div class="pow-confs">${conf('East', p.east, p.final)}${conf('West', p.west, p.final)}</div>
+      </section>`;
+    }
+
+    // Most weekly wins this season, both conferences, ties together.
+    function tally(weeks) {
+      const n = new Map();
+      weeks.filter(w => w.final).forEach(w => ['east', 'west'].forEach(c => {
+        const r = w[c][0];
+        if (!r) return;
+        const e = n.get(r.slug) || { ...r, wins: 0 };
+        e.wins++;
+        n.set(r.slug, e);
+      }));
+      const list = [...n.values()].filter(e => e.wins > 1).sort((a, b) => b.wins - a.wins || a.player.localeCompare(b.player));
+      return list.length ? `<div class="pow-count"><span>Most weekly awards:</span>${list.slice(0, 8)
+        .map(e => `<span>${link(e)} ${e.wins}</span>`).join('')}</div>` : '';
+    }
+
+    const cache = {};
+    const load = s => cache[s || ''] || (cache[s || ''] =
+      fetch(`/api/player-of-week${s ? `?season=${encodeURIComponent(s)}` : ''}`).then(r => {
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        return r.json();
+      }));
+
+    (async () => {
+      const first = await load('');
+      const seasons = [...first.seasons].reverse();
+      const latest = first.season;
+      cache[latest] = Promise.resolve(first);
+      const sel = document.getElementById('season');
+      sel.innerHTML = seasons.map(s => `<option>${s}</option>`).join('');
+      const want = new URLSearchParams(location.search).get('season');
+      sel.value = seasons.includes(want) ? want : latest;
+      sel.onchange = () => {
+        history.pushState(null, '', sel.value === latest ? location.pathname : `?season=${sel.value}`);
+        render(sel.value);
+      };
+      window.addEventListener('popstate', () => {
+        const s = new URLSearchParams(location.search).get('season');
+        sel.value = seasons.includes(s) ? s : latest;
+        render(sel.value);
+      });
+
+      async function render(season) {
+        const body = document.getElementById('body');
+        const d = await load(season);
+        document.getElementById('note').textContent = `One winner per conference, by formula, not a vote: ${d.formula}`;
+        if (!d.weeks.length) { body.innerHTML = '<div class="ui-empty">No games yet this season.</div>'; return; }
+        const months = [...d.months].reverse().map(m => card(m.label, `through ${day(m.end)}`, m)).join('');
+        const weeks = [...d.weeks].reverse().map(w => card(`Week ${w.week}`, `${day(w.start)} to ${day(w.end)}`, w)).join('');
+        body.innerHTML = `
+          <section class="pow-section"><h2 class="ui-section-title">Players of the Month</h2><div class="pow-grid">${months}</div></section>
+          <section class="pow-section"><h2 class="ui-section-title">Players of the Week</h2>${tally(d.weeks)}<div class="pow-grid">${weeks}</div></section>`;
+      }
+
+      render(sel.value);
+    })().catch(e => {
+      document.getElementById('body').innerHTML = `<div class="ui-empty">Couldn’t load the weekly awards: ${esc(e.message)}</div>`;
+    });
+  </script>
+  <script src="/token-badge.js"></script>
+</body>
+</html>
