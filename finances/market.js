@@ -101,6 +101,82 @@
     wrap.parentElement.classList.toggle('more', wrap.scrollLeft + wrap.clientWidth < wrap.scrollWidth - 2);
   }
 
+  // What a franchise's value is built on: each line of `value_parts`
+  // (fair_value.value_parts, which counts a line in the three seasons and
+  // again in the sale) against the league's mean franchise. The deltas sum to
+  // the gap from the average value.
+  const PART_LABELS = {
+    gate: 'Ticket sales', playoff_gate: 'Playoff ticket sales', concessions: 'Concessions and parking',
+    merch: 'Merchandise', media: 'TV and sponsors', title_bonus: 'Championship bonus',
+    tax_share: "Share of other teams' tax", payroll: 'Payroll', tax: 'Luxury tax',
+    ops: 'Arena and team costs', loss_floor: 'Loss floor', titles: 'Title brand',
+  };
+  const WHY_ROWS = 6;
+  const big = v => Math.abs(v) >= 1e9 ? yen(v, 'B') : yen(v);
+  const signedBig = v => (v > 0 ? '+' : '') + big(v);
+
+  function whyHtml(t) {
+    const lp = run.league.value_parts, tp = t.value_parts;
+    if (!lp || !tp) return '';
+    const teams = run.teams, n = teams.length, y0 = t.years[0];
+    const avgY0 = k => teams.reduce((a, x) => a + (x.years[0][k] || 0), 0) / n;
+    const rankOf = get => 1 + teams.filter(x => get(x) > get(t)).length;
+    const ord = r => r + (r % 100 >= 11 && r % 100 <= 13 ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' }[r % 10] || 'th'));
+    const mkt = y0.market == null ? null : `market ${y0.market.toFixed(2)}×, ${ord(rankOf(x => x.years[0].market ?? 0))} of ${n}`;
+    const amt = v => Math.round(v / 1e6) ? yen(v) : 'none';
+    const thisYear = k => `${amt(y0[k])} this season, average ${amt(avgY0(k))}`;
+    const wins = `${y0.proj_w.toFixed(0)} projected wins`;
+    const why = {
+      gate: `${wins}, ${mkt ? mkt + '; ' : ''}${thisYear('gate')}`,
+      concessions: `${wins}; ${thisYear('concessions')}`,
+      merch: `${y0.stars ? `${y0.stars} All-NBN star${y0.stars > 1 ? 's' : ''}; ` : ''}${thisYear('merch')}`,
+      media: `${mkt ? mkt + '; ' : ''}${thisYear('media')}`,
+      playoff_gate: `${prob(y0.playoffs)} playoff odds, ${prob(y0.second_round)} second round`,
+      title_bonus: `${prob(y0.title)} title odds this season`,
+      titles: `${t.expected_titles.toFixed(1)} titles in its brand window, won or expected`,
+      tax_share: y0.tax > 0 ? 'Teams that pay the tax get no share' : thisYear('tax_share'),
+      payroll: thisYear('payroll'),
+      tax: `${thisYear('tax')}${t.years[1] ? `; ${amt(t.years[1].tax)} projected next season` : ''}`,
+      ops: 'The same for every team',
+      loss_floor: "A buyer stops counting losses past a point, so some of the losses don't lower the sale",
+    };
+    const deltas = Object.keys(tp).filter(k => k in lp).map(k => ({ k, v: tp[k] - lp[k] }))
+      .sort((a, b) => Math.abs(b.v) - Math.abs(a.v));
+    const shown = deltas.slice(0, WHY_ROWS);
+    const rest = deltas.slice(WHY_ROWS).reduce((a, d) => a + d.v, 0);
+    if (Math.abs(rest) >= 1e6) shown.push({ k: 'rest', v: rest });
+    const scale = Math.max(...shown.map(d => Math.abs(d.v)), 1);
+    const avgValue = Object.values(lp).reduce((a, v) => a + v, 0);
+    const gap = t.value - avgValue;
+    const rows = shown.map(d => {
+      const label = d.k === 'rest' ? 'Everything else' : PART_LABELS[d.k] || d.k;
+      const sub = d.k === 'rest' ? '' : why[d.k] || '';
+      const w = (Math.abs(d.v) / scale * 50).toFixed(1);
+      return `<div class="fv-why-lab">${esc(label)}${sub ? `<small>${esc(sub)}</small>` : ''}</div>
+        <div class="fv-why-track" title="${esc(label)}: ${signedBig(d.v)} against the average franchise"><i class="${cls(d.v)}" style="width:${w}%"></i></div>
+        <div class="fv-why-val ${cls(d.v)}">${signedBig(d.v)}</div>`;
+    }).join('');
+
+    // This season's money: in, out, and what decides the sign.
+    const p0 = y0.profit, tax0 = y0.tax || 0;
+    let season = `This season, projected: <b>${yen(y0.revenue)}</b> in, <b>${yen(y0.costs)}</b> out, <b class="${cls(p0)}">${signedYen(p0)}</b>.`;
+    if (p0 < 0 && tax0 > -p0) season += ` The luxury tax (<b>${yen(tax0)}</b>) is the whole loss: without it, <b class="up">${signedYen(p0 + tax0)}</b>.`;
+    else if (p0 < 0) season += ` Revenue is ${yen(Math.abs(y0.revenue - avgY0('revenue')))} ${y0.revenue < avgY0('revenue') ? 'below' : 'above'} average and payroll ${yen(Math.abs(y0.payroll - avgY0('payroll')))} ${y0.payroll < avgY0('payroll') ? 'below' : 'above'}.`;
+    const path = t.years.map(y => y.profit);
+    if (path.length > 1 && Math.abs(path[path.length - 1] - path[0]) >= 50e6) {
+      const last = t.years[t.years.length - 1];
+      season += ` Profit goes ${path.map(v => `<b class="${cls(v)}">${signedYen(v)}</b>`).join(' → ')} by ${esc(last.season)}`
+        + (Math.abs(last.tax - tax0) >= 50e6 ? `, with the tax at ${yen(last.tax)}` : Math.abs(last.revenue - y0.revenue) >= 50e6 ? `, with revenue at ${yen(last.revenue)}` : '') + '.';
+    }
+
+    return `<div class="fv-why">
+        <div class="fv-why-hd">Worth <b>${yen(t.value, 'B')}</b>, <b class="${cls(gap)}">${big(Math.abs(gap))} ${gap < 0 ? 'less' : 'more'}</b> than the average franchise (${yen(avgValue, 'B')}). What makes the difference:</div>
+        <div class="fv-why-rows">${rows}</div>
+        <div class="fv-why-note">Each line counts in the next three seasons' profit and again in the sale price after them, which is most of the value. So a payroll or tax bill counts twice.</div>
+      </div>
+      <div class="fv-sum">${season}</div>`;
+  }
+
   function detail(t) {
     const yrs = t.years;
     const head = ['Season', 'Strength', 'Proj W', 'Playoffs', '2nd rd', 'Title', 'Stars', 'Market', 'Buzz',
@@ -166,7 +242,7 @@
         `${p.year} ${p.orig === t.team ? 'own' : esc(p.orig)}${p.share < 1 ? ` (theirs ${Math.round(p.share * 100)}% of the time)` : ''}, projected ${ord(p.slot)}, about ${Math.round(p.ovr)} OVR`).join('; ')}.</div>` : '';
     const mp = t.mood_parts;
     const moodLine = mp ? `<div class="fv-sum">Mood <b>${pct((t.mood || 0) * 100)}</b> over fair value: ${MOOD_PARTS.map(([k, label]) => `${label} ${pct(mp[k] * 100)}`).join(', ')}${Math.abs(mp.news + mp.form + mp.streak + mp.glow - (t.mood || 0)) > 1e-4 ? ', capped' : ''}.</div>` : '';
-    return chartHtml + keyStats + `<details class="fv-more"><summary>Valuation detail</summary>` + moodLine + edgeLine + pickLine + faHtml + `<div class="fv-sum">
+    return chartHtml + keyStats + whyHtml(t) + `<details class="fv-more"><summary>Valuation detail</summary>` + moodLine + edgeLine + pickLine + faHtml + `<div class="fv-sum">
         Value <b>${yen(t.value, 'B')}</b> = PV of profit <b>${signedYen(t.pv_in - t.pv_out)}</b>
         + PV of a sale after ${last} <b>${yen(t.pv_sale, 'B')}</b>
         (sale price ${yen(t.sale, 'B')}, ${t.expected_titles.toFixed(2)} expected titles in its six-season brand window).
