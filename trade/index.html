@@ -68,6 +68,7 @@
     .th-filters .ui-select { height: 2rem; font-size: var(--text-sm); width: auto; }
     .th-search { width: 14rem; }
     .th-num { width: 5.5rem; }
+    .th-check[hidden] { display: none; }
     .th-check { display: inline-flex; align-items: center; gap: var(--space-1); font-size: var(--text-sm); color: var(--text-secondary); cursor: pointer; }
     .th-pos { display: inline-flex; gap: 2px; }
     .th-pos button { padding: var(--space-1) var(--space-2); font: inherit; font-size: var(--text-sm); color: var(--text-muted);
@@ -130,6 +131,14 @@
     .th-stand-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
     .th-stand-label { width: 6rem; font-size: var(--text-sm); color: var(--text-muted); }
     .th-stand-row .ui-segmented { flex-wrap: wrap; }
+    .th-wants { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+    .th-wants .th-pos { flex-wrap: wrap; }
+    .th-match { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); padding: var(--space-2) 0; border-bottom: 1px solid var(--border); }
+    .th-match:last-child { border-bottom: 0; }
+    .th-match img { width: 24px; height: 24px; object-fit: contain; }
+    .th-match > a { font-weight: 700; color: var(--text-primary); }
+    .th-match-assets { flex: 1; min-width: 12rem; font-size: var(--text-sm); color: var(--text-secondary); }
+    .th-teams-filter { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-bottom: var(--space-4); }
     .th-stand-row .ui-input { flex: 1; min-width: 12rem; max-width: 34rem; height: 2rem; font-size: var(--text-sm); }
     .th-desk-section + .th-desk-section { margin-top: var(--space-6); }
     .th-stance .ui-segmented > button { padding: 2px var(--space-2); font-size: var(--text-xs); }
@@ -212,6 +221,8 @@
     const STANCE_ORDER = { shopping: 0, listening: 1, off_limits: 2, '': 3 };
     const DIRECTIONS = { buying: 'Buying', retooling: 'Retooling', selling: 'Selling' };
     const SALARY_AIMS = { take_on: 'Taking on salary', shed: 'Shedding salary' };
+    const WANT_POSITIONS = ['PG', 'SG', 'SF', 'PF', 'C'];
+    const WANT_ASSETS = { picks: 'Picks', young: 'Young players', vets: 'Win-now vets', expiring: 'Expiring contracts', cap_relief: 'Cap relief' };
     const FA_HOLDS = ['UFA', 'RFA'];
 
     // ── Small helpers ───────────────────────────────────────────────────────
@@ -245,6 +256,50 @@
     function motiveLabel(m) {
       if (!m) return '';
       return [DIRECTIONS[m.direction], SALARY_AIMS[m.salary]].filter(Boolean).join(' · ');
+    }
+    // "Wants C, PF, picks"
+    function wantsLabel(m) {
+      if (!m) return '';
+      const w = [...(m.wants_positions || []), ...(m.wants_assets || []).map(a => (WANT_ASSETS[a] || a).toLowerCase())];
+      return w.length ? `Wants ${w.join(', ')}` : '';
+    }
+    // Does a listed asset fit what a team is looking for? A pick fits a team
+    // that wants picks. A player has to play a wanted position (when any are
+    // set) and be one of the wanted kinds of player (when any are set). Cap
+    // relief is about payroll, not an asset, so it matches nothing here.
+    const YOUNG_MAX = 24, VET_MIN = 29;
+    const ASSET_TEST = {
+      young: r => r.age != null && r.age <= YOUNG_MAX,
+      vets: r => r.age != null && r.age >= VET_MIN,
+      expiring: r => r.yearsLeft === 1,
+    };
+    function wantsMatch(m, r) {
+      const pos = (m && m.wants_positions) || [], assets = (m && m.wants_assets) || [];
+      if (r.kind === 'pick') return assets.includes('picks');
+      const kinds = assets.filter(a => ASSET_TEST[a]);
+      if (!pos.length && !kinds.length) return false;
+      if (pos.length && !r.posList.some(p => pos.includes(p))) return false;
+      return !kinds.length || kinds.some(a => ASSET_TEST[a](r));
+    }
+    const hasWants = m => !!(m && ((m.wants_positions || []).length || (m.wants_assets || []).length));
+    // Toggle buttons for a multi-choice list; onChange gets the new list.
+    function toggles(options, selected, onChange, label) {
+      const g = document.createElement('span');
+      g.className = 'th-pos';
+      g.setAttribute('role', 'group');
+      if (label) g.setAttribute('aria-label', label);
+      let cur = [...selected];
+      options.forEach(([v, text]) => {
+        const b = document.createElement('button');
+        b.type = 'button'; b.textContent = text; b.setAttribute('aria-pressed', String(cur.includes(v)));
+        b.addEventListener('click', () => {
+          cur = cur.includes(v) ? cur.filter(x => x !== v) : [...cur, v];
+          b.setAttribute('aria-pressed', String(cur.includes(v)));
+          onChange(options.map(o => o[0]).filter(x => cur.includes(x)));
+        });
+        g.appendChild(b);
+      });
+      return g;
     }
     function seg(options, value, onPick, label) {
       const g = document.createElement('div');
@@ -441,7 +496,7 @@
       return fit && fit.single_leg ? Math.max(...sals) : sals.reduce((a, b) => a + b, 0);
     }
 
-    const F = { q: '', scope: 'listed', kind: 'all', pos: [], team: '', from: '', contract: '', fits: '',
+    const F = { q: '', scope: 'listed', kind: 'all', pos: [], team: '', from: '', contract: '', fits: '', wants: false,
                 ovrMin: '', ageMax: '', salMax: '', hideMine: true, extra: [] };
     let cols = [];             // extra column keys from FIELDS
     let sort = { key: 'stance', dir: 1 };
@@ -454,6 +509,7 @@
       if (F.hideMine && myTeam && r.team === myTeam) return false;
       if (F.team && r.team !== F.team) return false;
       if (F.q && !nameKey(r.name).includes(nameKey(F.q))) return false;
+      if (F.wants && myTeam && !wantsMatch(normBlock(block[myTeam]).motive, r)) return false;
       if (F.from) {
         const m = normBlock(block[r.team]).motive || {};
         if (m.direction !== F.from && m.salary !== F.from) return false;
@@ -515,6 +571,8 @@
     function renderMarket() {
       const panel = document.getElementById('th-panel-market');
       if (!panel.dataset.built) buildMarketControls(panel);
+      // Set on every render: the market can be built before sign-in resolves.
+      ['th-hide-wrap', 'th-wants-wrap', 'th-fits'].forEach(id => { document.getElementById(id).hidden = !myTeam; });
       const all = marketRows(F.scope === 'everyone');
       all.forEach(r => { if (r.kind === 'player' && r.slug) r.c = contractFacts(r.slug), r.nextSalary = r.c.nextSalary; else r.c = {}; });
       const out = myTeam ? { listed: myOutgoing('listed'), roster: myOutgoing('roster') } : {};
@@ -548,7 +606,7 @@
             case 'pick': return `<td class="th-act">${r.kind === 'player' && r.slug
                 ? `<input type="checkbox" data-cmp="${esc(key)}"${compare.has(key) ? ' checked' : ''} aria-label="Compare ${esc(r.name)}" title="Compare">` : ''}${addable
                 ? `<button type="button" class="ui-btn ui-btn--sm th-add" data-add="${esc(key)}" title="Add to the workbench" aria-label="Add ${esc(r.name)} to the workbench">+</button>` : ''}</td>`;
-            case 'team': return `<td class="th-teamcell"><a href="/teams/${r.team}/">${r.team}</a>${dir ? `<span class="th-dir" title="${esc((m && m.note) || '')}">${esc(dir)}</span>` : ''}</td>`;
+            case 'team': return `<td class="th-teamcell"><a href="/teams/${r.team}/">${r.team}</a>${dir ? `<span class="th-dir" title="${esc([wantsLabel(m), (m && m.note) || ''].filter(Boolean).join(' · '))}">${esc(dir)}</span>` : ''}</td>`;
             case 'name': return `<td class="th-asset">${asset}</td>`;
             case 'stance': return `<td>${stance}</td>`;
             case 'pos': return `<td class="muted">${esc(r.pos || '')}</td>`;
@@ -568,7 +626,9 @@
         return `<tr>${cells}</tr>`;
       }).join('');
       const more = rows.length > 400 ? `<p class="th-count">Showing the first 400. Narrow the filters to see the rest.</p>` : '';
-      const empty = all.length === 0 ? 'Nothing is listed yet.' : 'Nothing matches these filters.';
+      const empty = all.length === 0 ? 'Nothing is listed yet.'
+        : F.wants && myTeam && !hasWants(normBlock(block[myTeam]).motive) ? 'Set what you’re looking for on <a href="#desk">Your desk</a> first.'
+        : 'Nothing matches these filters.';
       const wrap = document.getElementById('th-market-table');
       wrap.innerHTML = rows.length
         ? `<table class="ui-table th-table"><thead><tr>${thead}</tr></thead><tbody>${body}</tbody></table>${more}`
@@ -631,7 +691,7 @@
       if (window.UiSelect && UiSelect.refresh) UiSelect.refresh(sel);
     }
     function applySearch(s) {
-      Object.assign(F, { q: '', scope: 'listed', kind: 'all', pos: [], team: '', from: '', contract: '', fits: '', ovrMin: '', ageMax: '', salMax: '', hideMine: true, extra: [] }, s.F || {});
+      Object.assign(F, { q: '', scope: 'listed', kind: 'all', pos: [], team: '', from: '', contract: '', fits: '', wants: false, ovrMin: '', ageMax: '', salMax: '', hideMine: true, extra: [] }, s.F || {});
       cols = (s.cols || []).filter(k => FIELDS[k]);
       sort = s.sort || { key: 'stance', dir: 1 };
       const panel = document.getElementById('th-panel-market');
@@ -648,6 +708,7 @@
           <input class="ui-input th-search" id="th-q" type="search" placeholder="Search players and picks" aria-label="Search" value="${esc(F.q)}">
           <span id="th-scope"></span>
           <span id="th-kind"></span>
+          <label class="th-check" id="th-wants-wrap" hidden><input type="checkbox" id="th-wants"${F.wants ? ' checked' : ''}> Fits what I’m looking for</label>
           <label class="th-check" id="th-hide-wrap" hidden><input type="checkbox" id="th-hide"${F.hideMine ? ' checked' : ''}> Hide my team</label>
           <span class="th-saved-wrap">
             <select class="ui-select" id="th-saved" aria-label="Saved searches"></select>
@@ -715,6 +776,7 @@
       on('th-age', 'input', e => { F.ageMax = e.target.value; renderMarket(); });
       on('th-sal', 'input', e => { F.salMax = e.target.value; renderMarket(); });
       on('th-hide', 'change', e => { F.hideMine = e.target.checked; renderMarket(); });
+      on('th-wants', 'change', e => { F.wants = e.target.checked; renderMarket(); });
       on('th-add-filter', 'click', () => { F.extra.push({ key: '', op: 'min', val: '' }); renderExtraFilters(); });
       on('th-cols-body', 'change', e => {
         const k = e.target.value;
@@ -740,8 +802,6 @@
         storeSaved(list);
         renderSaved(name);
       });
-      document.getElementById('th-hide-wrap').hidden = !myTeam;
-      document.getElementById('th-fits').hidden = !myTeam;
       document.getElementById('th-cmpbar').addEventListener('click', e => {
         if (e.target.closest('[data-cmp-open]')) openCompare();
         if (e.target.closest('[data-cmp-clear]')) { compare.clear(); renderMarket(); }
@@ -936,8 +996,8 @@
           <img src="${logo(myTeam)}" alt="">
           <div>
             <div class="th-sit-name">${esc(TEAMS[myTeam])}</div>
-            <div class="th-sit-motive">${m && motiveLabel(m)
-              ? motiveLabel(m).split(' · ').map(t => `<span class="ui-chip ui-chip--sm">${esc(t)}</span>`).join('')
+            <div class="th-sit-motive">${m && (motiveLabel(m) || wantsLabel(m))
+              ? [...(motiveLabel(m) ? motiveLabel(m).split(' · ') : []), wantsLabel(m)].filter(Boolean).map(t => `<span class="ui-chip ui-chip--sm">${esc(t)}</span>`).join('')
               : '<a href="#desk" class="th-quiet">Set where you stand</a>'}</div>
           </div>
         </div>
@@ -971,7 +1031,10 @@
       b.picks.forEach(p => picks.set(pk(p.year, p.round, pickOrig(team, p)), { stance: p.stance || 'listening', notes: p.notes || '' }));
       b.off_limits.picks.forEach(p => picks.set(pk(p.year, p.round, pickOrig(team, p)), { stance: 'off_limits', notes: p.notes || '' }));
       const m = b.motive || {};
-      desk = { players, picks, extra, motive: { direction: m.direction || null, salary: m.salary || null, note: m.note || '' } };
+      desk = { players, picks, extra, motive: {
+        direction: m.direction || null, salary: m.salary || null,
+        wants_positions: m.wants_positions || [], wants_assets: m.wants_assets || [], note: m.note || '',
+      } };
       announced = listedNow(team);
       const r = await fetch(`/api/picks/${team}`).then(r => r.ok ? r.json() : []).catch(() => []);
       deskPicks = (Array.isArray(r) ? r : []).filter(p => !p.player && !p.legacy && (!p.owner || p.owner === team))
@@ -1099,6 +1162,7 @@
             }
             setSave('Saved', 'ok');
             renderAnnounce();
+            renderDeskMatches();
             renderSituation();
             renderMarket();
             renderTeams();
@@ -1148,6 +1212,7 @@
           </div>
         </div>
         <section class="th-stand" id="th-stand"><h2 class="ui-section-title">Where you stand</h2></section>
+        <section class="th-desk-section" id="th-matches"></section>
         <section class="th-desk-section"><h2 class="ui-section-title">Players</h2><div class="ui-table-wrap"><table class="ui-table th-table"><thead><tr>
           <th>Player</th><th>Pos</th><th class="num">OVR</th><th class="num">Age</th><th class="num">Salary</th><th>Contract</th><th>Stance</th><th>Note</th>
         </tr></thead><tbody id="th-desk-players"></tbody></table></div></section>
@@ -1171,6 +1236,14 @@
         v => { desk.motive.direction = v; queueSave('motive'); }, 'Direction'));
       row('Payroll', seg([[null, 'Not set'], ...Object.entries(SALARY_AIMS)], desk.motive.salary,
         v => { desk.motive.salary = v; queueSave('motive'); }, 'Payroll'));
+      const wants = document.createElement('div');
+      wants.className = 'th-wants';
+      wants.append(
+        toggles(WANT_POSITIONS.map(p => [p, p]), desk.motive.wants_positions,
+          v => { desk.motive.wants_positions = v; queueSave('motive'); }, 'Positions you want'),
+        toggles(Object.entries(WANT_ASSETS), desk.motive.wants_assets,
+          v => { desk.motive.wants_assets = v; queueSave('motive'); }, 'Assets you want'));
+      row('Looking for', wants);
       const mnote = document.createElement('input');
       mnote.className = 'ui-input'; mnote.type = 'text'; mnote.maxLength = 200;
       mnote.placeholder = 'e.g. vets for picks, can absorb up to $20M';
@@ -1212,15 +1285,56 @@
       });
       if (!deskPicks.length) pb.innerHTML = '<tr><td colspan="4" class="ui-empty">No picks.</td></tr>';
 
-      if (!canWrite) panel.querySelectorAll('button, input, select').forEach(n => { if (n.id !== 'th-desk-team') n.disabled = true; });
+      renderDeskMatches();
+      if (!canWrite) panel.querySelectorAll('#th-stand button, #th-stand input, #th-desk-players button, #th-desk-players input, #th-desk-picks button, #th-desk-picks input')
+        .forEach(n => { n.disabled = true; });
     }
 
+    // Teams whose "looking for" fits something the desk's team has listed.
+    // Read from the saved block, so it follows each save.
+    function renderDeskMatches() {
+      const box = document.getElementById('th-matches');
+      if (!box || !desk) return;
+      const team = deskTeam;
+      const mine = marketRows(false).filter(r => r.team === team && r.stance && r.stance !== 'off_limits');
+      const hits = ABBRS.filter(t => t !== team)
+        .map(t => { const m = normBlock(block[t]).motive; return { t, m, assets: mine.filter(r => wantsMatch(m, r)) }; })
+        .filter(x => x.assets.length)
+        .sort((a, b) => b.assets.length - a.assets.length || a.t.localeCompare(b.t));
+      const body = !mine.length ? '<p class="th-quiet">List players or picks below to see which teams want them.</p>'
+        : !hits.length ? '<p class="th-quiet">No team is looking for what you’ve listed yet.</p>'
+        : hits.map(({ t, m, assets }) => `<div class="th-match">
+            <img src="${logo(t)}" alt=""><a href="/teams/${t}/">${esc(TEAMS[t])}</a>
+            <span class="th-quiet">${esc([motiveLabel(m), wantsLabel(m)].filter(Boolean).join(' · '))}</span>
+            <span class="th-match-assets">${assets.map(r => esc(r.name)).join(', ')}</span>
+            <button type="button" class="ui-btn ui-btn--sm" data-see="${t}">See their listings</button>
+          </div>`).join('');
+      box.innerHTML = `<h2 class="ui-section-title">Teams that want what you’re listing</h2>${body}`;
+    }
+    document.getElementById('th-panel-desk').addEventListener('click', e => {
+      const b = e.target.closest('#th-matches [data-see]');
+      if (b) setMarketTeam(b.dataset.see);
+    });
+
     // ── Teams ───────────────────────────────────────────────────────────────
+    let teamsWant = [];   // the Teams tab's "want" filter: positions and asset keys
     function renderTeams() {
       const panel = document.getElementById('th-panel-teams');
+      if (!panel.dataset.built) {
+        panel.dataset.built = '1';
+        panel.innerHTML = '<div class="th-teams-filter"><span class="th-quiet">Teams that want</span></div><div id="th-teams-body"></div>';
+        const bar = panel.firstElementChild;
+        const pick = v => { teamsWant = v; renderTeams(); };
+        let pos = [], assets = [];
+        bar.append(
+          toggles(WANT_POSITIONS.map(p => [p, p]), [], v => { pos = v; pick([...pos, ...assets]); }, 'Positions wanted'),
+          toggles(Object.entries(WANT_ASSETS), [], v => { assets = v; pick([...pos, ...assets]); }, 'Assets wanted'));
+      }
+      const wants = t => { const m = normBlock(block[t]).motive || {}; return [...(m.wants_positions || []), ...(m.wants_assets || [])]; };
+      const shown = ABBRS.filter(t => !teamsWant.length || wants(t).some(w => teamsWant.includes(w)));
       const groups = [['buying', 'Buying'], ['retooling', 'Retooling'], ['selling', 'Selling'], ['', 'Not saying']];
-      panel.innerHTML = groups.map(([dir, title]) => {
-        const teams = ABBRS.filter(t => ((normBlock(block[t]).motive || {}).direction || '') === dir);
+      document.getElementById('th-teams-body').innerHTML = (shown.length ? '' : '<p class="ui-empty">No team has said it wants that.</p>') + groups.map(([dir, title]) => {
+        const teams = shown.filter(t => ((normBlock(block[t]).motive || {}).direction || '') === dir);
         if (!teams.length) return '';
         return `<section class="th-teams-group"><h2 class="ui-section-title">${title} <span class="th-quiet">${teams.length}</span></h2>
           <div class="th-team-grid">${teams.map(teamCard).join('')}</div></section>`;
@@ -1246,6 +1360,7 @@
       return `<article class="th-team-card" data-team="${t}">
         <div class="th-team-top"><img src="${logo(t)}" alt=""><a href="/teams/${t}/">${esc(TEAMS[t])}</a></div>
         ${aim ? `<div><span class="ui-chip ui-chip--sm">${esc(aim)}</span></div>` : ''}
+        ${hasWants(m) ? `<div class="th-team-line">${esc(wantsLabel(m))}</div>` : ''}
         ${m.note ? `<div class="th-team-note">${esc(m.note)}</div>` : ''}
         ${capLine ? `<div class="th-team-line">${esc(capLine)}</div>` : ''}
         <div class="th-team-line">${e ? `Roster ${e.roster} · ` : ''}${listed ? `${listed} listed${shopping ? `, ${shopping} shopping` : ''}` : 'Nothing listed'}</div>
