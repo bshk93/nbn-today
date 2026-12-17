@@ -513,6 +513,7 @@ def main():
     print(f"Looking up {len(targets)} players...")
 
     results, unmatched, junk_positions, unknown_teams = {}, [], [], set()
+    waiting_on_feed = 0
     for slug in targets:
         if slug in MANUAL_SKIP:
             continue
@@ -520,6 +521,13 @@ def main():
         p, via = match_player(slug, bios.get(slug), last, by_page, by_name)
         if not p:
             unmatched.append(slug)
+            continue
+        # A snapshot from 2K's own change log (build/import_2k_changelog.py)
+        # is newer than anything the feed had before that day. Until the
+        # feed's copy of this player is at least that new, it would only
+        # undo the patch, so the player is left alone (OVR included).
+        if last and last.get("source") == "changelog" and (p.get("lastUpdated") or "")[:10] < last["date"]:
+            waiting_on_feed += 1
             continue
         attrs = convert_attrs(p.get("attributes"))
         if not attrs:
@@ -543,6 +551,8 @@ def main():
         }
 
     print(f"\nMatched {len(results)}/{len(targets)}.")
+    if waiting_on_feed:
+        print(f"{waiting_on_feed} player(s) kept at their change-log snapshot until the feed catches up.")
     if junk_positions:
         print(f"\n{len(junk_positions)} invalid position value(s) dropped:")
         for slug, raw, kept in junk_positions:
