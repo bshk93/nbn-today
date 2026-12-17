@@ -1758,44 +1758,49 @@ const NAV_SECTIONS = [
   { label: 'Season', icon: 'calendar', items: [
     { title: 'Calendar', href: '/calendar', icon: 'calendar' },
     { title: 'Standings & Playoffs', href: '/standings', icon: 'standings' },
-    { title: 'Award Race', href: '/awards/race/', icon: 'flag' },
-    { title: 'Players of the Week', href: '/awards/weekly/', icon: 'medal', keywords: ['player of the week', 'player of the month', 'potw', 'potm', 'weekly awards'] },
+    // One row for this season's awards; the two pages tab between each other.
+    { title: 'Awards', href: '/awards/race/', icon: 'flag', also: ['/awards/weekly'], keywords: ['award race', 'mvp race', 'dpoy', 'roty', '6moy', 'mip'] },
+    { title: 'Players of the Week', href: '/awards/weekly/', icon: 'medal', searchOnly: true, keywords: ['player of the week', 'player of the month', 'potw', 'potm', 'weekly awards'] },
     { title: 'Draft Lottery', href: '/lottery/', icon: 'dice', keywords: ['lottery odds', 'tank', 'tankathon', 'draft order'] },
     { title: 'Injuries', href: '/injuries/', icon: 'medical', keywords: ['injury report', 'hurt', 'out'] },
+    // The league's record of every move, filterable back through every season.
+    { title: 'Transactions', href: '/transactions', icon: 'doc-lines', keywords: ['ledger', 'signings', 'releases', 'moves', 'offer sheets'] },
     { title: 'Season Stats', href: '/stats/seasons', icon: 'bar-chart' },
   ] },
   { label: 'Front Office', icon: 'swap', items: [
+    { title: 'Trade', href: '/trade/', icon: 'versus', keywords: ['trade hub', 'trade block', 'tradeblock', 'trading block', 'trade builder', 'trade machine', 'trade simulator', 'propose a trade', 'trc', 'trade market', 'shopping'] },
     { title: 'Free Agency', href: '/free-agency/', icon: 'pen' },
     { title: 'Extensions', href: '/extensions/', icon: 'doc-plus' },
-    { title: 'Transactions', href: '/transactions', icon: 'doc-lines' },
-    { title: 'Trade', href: '/trade/', icon: 'versus', keywords: ['trade hub', 'trade block', 'tradeblock', 'trading block', 'trade builder', 'trade machine', 'trade simulator', 'propose a trade', 'trc', 'trade market', 'shopping'] },
     { title: 'Transaction Simulator', href: '/transaction-sim/', icon: 'calculator', keywords: ['signing simulator', 'offer sheet', 'extension check'] },
-    { title: 'Cap Summary', href: '/cap-summary/', icon: 'money' },
+    // Cap Summary is League Rosters' fourth view, a page of its own it links to.
+    { title: 'League Rosters', href: '/teams/rosters/', icon: 'basketball', also: ['/cap-summary'], keywords: ['all rosters', 'rosters', 'salaries', 'contracts', 'payrolls', 'cap sheet'] },
+    { title: 'Cap Summary', href: '/cap-summary/', icon: 'money', searchOnly: true, keywords: ['cap breakdown', 'cap holds', 'dead cap', 'future salaries'] },
     { title: 'Franchise Finances', href: '/finances/', icon: 'line-chart', keywords: ['finances', 'front office ledger', 'franchise value', 'share price', 'market cap', 'fair value', 'attendance', 'profit', 'revenue', 'arena naming rights'] },
   ] },
   { label: 'History', icon: 'trophy', items: [
-    { title: 'Season Summary', href: '/season-summary', icon: 'scroll' },
     { title: 'Hall of Champions', href: '/champions/', icon: 'trophy' },
     { title: 'Hall of Fame', href: '/hof', icon: 'star' },
-    { title: 'Awards', href: '/awards/', icon: 'medal' },
-    { title: 'Season Recaps', href: '/recap/', icon: 'tape' },
+    // Past award winners are Season Summary's second tab (/awards/YY-YY/ too).
+    { title: 'Season Summary', href: '/season-summary', icon: 'scroll', also: ['/awards'] },
+    { title: 'Award Winners', href: '/awards/', icon: 'medal', searchOnly: true, keywords: ['past awards', 'mvp history', 'all-nbn'] },
+    // A recap is one team's season: team pages link each season's.
+    { title: 'Season Recaps', href: '/recap/', icon: 'tape', searchOnly: true },
     { title: 'Draft', href: '/draft', icon: 'clipboard-list' },
     // The live draft and the guide matter one week a year; /draft links both.
     { title: 'Draft Live', href: '/draft/live/', icon: 'live', searchOnly: true },
     { title: 'Draft Guide', href: '/draft/guide/', icon: 'guide', searchOnly: true },
+    { title: 'Owners', href: '/owners', icon: 'owner' },
   ] },
   { label: 'Stats', icon: 'bar-chart', items: [
     // Searchable, but not a row: Teams is its own entry at the top of the
     // sidebar, opening the division panel (_buildTeamsEntry).
     { title: 'Teams', href: '/teams', icon: 'basketball', searchOnly: true },
     { title: 'Compare Teams', href: '/teams/compare/', icon: 'compare', searchOnly: true, keywords: ['team comparison', 'team vs team', 'matchup'] },
-    { title: 'League Rosters', href: '/teams/rosters/', icon: 'basketball', searchOnly: true, keywords: ['all rosters', 'rosters', 'salaries', 'contracts', 'payrolls', 'cap sheet'] },
     // Players and Stat Lab each stand for a few pages; their own pages link the
     // rest (tabs on /players, cards on /stats/), which stay searchable here.
     { title: 'Players', href: '/players', icon: 'jersey', also: ['/compare', '/ratings-changes'] },
     { title: 'Compare Players', href: '/compare/', icon: 'compare', searchOnly: true },
     { title: 'Ratings Changes', href: '/ratings-changes/', icon: 'trend-bars', searchOnly: true },
-    { title: 'Owners', href: '/owners', icon: 'owner' },
     { title: 'Stat Lab', href: '/stats/', icon: 'list', also: ['/h2h', '/frivolities'], keywords: ['stats', 'leaders', 'leaderboards', 'explore'] },
     { title: 'Career Leaders', href: '/stats/totals', icon: 'steps', searchOnly: true },
     { title: 'Single-Game Highs', href: '/stats/highs', icon: 'spike', searchOnly: true },
@@ -1815,7 +1820,7 @@ const NAV_SECTIONS = [
   { label: 'NB¥ Corner', icon: 'yen', items: [
     { title: 'NB¥ Balances', href: '/nbyen/', icon: 'yen' },
     { title: 'Betting — bets, Pick\'em, futures', short: 'Betting', href: '/bet/', icon: 'dice' },
-    { title: "Pick'em", href: '/bet/#pickem', icon: 'target', keywords: ['pickem', 'lineup', 'fantasy'] },
+    { title: "Pick'em", href: '/bet/#pickem', icon: 'target', searchOnly: true, keywords: ['pickem', 'lineup', 'fantasy'] },
     { title: 'Futures', href: '/bet/#futures', icon: 'line-chart', searchOnly: true },
     { title: 'Wall Street', href: '/invest', icon: 'candles' },
     { title: 'Donations', href: '/donations/', icon: 'heart' },
@@ -1851,9 +1856,6 @@ const NAV_SECTIONS = [
   { label: 'About', icon: 'people', hub: '/about/', items: [
     { title: 'About', href: '/about/', icon: 'people', searchOnly: true },
     { title: 'Members', href: '/members/', icon: 'people', desc: 'Everyone in NBN: tenures, teams, achievements and rings.' },
-    { title: 'Roles & Permissions', href: '/roles', icon: 'key', desc: 'Who can do what: roles, committees and permissions.' },
-    { title: 'Constitution', href: '/constitution/', icon: 'charter', desc: 'The founding document of the league.' },
-    { title: 'Rulebook', href: '/rulebook/', icon: 'book', desc: 'The salary cap, trades, free agency, extensions and the draft.' },
     // Searchable, but its own entry in the sidebar's account menu (_buildAccount).
     { title: 'Change Log', href: '/changelog', icon: 'tag', searchOnly: true },
     // Searchable, but its own entry at the top of the sidebar (_buildInboxEntry).
@@ -1862,13 +1864,16 @@ const NAV_SECTIONS = [
   ] },
   { label: 'League Office', icon: 'briefcase', hub: '/office/', items: [
     { title: 'League Office', href: '/office/', icon: 'briefcase', searchOnly: true },
-    { title: 'Proposals', href: '/proposals/', icon: 'vote', desc: 'Rule proposals up for a vote.' },
-    { title: 'Suggestions', href: '/suggestions/', icon: 'bulb', desc: 'Suggest a change to NBN, and see what the league thinks of it.' },
-    { title: 'League Office Memos', short: 'Memos', href: '/memos/', icon: 'envelope', desc: 'Memos from the league office to the league.' },
+    { title: 'Rulebook', href: '/rulebook/', icon: 'book', desc: 'The salary cap, trades, free agency, extensions and the draft.' },
     { title: 'League Settings', href: '/cap-settings/', icon: 'gear',
       keywords: ['cap settings', 'salary cap', 'apron', 'minimum salary', 'league year'],
       desc: 'The cap, aprons and minimum salaries by season, and the rookie scale.' },
     { title: 'Rookie Scale', href: '/cap-settings/#rookie-scale', icon: 'ruler', searchOnly: true },
+    { title: 'Constitution', href: '/constitution/', icon: 'charter', desc: 'The founding document of the league.' },
+    { title: 'Roles & Permissions', href: '/roles', icon: 'key', desc: 'Who can do what: roles, committees and permissions.' },
+    { title: 'Proposals', href: '/proposals/', icon: 'vote', desc: 'Rule proposals up for a vote.' },
+    { title: 'Suggestions', href: '/suggestions/', icon: 'bulb', desc: 'Suggest a change to NBN, and see what the league thinks of it.' },
+    { title: 'League Office Memos', short: 'Memos', href: '/memos/', icon: 'envelope', desc: 'Memos from the league office to the league.' },
     { title: 'Strikes', href: '/strikes/', icon: 'warning', roles: ['bod'], desc: 'Who has a strike, and what for.' },
     { title: 'Backlog', href: '/backlog/', icon: 'checklist', roles: [], desc: 'The working list of what needs doing on the site.' },
   ] },

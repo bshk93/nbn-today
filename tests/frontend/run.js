@@ -122,8 +122,8 @@ const PAGES = [
   { path: '/teams/rosters/#okc-picks', selector: '.lr-tok',        min: 5,  what: "a team's draft picks" },
   { path: '/committees/',             selector: '.cmte',           min: 4,  what: 'a card per committee' },
   // Hub pages draw their cards from NAV_SECTIONS (hub.js); gated cards don't count.
-  { path: '/office/',                 selector: '.ui-hub-card:not([hidden])', min: 4, what: 'a card per League Office page' },
-  { path: '/about/',                  selector: '.ui-hub-card:not([hidden])', min: 5, what: 'a card per About page' },
+  { path: '/office/',                 selector: '.ui-hub-card:not([hidden])', min: 7, what: 'a card per League Office page' },
+  { path: '/about/',                  selector: '.ui-hub-card:not([hidden])', min: 2, what: 'a card per About page' },
   { path: '/media/',                  selector: '.ui-hub-card:not([hidden])', min: 4, what: 'a card per Media page' },
   { path: '/games/',                  selector: '.ui-hub-card:not([hidden])', min: 4, what: 'a card per game' },
   { path: '/committees/rosters/',      selector: '#comp-body tr',   min: 30, what: 'a row per team on the Compliance tab' },

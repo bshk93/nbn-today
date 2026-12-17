@@ -3236,6 +3236,9 @@
       if (p.PHOTO_URL) {
         const img = document.createElement('img');
         img.className = 'player-photo-sm';
+        // ~1,000 rows: eager photos meant ~900 third-party requests on load,
+        // and basketball-reference answers a burst like that with 429s.
+        img.loading = 'lazy';
         img.src = p.PHOTO_URL;
         img.alt = '';
         img.onerror = function() {

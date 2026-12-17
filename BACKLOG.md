@@ -628,6 +628,25 @@ Futures markets shipped 2026-09-25 (`docs/nbyen-economy.md` § 4a). Left:
   outcome while it has an open TRC request (but the pause itself leaks that a
   trade is coming). Decide once there's real trading to look at.
 
+### [P3] Two share prices for the same team: Wall Street and Franchise Finances
+`/invest` (Wall Street, NB¥ Corner) trades on its own price
+(`/api/invest/market`); `/finances` (Front Office) shows a different one, the
+fair value (`/api/fair-value`). Same teams, two numbers. The user would like
+the fair value to be the real trading price, and kept the two pages in
+separate sidebar sections for now so they read as different things
+(2026-12-17). Two worries to design around before that:
+
+- **Arbitrage.** Fair value moves only when the build runs, so anyone who
+  watched the stream or saw a transaction land knows the direction first.
+  Strongest fix: fill every order at the *next* published price, not the
+  current one. Weaker extras: lock trading from stream start until the build
+  publishes, and after a transaction until the rebuild.
+- **Getting rich too fast.** Fair value jumps (fine for the model,
+  `fair-value-jumpiness` ruling), which makes it a volatile thing to trade.
+  Brakes: a bid/ask spread of a few percent, a cap on holdings per team, a
+  daily trade limit, no leverage or shorting. Every balance change goes
+  through `nbn-api/routers/wallet.py` (`docs/nbyen-economy.md`).
+
 ---
 
 ### [P2] Commit the timers that exist only on the server

@@ -67,10 +67,13 @@
     <header class="ui-header">
       <h1 class="ui-title">Players of the Week</h1>
       <div class="ui-header-actions pow-controls">
-        <a class="ui-btn ui-btn--sm ui-btn--ghost" href="/awards/race/">Award Race</a>
         <select class="ui-select" id="season" aria-label="Season"></select>
       </div>
     </header>
+    <nav class="ui-tabs" aria-label="Award pages">
+      <a class="ui-tab" href="/awards/race/">Award Race</a>
+      <a class="ui-tab active" aria-current="page" href="/awards/weekly/">Players of the Week</a>
+    </nav>
     <p class="pow-note" id="note"></p>
     <div id="body"><div class="ui-loading">Loading…</div></div>
   </div>

@@ -258,6 +258,11 @@
       .lr-pay a { grid-template-columns: 3.5rem minmax(0, 1fr) 4.5rem; gap: var(--space-2); padding: var(--space-1) var(--space-3); }
       .lr-pay .nick { display: none; }
     }
+    /* Four views don't fit a phone as a pill; give the switch the full row. */
+    @media (max-width: 480px) {
+      .ui-header-actions, .ui-segmented { width: 100%; }
+      .ui-segmented > * { flex: 1; text-align: center; padding-inline: var(--space-1); }
+    }
   </style>
   <script src="/league-time.js"></script>
   <script src="/names.js"></script>
@@ -276,6 +281,8 @@
           <button data-view="team" aria-pressed="true">One team</button>
           <button data-view="compare" aria-pressed="false">Compare</button>
           <button data-view="payrolls" aria-pressed="false">All payrolls</button>
+          <!-- The fourth view is its own page: every hold and option year, by season. -->
+          <a href="/cap-summary/">Cap summary</a>
         </div>
       </div>
     </header>
