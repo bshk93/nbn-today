@@ -442,6 +442,11 @@
         height: 1.05rem;
       }
     }
+    /* Four views don't fit a phone as a pill; give the switch the full row. */
+    @media (max-width: 480px) {
+      .ui-header-actions, .ui-segmented { width: 100%; }
+      .ui-segmented > * { flex: 1; text-align: center; padding-inline: var(--space-1); }
+    }
   </style>
   <script src="/league-time.js"></script>
   <script src="/names.js"></script>
@@ -454,7 +459,15 @@
     <header class="ui-header">
       <div>
         <h1 class="ui-title">Cap Summary</h1>
-        <p class="ui-subtitle">Tap a cell for detail, or the arrow to test exclusions.</p>
+      </div>
+      <!-- League Rosters' views; this page is the fourth. -->
+      <div class="ui-header-actions">
+        <div class="ui-segmented" role="group" aria-label="View">
+          <a href="/teams/rosters/">One team</a>
+          <a href="/teams/rosters/#compare">Compare</a>
+          <a href="/teams/rosters/#payrolls">All payrolls</a>
+          <a class="active" aria-current="page" href="/cap-summary/">Cap summary</a>
+        </div>
       </div>
     </header>
 
