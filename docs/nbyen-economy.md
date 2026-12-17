@@ -45,6 +45,7 @@ was cut by ten at launch, so every price in it divides by ten.
 | Buy a stream | 1,000 |
 | A bet | up to 100 per bet |
 | Futures shares | at the market price, plus a 2% fee. No cap unless a bookie sets one on that market |
+| Leak a rumor to @NBNRumorMill | 200 (`rumor`, kept off the public ledger so the leaker stays anonymous; `nbn-api/routers/tweets.py`) |
 
 Themes, avatars and name colours people already own stay theirs. Buying new
 ones is paused (§ 6).
