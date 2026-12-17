@@ -3153,6 +3153,7 @@
       + `<select class="ui-select" id="tw-team" aria-label="Team colour"><option value="">No team</option>`
       + TW_TEAMS.map(t => `<option>${t}</option>`).join('') + `</select>`
       + `<label><input type="checkbox" id="tw-save" checked> Save this identity</label></div>`
+      + `<div class="dash-tw-new-row dash-tw-rumor" id="tw-rumor" hidden>@NBNRumorMill posts it as a quote from an unnamed league source. Nobody sees it came from you. NB¥200.</div>`
       + `<div class="dash-tw-new-row">`
       + `<button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" id="tw-photo-btn">Add photo</button>`
       + `<span class="dash-tw-photo" id="tw-photo-now" hidden><img alt=""><button type="button" aria-label="Remove photo">×</button></span>`
@@ -3216,6 +3217,7 @@
       ctx.querySelector('button').onclick = () => { answer = null; showCtx(); };
       twAnswer = (kind, id, handle) => {
         answer = { kind, id, handle };
+        if (as.value === 'rumor') { as.value = 'self'; sync(); }
         showCtx();
         $('dash-tw-new').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
         text.focus();
@@ -3230,11 +3232,22 @@
       const fill = keep => {
         as.innerHTML = `<option value="self">Post as me (@${esc(ids.self.handle)})</option>`
           + ids.profiles.map(p => `<option value="p${p.id}">${esc(p.name)} (@${esc(p.handle)})</option>`).join('')
-          + `<option value="anon">New identity…</option>`;
+          + `<option value="anon">New identity…</option>`
+          + `<option value="rumor">Leak a rumor (NB¥200)</option>`;
         if (keep && [...as.options].some(o => o.value === keep)) as.value = keep;
         sync();
       };
+      // A rumor goes out as @NBNRumorMill inside a random frame, so it has no
+      // identity, picture, reply or quote, and a shorter limit (RUMOR_MAX).
+      const RUMOR_MAX = 190;
       const sync = () => {
+        const rumor = as.value === 'rumor';
+        $('tw-rumor').hidden = !rumor;
+        text.maxLength = rumor ? RUMOR_MAX : 280;
+        text.placeholder = rumor ? 'What are you hearing?' : "What's happening?";
+        $('tw-photo-btn').hidden = rumor;
+        if (rumor && answer) { answer = null; showCtx(); }
+        if (rumor && photo) { photo = null; showPhoto(); }
         $('tw-anon').hidden = as.value !== 'anon';
         $('tw-forget').hidden = !as.value.startsWith('p');
         const p = picked(), anonSave = as.value === 'anon' && $('tw-save').checked;
@@ -3245,7 +3258,7 @@
         $('tw-pic-btn').textContent = p ? (now ? 'Change picture' : 'Add picture')
           : (pendingPic ? `Picture: ${pendingPic.name.slice(0, 18)}` : 'Add picture');
         $('tw-pic-del').hidden = !now;
-        const left = 280 - text.value.length;
+        const left = (rumor ? RUMOR_MAX : 280) - text.value.length;
         $('tw-count').textContent = left;
         post.disabled = !text.value.trim();
       };
@@ -3321,6 +3334,7 @@
       };
       $('dash-tw-new').addEventListener('submit', e => {
         e.preventDefault();
+        if (as.value === 'rumor') return leak();
         const body = { text: text.value.trim() };
         if (as.value === 'self') body.identity = 'self';
         else if (as.value === 'anon') Object.assign(body, {
@@ -3362,6 +3376,26 @@
           })
           .catch(() => { err.textContent = 'Could not post'; sync(); });
       });
+      function leak() {
+        if (!confirm('Spend NB¥200 to leak this to @NBNRumorMill?')) return;
+        post.disabled = true;
+        err.textContent = '';
+        fetch('/api/tweets/rumor', { method: 'POST', headers: { ...auth, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text: text.value.trim() }) })
+          .then(r => r.json().then(j => ({ ok: r.ok, j })))
+          .then(({ ok, j }) => {
+            if (!ok) {
+              const d = j.detail;
+              err.textContent = typeof d === 'string' ? d : (d && d[0] && d[0].msg) || 'Could not post';
+            } else {
+              onPosted(j);
+              text.value = '';
+              as.value = 'self';
+            }
+            sync();
+          })
+          .catch(() => { err.textContent = 'Could not post'; sync(); });
+      }
     }
 
     // ── Band 1: signed-in only ────────────────────────────────────────────
