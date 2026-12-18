@@ -115,6 +115,14 @@ STOCK_LINES = [
 ]
 WORD_RE = re.compile(r"[a-z']+|\d+")
 RECENT = 100
+# A quoted line (an owner's old promise, a lore callback) lands once. The
+# hundred-tweet window is about two weeks, and @GMWatchNBN ran Rodney McDoom's
+# "championship window through 2027" four times in six weeks, each one just
+# after the last had scrolled out. A quote's words stay spent for QUOTE_DAYS,
+# quoted again or paraphrased, and SPENT_LINES are retired for good.
+QUOTE_DAYS = 60
+QUOTE_RE = re.compile(r'["\u201c]([^"\u201d]{12,})["\u201d]')
+SPENT_LINES = ["window through 2027", "open through 2027", "championship window"]
 
 # Pick'em's scoring keys (as `GET /api/pickem/{date}` serves them) -> box score keys.
 FP_KEYS = {"P": "pts", "3PM": "tpm", "R": "reb", "A": "ast", "S": "stl", "B": "blk", "TO": "tov"}
@@ -240,6 +248,46 @@ def check_repeats(batch: dict, recent: list[dict]) -> list[str]:
             seen_g.setdefault(g, who)
         for s in stock(text, handle):
             seen_s.setdefault(s, who)
+    return problems
+
+
+def quote_grams(text: str, n: int = 4) -> set[str]:
+    # Digits stay in: "championship window through 2027" is the part that repeats.
+    w = words(text)
+    return {" ".join(w[i:i + n]) for i in range(len(w) - n + 1)}
+
+
+def load_quotes(api: str, date: str) -> dict[str, str]:
+    """{4-gram: who} from every quoted line posted in the QUOTE_DAYS before `date`."""
+    cutoff = (Date.fromisoformat(date) - timedelta(days=QUOTE_DAYS)).isoformat()
+    seen, before = {}, None
+    while True:
+        page = load_json(f"{api}/api/tweets?limit={RECENT}" + (f"&before={before}" if before else ""))
+        for t in page:
+            if t["date"] < cutoff or t["handle"] in NO_REPEAT_CHECK:
+                continue
+            for q in QUOTE_RE.findall(t["text"]):
+                for g in quote_grams(q):
+                    seen.setdefault(g, f"@{t['handle']} on {t['date']}")
+        if len(page) < RECENT or page[-1]["date"] < cutoff:
+            return seen
+        before = page[-1]["id"]
+
+
+def check_quotes(batch: dict, quotes: dict[str, str]) -> list[str]:
+    problems, texts = [], {t.get("text") for t in batch["tweets"]}
+    for i, t in enumerate(batch["tweets"], 1):
+        where, text = f"tweet {i} (@{t.get('handle', '?')})", t.get("text", "")
+        if t.get("handle") in NO_REPEAT_CHECK:
+            continue
+        padded = " " + " ".join(words(text)) + " "
+        spent = [s for s in SPENT_LINES if f" {s} " in padded]
+        if spent:
+            problems.append(f"{where}: uses {', '.join(f'\"{x}\"' for x in spent)}, a retired line; "
+                            "find another callback")
+        hits = sorted({f'"{g}" ({quotes[g]})' for g in quote_grams(text) if g in quotes})
+        if hits:
+            problems.append(f"{where}: repeats a quote from the last {QUOTE_DAYS} days: {', '.join(hits[:3])}")
     return problems
 
 
@@ -591,6 +639,7 @@ def main():
                              load_json(f"{args.api}/api/pickem/{batch['date']}")["scoring"])
     recent = load_recent(args.api)
     problems += check_repeats(batch, recent)
+    problems += check_quotes(batch, load_quotes(args.api, batch["date"]))
     problems += check_cast(batch, recent)
     problems += check_charts(batch, args.api)
     if any(t.get("handle") in FACT_HANDLES for t in batch["tweets"]):
