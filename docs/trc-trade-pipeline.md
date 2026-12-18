@@ -147,13 +147,16 @@ count, not a share of the committee.
     actually controls, corrupting the picks conveyance tree rather than just
     waiving a league rule. That gate stays an unconditional 422.
 
-12. **Releases after the trade, added 2026-09-29.** A trade can carry
-    `releases: {team: [slug]}` — players a team releases right after the
-    trade, one it keeps or one it receives (the first ask: UTA taking Jaxson
-    Hayes and cutting him). It lives on `TradeIn` itself, not on the request,
+12. **Releases before the trade, added 2026-09-29.** A trade can carry
+    `releases: {team: [slug]}` — players a team releases as part of the
+    trade. Until 2026-12-18 they were released right after it, and a team
+    could cut a player it received (the first ask: UTA taking Jaxson Hayes
+    and cutting him). Killer ruled on TRC trade #9 that the release comes
+    first, so now it must be a player the team has and isn't trading away.
+    It lives on `TradeIn` itself, not on the request,
     so every trade path gets it: `_trade_release_checks` judges each release
-    against the post-trade rosters inside `_validate_trade`, and `apply_trade`
-    applies each one after the trade as its own ordinary release
+    against the current rosters inside `_validate_trade`, and `apply_trade`
+    applies each one before the trade as its own ordinary release
     (`apply_release`, which the office's release now goes through too: own
     ledger entry, dead cap on the normal payment schedule, the waiver wire).
     The trade's roster-size and Empty Roster Charge checks count the releases

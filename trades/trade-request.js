@@ -232,7 +232,7 @@ function teamPanel(item, team, routed, live) {
       ${sends.join('') || '<div class="tp-none">Nothing</div>'}`;
 
   if (released.length) {
-    html += `<div class="tp-sec"><span>Releases after the trade</span></div>` +
+    html += `<div class="tp-sec"><span>Releases before the trade</span></div>` +
       released.map(s => assetRow({ type: 'player', slug: s }, '', routed.asset[s], false, season)).join('');
   }
 

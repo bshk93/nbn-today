@@ -10,7 +10,7 @@
 //
 // What it still does, unchanged from the simulator's trade mode it replaced:
 // exceptions/TPE, sign-and-trade terms, pick swaps and new protections,
-// sending a protection band, releases after the trade, .xlsx export, Google
+// sending a protection band, releases before the trade, .xlsx export, Google
 // Sheets publish, and Submit to TRC (now the only main button; the rest sit
 // in the ⋯ menu).
 //
@@ -224,7 +224,7 @@
     let selections = {};     // slotId -> { players: Map<slug, destAbbr|null>, picks: Map<pickKey, destAbbr|null>, releases: Set<slug>,
                              //             protections: Map<pickKey, topN>, swaps: [{ mine: pickKey, dest: abbr|null, theirs: pickKey }] }
     let protectOpen = new Set(); // pick keys whose "+ protect" is expanded
-    let releaseOpen = {};    // slotId -> whether its "Release after the trade" list is expanded
+    let releaseOpen = {};    // slotId -> whether its "Release before the trade" list is expanded
     let signTerms = {};      // slug -> { years, salaries: [y1,y2,...], birdType, method }
     let LEAGUE_YEAR = null;
     let lastResult = null;   // { abbrs, data, tradeBody, sig } of the last finished check
@@ -922,30 +922,19 @@
       return mine && theirs ? { mine, theirs } : null;
     }
 
-    // ── Releases after the trade (§ 5.1) ─────────────────────────────────────
-    // A team can release anyone it will have once the trade is done: a player
-    // it keeps, or one it receives here. Applied right after the trade, each as
-    // an ordinary release (normal payment schedule).
+    // ── Releases before the trade (§ 5.1) ────────────────────────────────────
+    // The release comes first (Killer, 2026-12-18), so a team can release only
+    // a player it has now and isn't sending away; one it receives isn't its
+    // yet. Applied just before the trade, each as an ordinary release (normal
+    // payment schedule).
 
-    function rosterAfterTrade(slotId) {
+    function releasablePlayers(slotId) {
       const abbr = slotTeam[slotId];
       const sel = selections[slotId];
       // Only players under contract: draft rights and cap holds have nothing to release.
       const releasable = p => !p.capHold && p.type !== 'draft-rights';
-      const kept = (rosterData[abbr] || []).filter(p => !sel.players.has(p.slug) && releasable(p))
-        .map(p => ({ slug: p.slug, name: p.name, salary: p.salary, from: null }));
-      const incoming = [];
-      teamSlots.forEach(other => {
-        const from = slotTeam[other];
-        if (other === slotId || !from) return;
-        selections[other].players.forEach((dest, slug) => {
-          if (dest !== abbr) return;
-          const p = (rosterData[from] || []).find(x => x.slug === slug);
-          if (!p || !releasable(p)) return;
-          incoming.push({ slug, name: p.name, salary: p.salary, from });
-        });
-      });
-      return incoming.concat(kept);
+      return (rosterData[abbr] || []).filter(p => !sel.players.has(p.slug) && releasable(p))
+        .map(p => ({ slug: p.slug, name: p.name, salary: p.salary }));
     }
 
     function renderReleaseSections() {
@@ -953,19 +942,19 @@
         const det = document.getElementById(`tb-rel-${slotId}`);
         if (!det) return;
         if (!slotTeam[slotId] || !rosterData[slotTeam[slotId]]) { det.innerHTML = ''; return; }
-        const players = rosterAfterTrade(slotId);
+        const players = releasablePlayers(slotId);
         const rel = selections[slotId].releases;
         if (!restoring) rel.forEach(slug => { if (!players.some(p => p.slug === slug)) rel.delete(slug); });
 
         det.innerHTML = '';
         det.open = !!releaseOpen[slotId] || rel.size > 0;
-        det.appendChild(el(`<summary>${rel.size ? `Release after the trade (${rel.size})` : 'Release someone after the trade'}</summary>`));
+        det.appendChild(el(`<summary>${rel.size ? `Release before the trade (${rel.size})` : 'Release someone before the trade'}</summary>`));
         det.ontoggle = () => { releaseOpen[slotId] = det.open; };
         players.forEach(p => {
           const on = rel.has(p.slug);
           const row = el(`<label class="tb-row${on ? ' on' : ''}">
             <input type="checkbox"${on ? ' checked' : ''}>
-            <span class="nm">${esc(displayName(p.name))}${p.from ? `<small>from ${p.from}</small>` : ''}</span>
+            <span class="nm">${esc(displayName(p.name))}</span>
             <span class="c"></span><span class="c"></span><span class="c age"></span>
             <span class="c">${p.salary ? fmtM(p.salary) : '—'}</span>
           </label>`);
