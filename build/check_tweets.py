@@ -46,12 +46,14 @@ career marks. Each of their tweets cites `fact`, ids from
 score claim checked above or appears in one of the cited facts.
 
 The cast rests. `--cast <date>` rolls, from the date alone, which regular
-accounts post tonight (CAST_ODDS), Gary's mode (GARY_MODES), and which one
+accounts post tonight (CAST_ODDS), Gary's mode (GARY_MODES), the ticker's
+angle (TICKER_ANGLES), and which one
 account may run a thread. It prints that with each one's last few posts, the
 fan accounts already used by tonight's teams, and recent tweet numbers to
 reply to, so the writer never reads the whole feed. The check then fails a
 regular who was rolled out, a second post from anyone but the thread account
-(and the two fact accounts), a Gary post outside his mode, and a batch of
+(and the two fact accounts), a Gary post outside his mode, a ticker post led
+by a team one of its last few led with, and a batch of
 four or more with no reply or quote tweet in it.
 
 A tweet can reply to or quote another (`reply_to`, `quote_of`): a posted
@@ -155,6 +157,21 @@ GARY_MODES = {
     "reply": "a reply (`reply_to`) to another tweet, tonight's or a recent one",
     "anecdote": "a memory, but not a stranger from the Midwest and not a trade or job",
 }
+# The ticker left the movers list for one story a night, then told the same
+# story every night: "priced below its record", SAC twice in four days. The
+# angle is rolled like Gary's mode, and a post can't lead with a team one of
+# its last TICKER_LEAD_GAP posts led with.
+TICKER_ANGLES = {
+    "against": "a team that won and still fell, or lost and still rose, and why (`mood_parts`)",
+    "idle": "a team that moved on a night it didn't play, and why (`mood_parts`: news, form, glow)",
+    "run": "a run of closes in one direction: read `since=<date - 10 days>` and find the longest current streak",
+    "board": "the top or bottom of the price board: a change in the order, the gap between the ends, a round number crossed",
+    "record": "price against record (`vs_league`, `w`/`l`, `proj_w`): a team priced far from how it plays",
+    "injury": "the injury discount: the widest gap between `strength` and `strength_injured`, and what it costs the price",
+    "payroll": "payroll against price (`payroll`): the most or least price per dollar spent",
+    "title": "title odds (`title`), in words: the market's favourite, a long shot, odds that swung since last week",
+}
+TICKER_LEAD_GAP = 3
 THREAD_ODDS = 0.3     # one regular may run a 2-3 post thread, chained by reply_to
 MAX_POSTS = {"NBNLadder": 2, "NBNMilestones": 2}
 MAX_NOTES = 1
@@ -450,8 +467,21 @@ def cast(date: str) -> dict:
     on = [h for h, p in CAST_ODDS.items() if _roll(date, h) < p]
     modes = list(GARY_MODES)
     thread = on[int(_roll(date, "thread-who") * len(on))] if on and _roll(date, "thread") < THREAD_ODDS else None
+    angles = list(TICKER_ANGLES)
     return {"on": on, "off": [h for h in CAST_ODDS if h not in on],
-            "gary": modes[int(_roll(date, "gary") * len(modes))], "thread": thread}
+            "gary": modes[int(_roll(date, "gary") * len(modes))], "thread": thread,
+            "ticker": angles[int(_roll(date, "ticker") * len(angles))]}
+
+
+def ticker_lead(text: str) -> str | None:
+    """The first team a ticker post prices or moves: the team it is about."""
+    hits = [(m.start(), m.group(1)) for r in (MOVE_RE, PRICE_RE) for m in r.finditer(text)]
+    return min(hits)[1] if hits else None
+
+
+def recent_ticker_leads(recent: list[dict]) -> list[str]:
+    posts = [t for t in recent if t.get("handle") in TICKER_HANDLES][:TICKER_LEAD_GAP]
+    return [x for x in (ticker_lead(t.get("text", "")) for t in posts) if x]
 
 
 def check_cast(batch: dict, recent: list[dict]) -> list[str]:
@@ -476,6 +506,11 @@ def check_cast(batch: dict, recent: list[dict]) -> list[str]:
                 problems.append(f"{where}: Gary's mode tonight is reply; set reply_to")
             if c["gary"] == "grumble" and len(t.get("text", "")) > GRUMBLE_MAX:
                 problems.append(f"{where}: Gary's mode tonight is grumble, under {GRUMBLE_MAX} characters")
+        if h in TICKER_HANDLES:
+            lead = ticker_lead(t.get("text", ""))
+            if lead and lead in recent_ticker_leads(recent):
+                problems.append(f"{where}: leads with {lead}, the team one of the last "
+                                f"{TICKER_LEAD_GAP} ticker posts led with; find another story")
         if len(t.get("note") or "") > 280:
             problems.append(f"{where}: the note is over 280 characters")
     for h, n in counts.items():
@@ -496,6 +531,10 @@ def print_cast(date: str, api: str):
     print(f"MAY POST: {', '.join(c['on'])}  (+ @NBNInsider if the ledger moved; fans and players free)")
     print(f"RESTING: {', '.join(c['off'])}")
     print(f"GARY MODE: {c['gary']}: {GARY_MODES[c['gary']]}")
+    if "NBNTicker" in c["on"]:
+        leads = recent_ticker_leads(recent)
+        print(f"TICKER ANGLE: {c['ticker']}: {TICKER_ANGLES[c['ticker']]}"
+              + (f" (not led by {', '.join(leads)})" if leads else ""))
     print(f"THREAD: {'@' + c['thread'] + ' may post 2-3 tweets chained by reply_to' if c['thread'] else 'none'}")
     for h in c["on"]:
         mine = [t for t in recent if t["handle"] == h][:3]
