@@ -25,8 +25,8 @@ checked against where they come from:
     `GET /api/pickem/{date}` serves;
   * draft slots ("#3 pick", "3rd overall", "second-rounder", "2024 draft",
     "undrafted") match one of the tweet's players' bios;
-  * share prices ("PHX ▼3.1%", "PHX NB¥222.60") are that team's fair value on
-    the batch's date and its move from the last earlier day, as the homepage's
+  * share prices ("PHX ▼3.1%", "PHX NB¥222.60") are that team's market price
+    (`market`, else `price`) on the batch's date and its move from the last earlier day, as the homepage's
     Market Movers figures it. In an @NBNTicker tweet every "%" and "NB¥" must
     be one of these, so nothing it says goes unchecked. It may quote at most
     MAX_TICKER_MOVES moves: a list of the day's six movers is the one post it
@@ -180,11 +180,11 @@ TICKER_ANGLES = {
     "title": "title odds (`title`), in words: the market's favourite, a long shot, odds that swung since last week",
 }
 TICKER_LEAD_GAP = 3
-# SAC rose 13.7% the day it traded Trae Young (2026-12-18) and the ticker was
+# SAC rose 20.9% the day it traded Trae Young (2026-12-18) and the ticker was
 # rolled off that night, so the night's biggest market story went untold. A
-# move this big (about one day in four has one) puts the ticker on, makes the
+# move this big (about one day in five has one) puts the ticker on, makes the
 # mover the story, and lifts the lead gap for it.
-BIG_MOVE = 5.0
+BIG_MOVE = 10.0
 TICKER_ANGLES_BIG = ("big: tonight's biggest move, {movers}. Lead with it and say why: "
                      "a trade or signing in today's `GET /api/transactions`, an injury, "
                      "or `mood_parts` (news, form, streak, glow)")
@@ -366,9 +366,12 @@ def load_prices(api: str, date: str) -> dict:
         return {}
     earlier = [d for d in days if d["date"] < date]
     prev = earlier[-1]["teams"] if earlier else {}
+    # The quoted price is `market` (fair value with the mood on it), the number
+    # every page shows; bare `price` read SAC +13.7% on a day the site showed +20.9%.
+    px = lambda x: (x or {}).get("market") or (x or {}).get("price")
     out = {}
     for t, v in today["teams"].items():
-        a, b = (prev.get(t) or {}).get("price"), v.get("price")
+        a, b = px(prev.get(t)), px(v)
         out[t] = (b, (b / a - 1) * 100 if a and b else None)
     return out
 
