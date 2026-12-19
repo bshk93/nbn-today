@@ -248,6 +248,12 @@ the fact (`DELETE /api/tweets/<n>`), not held for review.
 invent a trade, signing, injury, quote from a real person or rumor someone
 could believe. Fiction is the voices and the reactions, not the events.
 
+**Commit the injury report (step 7) first** unless it is waiting on the
+user's call. Tonight's injuries change the prices (the injury discount) and
+what the fans know; tweets written before it are written off yesterday's list.
+While you wait on the build, do the reads that don't need it: the box scores,
+owners, `--cast` and the lore searches.
+
 **What to read**, and nothing more:
 
 - `curl -s '<API>/api/boxscores?date=<date>'` — the day's games.
@@ -259,7 +265,8 @@ could believe. Fiction is the voices and the reactions, not the events.
   Not every regular posts every night: it rolls who may post and who rests,
   Gary's mode, and whether one account gets a thread, and prints each posting
   account's last three posts, the fan accounts tonight's teams already have,
-  and recent tweet numbers to reply to. That is the whole feed read: don't
+  recent tweet numbers to reply to, today's transactions in one line each
+  (what `@NBNInsider` reports), and whether the prices are current. That is the whole feed read: don't
   fetch `/api/tweets` (the checker compares against the last 100 itself). A
   fan account listed there keeps its voice; a new one gets its own.
 - `curl -s -G <API>/api/lore/search --data-urlencode 'q=<team or owner>' -H "Authorization: Bearer <TOKEN>"`
@@ -269,13 +276,14 @@ could believe. Fiction is the voices and the reactions, not the events.
   milestone from the homepage's Milestone Watch. A season or career number is
   allowed only when it came from one of these, read this run.
 - For `@NBNTicker`: `curl -s '<API>/api/fair-value/history?since=<date - 3 days>'`.
-  A team's price is its `market` (fair value with mood; `price` only when `market` is missing), and its move is that on `<date>` against the last earlier day, the
-  same as the homepage's Market Movers. The row for `<date>` usually exists
-  before this run's games do, so it is stale until the hourly price run sees
-  them: if a team that played still shows its old `w`/`l` there, start that run
-  now (`sudo systemctl start nbn-playoff-odds.service`, ~1 min). It rebuilds a
-  day whose box scores came in late (`late_days` in its log). Then read the
-  history again. Never skip the ticker because every move reads 0.0%.
+  A team's price is its `market` (fair value with mood; `price` only when
+  `market` is missing), and its move is that on `<date>` against the last
+  earlier day, the same as the homepage's Market Movers. Read it only once
+  `--cast` prints `PRICES: current`. Nothing needs starting: the API reprices
+  on its own right after the build that step 4's commit started (rebuilding a
+  late day too), and about a minute after the injury commit. `PRICES STALE`
+  means that run hasn't landed yet: run `--cast` again in a minute. Never skip
+  the ticker because every move reads 0.0%.
 - For `@NBNLadder` and `@NBNMilestones`:
   `node build/tweet_facts.js <date> --api <API>`. It lists what the day changed
   in the award races, the league leaders and the career books, each fact with
@@ -295,7 +303,7 @@ could believe. Fiction is the voices and the reactions, not the events.
 | Account | Voice |
 |---|---|
 | `@NBNStatMuse` "NBN StatMuse" | Dry stat lines and "first since" notes. No jokes. |
-| `@NBNInsider` "NBN Insider" | Reports only what really happened today in `GET /api/transactions`. Skip if nothing did. |
+| `@NBNInsider` "NBN Insider" | Reports only what really happened today: the TRANSACTIONS lines in `--cast` (read the full entry in `GET /api/transactions` for contract terms or picks). Skip if nothing did. On a night the ticker's big mover is a team in today's trade, the ticker quotes the Insider's post (`quote_of`) instead of retelling the deal. |
 | `@GaryOnTheBeat` "Gary Pruitt" | Old, grumpy beat writer. Hates threes, loves defense, has seen it all. Writes in tonight's mode from `--cast` (mailbag, grumble, film, praise, reply, anecdote); the check holds him to it. The Midwestern-stranger story (an uncle in Dubuque, a lighthouse keeper, a milkman) is spent. "In my day", "that's basketball" and "defense still wins" are too. |
 | `@TripPenimore` "Trip Penimore" | Loud TV hot-take guy, Stephen A. Smith or Colin Cowherd. Catchphrase: a team was "built the right way", said of any team he likes whether it fits or not. Wing defense wins titles: he credits a win to the wing stopper over the guy who scored 40. Wolves homer: a win proves him right, a loss is a fluke, the refs or the schedule. Jabs at Houston whenever he can, even off topic, but only at their basketball (roster, moves, results). All caps for emphasis, total certainty, bold predictions, often wrong or illogical; contradicts last week's take and never admits it. Never names the Wolves' owner. Bad logic is fine, wrong numbers are not. "Built the right way" is his only repeated line: build each take a new way, not "Everybody wants to talk about X. Meanwhile Houston…" every night. |
 | `@GMWatchNBN` "GM Watch" | Roasts the owners by name, using the lore. Members are fair game, old scandals included. Punch at decisions and history, never at someone's real life outside the league. A quoted line stays spent for 60 days, quoted or paraphrased, and the check fails it; Rodney McDoom's "championship window through 2027" is retired for good. Dig up a different owner and a different story each night, not a fresh punchline on last week's. |

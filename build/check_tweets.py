@@ -357,15 +357,21 @@ def load_json(url: str):
         return json.load(r)
 
 
-def load_prices(api: str, date: str) -> dict:
-    """{team: (price, pct move or None)} for `date`, or {} with no row yet."""
+def load_price_rows(api: str, date: str) -> tuple[dict | None, dict]:
+    """The fair-value row for `date` (None if there is none yet) and the
+    teams of the last earlier row."""
     since = (Date.fromisoformat(date) - timedelta(days=21)).isoformat()
     days = load_json(f"{api}/api/fair-value/history?since={since}").get("days") or []
     today = next((d for d in days if d["date"] == date), None)
+    earlier = [d for d in days if d["date"] < date]
+    return today, (earlier[-1]["teams"] if earlier else {})
+
+
+def load_prices(api: str, date: str) -> dict:
+    """{team: (price, pct move or None)} for `date`, or {} with no row yet."""
+    today, prev = load_price_rows(api, date)
     if not today:
         return {}
-    earlier = [d for d in days if d["date"] < date]
-    prev = earlier[-1]["teams"] if earlier else {}
     # The quoted price is `market` (fair value with the mood on it), the number
     # every page shows; bare `price` read SAC +13.7% on a day the site showed +20.9%.
     px = lambda x: (x or {}).get("market") or (x or {}).get("price")
@@ -602,10 +608,53 @@ def check_cast(batch: dict, recent: list[dict], prices: dict) -> list[str]:
     return problems
 
 
+def stale_price_teams(today: dict | None, prev: dict, games: dict) -> list[str] | None:
+    """Teams that played on the day but whose price row hasn't counted the
+    game yet (same W+L as the day before). None when there is no row at all.
+    The API reprices right after a clean build and about a minute after an
+    injury commit, so this is usually a short wait, not a job to start."""
+    if not today:
+        return None
+    gp = lambda x: (x or {}).get("w", 0) + (x or {}).get("l", 0)
+    playing = sorted({t for pair in games for t in pair})
+    return [t for t in playing if t in today["teams"] and gp(today["teams"][t]) <= gp(prev.get(t))]
+
+
+def txn_line(t: dict) -> str:
+    """One transaction in a line: type, teams, players. Enough for @NBNInsider
+    and the ticker's "why"; read the full entry for anything more."""
+    d = t.get("details") or {}
+    teams, players = [], []
+    for x in d.get("transfers") or []:
+        teams += [x.get("from_team"), x.get("to_team")]
+        players += [f"{a['slug']} {x.get('from_team')}→{x.get('to_team')}"
+                    for a in x.get("assets") or [] if a.get("type") == "player"]
+    teams += [d.get("team")] if d.get("team") else []
+    players += [d["player"]] if isinstance(d.get("player"), str) else []
+    teams = sorted({x for x in teams if x})
+    return f"{t.get('type')} {'/'.join(teams)}: {', '.join(players) or t.get('description', '')}"[:200]
+
+
 def print_cast(date: str, api: str):
     """Tonight's cast and just enough of the feed to write it."""
-    c, recent, games = cast(date, load_prices(api, date)), load_recent(api), load_games(api, date)
+    today_row, prev_row = load_price_rows(api, date)
+    games = load_games(api, date)
+    c, recent = cast(date, load_prices(api, date)), load_recent(api)
     clip = lambda s, n=110: (s.replace("\n", " / ")[:n] + "…") if len(s) > n else s.replace("\n", " / ")
+    stale = stale_price_teams(today_row, prev_row, games)
+    if stale is None:
+        print(f"PRICES: no fair-value row for {date} yet; run --cast again in a minute")
+    elif stale:
+        print(f"PRICES STALE: {', '.join(stale)} played but the price hasn't counted it. The API reprices "
+              "right after a clean build and ~1 min after an injury commit: run --cast again in a minute")
+    else:
+        print("PRICES: current")
+    txns = [t for t in load_json(f"{api}/api/transactions?limit=50").get("transactions") or []
+            if t.get("date") == date]
+    if txns:
+        print("TRANSACTIONS today (@NBNInsider; the ticker's why):")
+        for t in txns:
+            print(f"  {txn_line(t)}")
     print(f"MAY POST: {', '.join(c['on'])}  (+ @NBNInsider if the ledger moved; fans and players free)")
     print(f"RESTING: {', '.join(c['off'])}")
     print(f"GARY MODE: {c['gary']}: {GARY_MODES[c['gary']]}")
@@ -613,6 +662,9 @@ def print_cast(date: str, api: str):
         leads = recent_ticker_leads(recent)
         if c["big"]:
             print(f"TICKER ANGLE (must post): {TICKER_ANGLES_BIG.format(movers=movers_text(c['big']))}")
+            for t, _ in c["big"]:
+                mp = (today_row or {}).get("teams", {}).get(t, {}).get("mood_parts") or {}
+                print(f"  {t} mood_parts: " + ", ".join(f"{k} {v:+.3f}" for k, v in mp.items()))
         else:
             print(f"TICKER ANGLE: {c['ticker']}: {TICKER_ANGLES[c['ticker']]}"
                   + (f" (not led by {', '.join(leads)})" if leads else ""))

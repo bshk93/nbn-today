@@ -244,7 +244,7 @@ def cmd_run(d: Path, commit: bool):
     if not files:
         sys.exit(f"no transcriptions in {d}")
     bios = call(api, "/api/players")
-    held = 0
+    held = committed = 0
     for f in files:
         gid = f.stem
         item = items.get(gid)
@@ -283,9 +283,14 @@ def cmd_run(d: Path, commit: bool):
         payload.update(home_team=item["home_team"], away_team=item["away_team"],
                        home_pts=hp, away_pts=ap,
                        home_rows=[{k: r[k] for k in COMMIT_KEYS} for r in checked["home_rows"]],
-                       away_rows=[{k: r[k] for k in COMMIT_KEYS} for r in checked["away_rows"]])
+                       away_rows=[{k: r[k] for k in COMMIT_KEYS} for r in checked["away_rows"]],
+                       # One build for the night, started below once every game is in. A build
+                       # per commit meant the first game's build ran while the rest landed, and
+                       # then a second, full one: two builds a night where one does.
+                       skip_build=True)
         try:
             res = call(api, "/api/boxscore/commit", "POST", payload)
+            committed += 1
             print(f"{head} — committed {res.get('rows_added')} rows" + "".join(f"\n   {n}" for n in notes))
             for p in (f, jp, d / f"{gid}.checked.json"):
                 p.unlink(missing_ok=True)
@@ -298,6 +303,9 @@ def cmd_run(d: Path, commit: bool):
             else:
                 held += 1
                 print(f"{head} — HELD, commit returned {e.code}: {body}")
+    if committed:
+        call(api, "/api/build/trigger", "POST", {})
+        print(f"build started for {committed} committed game(s)")
     print(f"\n{held} game(s) held" if held else "\nall games clean")
     return 1 if held else 0
 
