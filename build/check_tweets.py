@@ -180,6 +180,14 @@ TICKER_ANGLES = {
     "title": "title odds (`title`), in words: the market's favourite, a long shot, odds that swung since last week",
 }
 TICKER_LEAD_GAP = 3
+# SAC rose 13.7% the day it traded Trae Young (2026-12-18) and the ticker was
+# rolled off that night, so the night's biggest market story went untold. A
+# move this big (about one day in four has one) puts the ticker on, makes the
+# mover the story, and lifts the lead gap for it.
+BIG_MOVE = 5.0
+TICKER_ANGLES_BIG = ("big: tonight's biggest move, {movers}. Lead with it and say why: "
+                     "a trade or signing in today's `GET /api/transactions`, an injury, "
+                     "or `mood_parts` (news, form, streak, glow)")
 THREAD_ODDS = 0.3     # one regular may run a 2-3 post thread, chained by reply_to
 MAX_POSTS = {"NBNLadder": 2, "NBNMilestones": 2}
 MAX_NOTES = 1
@@ -511,14 +519,28 @@ def _roll(date: str, what: str) -> float:
     return int(hashlib.sha256(f"{date}:{what}".encode()).hexdigest()[:8], 16) / 0x100000000
 
 
-def cast(date: str) -> dict:
+def big_moves(prices: dict) -> list[tuple[str, float]]:
+    """The day's moves of BIG_MOVE% or more, biggest first, at most two."""
+    big = [(t, m) for t, (_, m) in prices.items() if m is not None and abs(m) >= BIG_MOVE]
+    return sorted(big, key=lambda x: -abs(x[1]))[:MAX_TICKER_MOVES]
+
+
+def cast(date: str, prices: dict | None = None) -> dict:
     on = [h for h, p in CAST_ODDS.items() if _roll(date, h) < p]
+    big = big_moves(prices or {})
+    if big and "NBNTicker" not in on:
+        on.append("NBNTicker")
     modes = list(GARY_MODES)
     thread = on[int(_roll(date, "thread-who") * len(on))] if on and _roll(date, "thread") < THREAD_ODDS else None
     angles = list(TICKER_ANGLES)
     return {"on": on, "off": [h for h in CAST_ODDS if h not in on],
             "gary": modes[int(_roll(date, "gary") * len(modes))], "thread": thread,
-            "ticker": angles[int(_roll(date, "ticker") * len(angles))]}
+            "ticker": "big" if big else angles[int(_roll(date, "ticker") * len(angles))],
+            "big": big}
+
+
+def movers_text(big: list[tuple[str, float]]) -> str:
+    return " and ".join(f"{t} {'▲' if m > 0 else '▼'}{abs(m):.1f}%" for t, m in big)
 
 
 def ticker_lead(text: str) -> str | None:
@@ -532,8 +554,9 @@ def recent_ticker_leads(recent: list[dict]) -> list[str]:
     return [x for x in (ticker_lead(t.get("text", "")) for t in posts) if x]
 
 
-def check_cast(batch: dict, recent: list[dict]) -> list[str]:
-    c, tweets = cast(batch["date"]), batch["tweets"]
+def check_cast(batch: dict, recent: list[dict], prices: dict) -> list[str]:
+    c, tweets = cast(batch["date"], prices), batch["tweets"]
+    big_teams = {t for t, _ in c["big"]}
     problems, counts = [], {}
     known = {t["id"] for t in recent}
     for i, t in enumerate(tweets, 1):
@@ -556,7 +579,9 @@ def check_cast(batch: dict, recent: list[dict]) -> list[str]:
                 problems.append(f"{where}: Gary's mode tonight is grumble, under {GRUMBLE_MAX} characters")
         if h in TICKER_HANDLES:
             lead = ticker_lead(t.get("text", ""))
-            if lead and lead in recent_ticker_leads(recent):
+            if big_teams and counts[h] == 1 and lead not in big_teams:
+                problems.append(f"{where}: tonight's story is {movers_text(c['big'])}; lead with it")
+            elif lead and lead not in big_teams and lead in recent_ticker_leads(recent):
                 problems.append(f"{where}: leads with {lead}, the team one of the last "
                                 f"{TICKER_LEAD_GAP} ticker posts led with; find another story")
         if len(t.get("note") or "") > 280:
@@ -565,6 +590,8 @@ def check_cast(batch: dict, recent: list[dict]) -> list[str]:
         cap = 3 if h == c["thread"] else MAX_POSTS.get(h, 1)
         if h in CAST_ODDS and n > cap:
             problems.append(f"@{h} posted {n} times; at most {cap} tonight")
+    if big_teams and not any(counts.get(h) for h in TICKER_HANDLES):
+        problems.append(f"no @NBNTicker post; tonight's market story is {movers_text(c['big'])}")
     if sum(1 for t in tweets if t.get("note")) > MAX_NOTES:
         problems.append(f"more than {MAX_NOTES} Community Note in the batch")
     if len(tweets) >= 4 and not any(t.get("reply_to") or t.get("quote_of") for t in tweets):
@@ -574,15 +601,18 @@ def check_cast(batch: dict, recent: list[dict]) -> list[str]:
 
 def print_cast(date: str, api: str):
     """Tonight's cast and just enough of the feed to write it."""
-    c, recent, games = cast(date), load_recent(api), load_games(api, date)
+    c, recent, games = cast(date, load_prices(api, date)), load_recent(api), load_games(api, date)
     clip = lambda s, n=110: (s.replace("\n", " / ")[:n] + "…") if len(s) > n else s.replace("\n", " / ")
     print(f"MAY POST: {', '.join(c['on'])}  (+ @NBNInsider if the ledger moved; fans and players free)")
     print(f"RESTING: {', '.join(c['off'])}")
     print(f"GARY MODE: {c['gary']}: {GARY_MODES[c['gary']]}")
     if "NBNTicker" in c["on"]:
         leads = recent_ticker_leads(recent)
-        print(f"TICKER ANGLE: {c['ticker']}: {TICKER_ANGLES[c['ticker']]}"
-              + (f" (not led by {', '.join(leads)})" if leads else ""))
+        if c["big"]:
+            print(f"TICKER ANGLE (must post): {TICKER_ANGLES_BIG.format(movers=movers_text(c['big']))}")
+        else:
+            print(f"TICKER ANGLE: {c['ticker']}: {TICKER_ANGLES[c['ticker']]}"
+                  + (f" (not led by {', '.join(leads)})" if leads else ""))
     print(f"THREAD: {'@' + c['thread'] + ' may post 2-3 tweets chained by reply_to' if c['thread'] else 'none'}")
     for h in c["on"]:
         mine = [t for t in recent if t["handle"] == h][:3]
@@ -634,13 +664,14 @@ def main():
     batch = json.load(open(args.file))
     games = load_games(args.api, batch["date"])
     problems = check(batch, games)
+    prices = load_prices(args.api, batch["date"])
     problems += check_extras(batch, games, load_json(f"{args.api}/api/players"),
-                             load_prices(args.api, batch["date"]),
+                             prices,
                              load_json(f"{args.api}/api/pickem/{batch['date']}")["scoring"])
     recent = load_recent(args.api)
     problems += check_repeats(batch, recent)
     problems += check_quotes(batch, load_quotes(args.api, batch["date"]))
-    problems += check_cast(batch, recent)
+    problems += check_cast(batch, recent, prices)
     problems += check_charts(batch, args.api)
     if any(t.get("handle") in FACT_HANDLES for t in batch["tweets"]):
         problems += check_facts(batch, *load_facts(args.api, batch["date"]))
