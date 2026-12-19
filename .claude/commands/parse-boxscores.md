@@ -251,7 +251,7 @@ could believe. Fiction is the voices and the reactions, not the events.
 **What to read**, and nothing more:
 
 - `curl -s '<API>/api/boxscores?date=<date>'` — the day's games.
-  Pick the 3–5 stories worth a tweet: the best line, a blowout or a buzzer
+  Pick the 4–6 stories worth a tweet: the best line, a blowout or a buzzer
   game, a rivalry, a bad night from a star.
 - `curl -s <API>/api/members/public` — who owns each team that
   played (the tenure with `end: null`).
@@ -290,7 +290,7 @@ could believe. Fiction is the voices and the reactions, not the events.
   `draft_round`, `draft_pick`, `draft_team`. These are the NBN draft only. A
   veteran from before the league's drafts has none, so leave him alone.
 
-**The cast.** Use 4–8 tweets per day, from at least three accounts:
+**The cast.** Use 6–11 tweets per day, from at least three accounts:
 
 | Account | Voice |
 |---|---|
