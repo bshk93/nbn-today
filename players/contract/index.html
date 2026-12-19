@@ -45,6 +45,14 @@
     .dead-cap-row td.hold-label { color: var(--danger); opacity: 0.7; }
     .bird-why { font-size: var(--text-xs); color: var(--text-muted); white-space: normal; }
 
+    /* Past / this season / future. Past rows fade, this season gets a badge and an accent edge. */
+    .salary-table tr.season-past td { opacity: 0.5; }
+    .salary-table tr.season-now td { background: color-mix(in srgb, var(--accent) 10%, transparent); color: var(--text-primary); font-weight: 600; }
+    .salary-table tr.season-now td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+    .salary-table tr.season-group td { padding-top: 0.7rem; font-size: var(--text-xs); font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); border-bottom: 1px solid var(--border); background: none; }
+    .salary-table .ui-badge { margin-left: 0.4rem; vertical-align: 1px; }
+    .salary-table tr.total-row.total-sub td { font-weight: 600; color: var(--text-secondary); border-top: none; padding-top: 0.2rem; }
+
     /* Contract timeline */
     .ctl-wrap { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 0.75rem 0.75rem 0.5rem; margin-bottom: 0.5rem; position: relative; }
     .ctl-svg { width: 100%; height: auto; display: block; overflow: visible; }
@@ -141,7 +149,7 @@
     }[b.source] || [name, ''];
   }
 
-  function renderSalaryTable(container, bio, bird = {}) {
+  function renderSalaryTable(container, bio, bird = {}, current = '') {
     const salaries = bio.salaries && typeof bio.salaries === 'object' ? bio.salaries : {};
     const rawDeadCap = bio.dead_cap && typeof bio.dead_cap === 'object' ? bio.dead_cap : {};
     // Backward compat: old dead players stored dead cap in salaries with no dead_cap field
@@ -181,10 +189,22 @@
     });
 
     const tbody = table.createTBody();
-    let total = 0;
+    let earned = 0, owed = 0;
+    let lastGroup = null;
+    // Group label rows split the table into what's already been paid and
+    // what's still to come, so a 21-22 row can't be mistaken for this year.
+    const groupOf = season => !current ? null : season < current ? 'past' : season === current ? 'now' : 'future';
+    const GROUP_LABEL = { past: 'Past seasons', now: 'This season', future: 'Future seasons' };
 
     allEntries.forEach(({ season, amount, isDeadCap }) => {
       const holdType = capMap[season];
+      const group = groupOf(season);
+      if (group && group !== lastGroup) {
+        const gr = tbody.insertRow();
+        gr.className = 'season-group';
+        const gc = gr.insertCell(); gc.colSpan = 3; gc.textContent = GROUP_LABEL[group];
+        lastGroup = group;
+      }
       const tr = tbody.insertRow();
 
       if (isDeadCap) {
@@ -192,8 +212,16 @@
       } else if (holdType && CAP_HOLD_CSS[holdType]) {
         tr.className = CAP_HOLD_CSS[holdType];
       }
+      if (group === 'past') tr.classList.add('season-past');
+      if (group === 'now') tr.classList.add('season-now');
 
       const tdSeason = tr.insertCell(); tdSeason.textContent = season;
+      if (group === 'now') {
+        const badge = document.createElement('span');
+        badge.className = 'ui-badge ui-badge--accent';
+        badge.textContent = 'Now';
+        tdSeason.appendChild(badge);
+      }
       const tdAmt    = tr.insertCell(); tdAmt.className = 'right'; tdAmt.textContent = formatSalary(amount);
       const tdLabel  = tr.insertCell(); tdLabel.className = 'hold-label';
 
@@ -241,17 +269,23 @@
 
       if (isDeadCap || !holdType) {
         const n = parseFloat(String(amount).replace(/[$,\s]/g, ''));
-        if (!isNaN(n)) total += n;
+        if (!isNaN(n)) {
+          if (current && season > current) owed += n; else earned += n;
+        }
       }
     });
 
-    if (total > 0) {
+    // "Earned" counts through this season; anything after it is still owed.
+    const totals = [[current ? 'Earned through ' + current : 'Career Earnings', earned]];
+    if (owed > 0) totals.push(['Still owed', owed]);
+    totals.forEach(([label, amt], i) => {
+      if (!(amt > 0)) return;
       const tr = tbody.insertRow();
-      tr.className = 'total-row';
-      const tdL = tr.insertCell(); tdL.textContent = 'Career Earnings';
-      const tdV = tr.insertCell(); tdV.className = 'right'; tdV.textContent = formatSalary(total);
+      tr.className = i ? 'total-row total-sub' : 'total-row';
+      const tdL = tr.insertCell(); tdL.textContent = label;
+      const tdV = tr.insertCell(); tdV.className = 'right'; tdV.textContent = formatSalary(amt);
       tr.insertCell();
-    }
+    });
 
     container.appendChild(table);
   }
@@ -288,7 +322,7 @@
     return '$' + Math.round(n);
   }
 
-  function renderContractTimeline(container, bio, playerSlug) {
+  function renderContractTimeline(container, bio, playerSlug, current = '') {
     const salaries = bio.salaries && typeof bio.salaries === 'object' ? bio.salaries : {};
     const rawDeadCap = bio.dead_cap && typeof bio.dead_cap === 'object' ? bio.dead_cap : {};
     const deadCapData = Object.keys(rawDeadCap).length
@@ -385,7 +419,7 @@
         });
 
         wrap.innerHTML = '';
-        buildContractTimelineChart(bars, wrap);
+        buildContractTimelineChart(bars, wrap, current);
       });
   }
 
@@ -395,11 +429,11 @@
          + `L${x + w - r},${y} Q${x + w},${y} ${x + w},${y + r} L${x + w},${y + h} Z`;
   }
 
-  function buildContractTimelineChart(bars, wrapEl) {
+  function buildContractTimelineChart(bars, wrapEl, current = '') {
     const ns = 'http://www.w3.org/2000/svg';
     const COL_W = 48, BAR_W = 34, GAP_SAME = 3, GAP_SEAM = 15, HOLD_PILL_H = 18;
     const MAX_BAR_PX = 128;
-    const PAD = { top: 24, bottom: 22, left: 10, right: 10 };
+    const PAD = { top: 24, bottom: 32, left: 10, right: 10 };
     const baselineY = PAD.top + MAX_BAR_PX;
     const maxTotal = Math.max(1, ...bars.map(b => b.total));
 
@@ -427,7 +461,7 @@
     base.setAttribute('stroke-width', '1');
     svg.appendChild(base);
 
-    const present = { guaranteed: false, nonGuaranteed: false, option: false, deadCap: false, hold: false };
+    const present = { guaranteed: false, nonGuaranteed: false, option: false, deadCap: false, hold: false, past: false };
 
     bars.forEach((b, i) => {
       const colX = xs[i];
@@ -447,7 +481,22 @@
         svg.appendChild(div);
       }
 
+      const isPast = current && b.season < current;
+      const isNow = current && b.season === current;
+
+      // This season: a tinted band behind the column, so the eye lands on it first.
+      if (isNow) {
+        const band = document.createElementNS(ns, 'rect');
+        band.setAttribute('x', colX); band.setAttribute('y', PAD.top - 10);
+        band.setAttribute('width', COL_W); band.setAttribute('height', baselineY - PAD.top + 10 + 30);
+        band.setAttribute('rx', 5);
+        band.style.fill = 'color-mix(in srgb, var(--accent) 14%, transparent)';
+        band.style.stroke = 'color-mix(in srgb, var(--accent) 50%, transparent)';
+        svg.appendChild(band);
+      }
+
       const g = document.createElementNS(ns, 'g');
+      if (isPast) { g.setAttribute('opacity', '0.4'); present.past = true; }
       let stackTopY = baselineY;
       let tooltipLines = [];
       const segEls = [];
@@ -556,10 +605,22 @@
       const tick = document.createElementNS(ns, 'text');
       tick.setAttribute('x', cx); tick.setAttribute('y', baselineY + 14);
       tick.setAttribute('text-anchor', 'middle');
-      tick.setAttribute('font-size', '8');
-      tick.setAttribute('fill', 'var(--text-muted)');
+      tick.setAttribute('font-size', isNow ? '9' : '8');
+      tick.setAttribute('fill', isNow ? 'var(--text-primary)' : 'var(--text-muted)');
+      if (isNow) tick.setAttribute('font-weight', '700');
       tick.textContent = b.season;
       g.appendChild(tick);
+      if (isNow) {
+        const now = document.createElementNS(ns, 'text');
+        now.setAttribute('x', cx); now.setAttribute('y', baselineY + 26);
+        now.setAttribute('text-anchor', 'middle');
+        now.setAttribute('font-size', '8');
+        now.setAttribute('font-weight', '700');
+        now.setAttribute('letter-spacing', '0.06em');
+        now.style.fill = 'var(--accent-light, var(--accent))';
+        now.textContent = 'NOW';
+        g.appendChild(now);
+      }
 
       // Hit target — bigger than the visual mark, carries hover/focus tooltip.
       const hit = document.createElementNS(ns, 'rect');
@@ -616,6 +677,12 @@
       item.appendChild(lbl);
       legend.appendChild(item);
     });
+    if (present.past) {
+      const item = document.createElement('div');
+      item.className = 'ctl-legend-item';
+      item.textContent = 'Faded = past seasons';
+      legend.appendChild(item);
+    }
     wrapEl.appendChild(legend);
 
     const tooltip = document.createElement('div');
@@ -663,12 +730,15 @@
   PlayerSubpage.mount('contract').then(async ctx => {
     if (!ctx) return;
     const { slug, bio, content } = ctx;
-    const birdRes = await json(`/api/bird-rights?player=${encodeURIComponent(slug)}`);
+    const [birdRes, current] = await Promise.all([
+      json(`/api/bird-rights?player=${encodeURIComponent(slug)}`),
+      nbnCurrentSeason(),
+    ]);
     const bird = (birdRes && birdRes.players && birdRes.players[slug] || {}).holds || {};
     content.innerHTML = '';
-    renderContractTimeline(content, bio, slug);
+    renderContractTimeline(content, bio, slug, current);
     const before = content.children.length;
-    renderSalaryTable(content, bio, bird);
+    renderSalaryTable(content, bio, bird, current);
     if (content.children.length > before) {
       const h2 = document.createElement('h2');
       h2.className = 'section-heading';
