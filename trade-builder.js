@@ -10,7 +10,7 @@
 //
 // What it still does, unchanged from the simulator's trade mode it replaced:
 // exceptions/TPE, sign-and-trade terms, pick swaps and new protections,
-// sending a protection band, releasing a player you receive, .xlsx export, Google
+// sending a protection band, releases on the trade, .xlsx export, Google
 // Sheets publish, and Submit to TRC (now the only main button; the rest sit
 // in the ⋯ menu).
 //
@@ -224,7 +224,7 @@
     let selections = {};     // slotId -> { players: Map<slug, destAbbr|null>, picks: Map<pickKey, destAbbr|null>, releases: Set<slug>,
                              //             protections: Map<pickKey, topN>, swaps: [{ mine: pickKey, dest: abbr|null, theirs: pickKey }] }
     let protectOpen = new Set(); // pick keys whose "+ protect" is expanded
-    let releaseOpen = {};    // slotId -> whether its "Release after the trade" list is expanded
+    let releaseOpen = {};    // slotId -> whether its "Release someone on the trade" list is expanded
     let signTerms = {};      // slug -> { years, salaries: [y1,y2,...], birdType, method }
     let LEAGUE_YEAR = null;
     let lastResult = null;   // { abbrs, data, tradeBody, sig } of the last finished check
@@ -922,13 +922,15 @@
       return mine && theirs ? { mine, theirs } : null;
     }
 
-    // ── Releases after the trade (§ 5.1) ─────────────────────────────────────
-    // A team can conditionally release only a player it receives in this
-    // trade, never one it already has. Applied right after the trade, each as
-    // an ordinary release (normal payment schedule).
+    // ── Releases on the trade (§ 5.1) ────────────────────────────────────────
+    // A player the team has and keeps out of the deal is released just before
+    // the trade; one it receives here, right after, and only if it has room for
+    // him first (the API's check says so when it doesn't). Each is an ordinary
+    // release (normal payment schedule).
 
     function releasablePlayers(slotId) {
       const abbr = slotTeam[slotId];
+      const sel = selections[slotId];
       // Only players under contract: draft rights and cap holds have nothing to release.
       const releasable = p => !p.capHold && p.type !== 'draft-rights';
       const incoming = [];
@@ -942,7 +944,9 @@
           incoming.push({ slug, name: p.name, salary: p.salary, from });
         });
       });
-      return incoming;
+      const kept = (rosterData[abbr] || []).filter(p => !sel.players.has(p.slug) && releasable(p))
+        .map(p => ({ slug: p.slug, name: p.name, salary: p.salary, from: null }));
+      return incoming.concat(kept);
     }
 
     function renderReleaseSections() {
@@ -955,15 +959,14 @@
         if (!restoring) rel.forEach(slug => { if (!players.some(p => p.slug === slug)) rel.delete(slug); });
 
         det.innerHTML = '';
-        if (!players.length) return;
         det.open = !!releaseOpen[slotId] || rel.size > 0;
-        det.appendChild(el(`<summary>${rel.size ? `Release after the trade (${rel.size})` : 'Release a player you receive'}</summary>`));
+        det.appendChild(el(`<summary>${rel.size ? `Release on the trade (${rel.size})` : 'Release someone on the trade'}</summary>`));
         det.ontoggle = () => { releaseOpen[slotId] = det.open; };
         players.forEach(p => {
           const on = rel.has(p.slug);
           const row = el(`<label class="tb-row${on ? ' on' : ''}">
             <input type="checkbox"${on ? ' checked' : ''}>
-            <span class="nm">${esc(displayName(p.name))}<small>from ${p.from}</small></span>
+            <span class="nm">${esc(displayName(p.name))}${p.from ? `<small>from ${p.from}, if there's room</small>` : ''}</span>
             <span class="c"></span><span class="c"></span><span class="c age"></span>
             <span class="c">${p.salary ? fmtM(p.salary) : '—'}</span>
           </label>`);

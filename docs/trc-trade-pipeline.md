@@ -147,18 +147,20 @@ count, not a share of the committee.
     actually controls, corrupting the picks conveyance tree rather than just
     waiving a league rule. That gate stays an unconditional 422.
 
-12. **Releasing a player you receive, added 2026-09-29.** A trade can carry
+12. **Releases on the trade, added 2026-09-29.** A trade can carry
     `releases: {team: [slug]}` — players a team releases as part of the
     trade. As first built, a team could cut anyone it had once the trade was
     done (the first ask: UTA taking Jaxson Hayes and cutting him). On
-    2026-12-18 Killer ruled on TRC trade #9 that the release came first, so
-    it had to be a player the team already had. On 2026-12-20 that flipped
-    again: the release must be a player the team **receives** in the trade,
-    cut right after it lands. A team that wants to cut its own player
-    releases him on his own. It lives on `TradeIn` itself, not on the request,
-    so every trade path gets it: `_trade_release_checks` judges each release
-    inside `_validate_trade` (`_trade_release_blocker`), and `apply_trade`
-    applies each one after the trade as its own ordinary release
+    2026-12-18 Killer ruled on TRC trade #9 that the release comes first:
+    CHA had tried (#8) to take Dru Smith and cut him with no room to take
+    him in. Since 2026-12-20 both kinds are allowed (`_trade_release_plan`):
+    a player the team has and keeps out of the deal is released just before
+    the trade, and one it receives is released right after, but only if the
+    team has room for him first (its roster after the trade and its own
+    releases, before these, within 15 in-season or 20 offseason). It lives
+    on `TradeIn` itself, not on the request, so every trade path gets it:
+    `_trade_release_checks` judges each release inside `_validate_trade`,
+    and `apply_trade` applies each one as its own ordinary release
     (`apply_release`, which the office's release now goes through too: own
     ledger entry, dead cap on the normal payment schedule, the waiver wire).
     The trade's roster-size and Empty Roster Charge checks count the releases
