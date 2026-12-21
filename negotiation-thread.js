@@ -168,7 +168,12 @@
         title.appendChild(meta);
       }
       h.appendChild(title);
-      const x = el('button', 'ui-btn ui-btn--ghost ui-btn--sm', 'Close');
+      // An icon, not the word "Close": beside a negotiation's title the word
+      // read as closing the deal itself (2026-12-21).
+      const x = el('button', 'ui-btn ui-btn--ghost ui-btn--sm');
+      x.innerHTML = '<i class="ui-icon ui-icon--x" aria-hidden="true"></i>';
+      x.setAttribute('aria-label', 'Close this window');
+      x.title = 'Close this window (the negotiation stays as it is)';
       x.addEventListener('click', close);
       h.appendChild(x);
       return h;
