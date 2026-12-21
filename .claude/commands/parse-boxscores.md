@@ -357,6 +357,9 @@ hundred.
 
 - `teams` is `[away, home]` for the game the tweet is about; leave it out for a
   tweet about the whole night.
+- One batch for two or more nights: `date` is the last night, and `"since": "<first night>"`
+  lets the check read every night's games and quote price moves from the close
+  before the first night. Run `--cast` and `tweet_facts.js` for the last night.
 - `fact` (`@NBNLadder`, `@NBNMilestones`) lists the `tweet_facts.js` ids the
   tweet is built on. Every number in the tweet must appear in one of those
   facts, or be a box score stat for a player in `about`. The checker drops

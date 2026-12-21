@@ -357,19 +357,21 @@ def load_json(url: str):
         return json.load(r)
 
 
-def load_price_rows(api: str, date: str) -> tuple[dict | None, dict]:
+def load_price_rows(api: str, date: str, first: str | None = None) -> tuple[dict | None, dict]:
     """The fair-value row for `date` (None if there is none yet) and the
-    teams of the last earlier row."""
-    since = (Date.fromisoformat(date) - timedelta(days=21)).isoformat()
+    teams of the last row before `first` (default `date`): a batch covering
+    two nights quotes the move across both."""
+    first = first or date
+    since = (Date.fromisoformat(first) - timedelta(days=21)).isoformat()
     days = load_json(f"{api}/api/fair-value/history?since={since}").get("days") or []
     today = next((d for d in days if d["date"] == date), None)
-    earlier = [d for d in days if d["date"] < date]
+    earlier = [d for d in days if d["date"] < first]
     return today, (earlier[-1]["teams"] if earlier else {})
 
 
-def load_prices(api: str, date: str) -> dict:
+def load_prices(api: str, date: str, first: str | None = None) -> dict:
     """{team: (price, pct move or None)} for `date`, or {} with no row yet."""
-    today, prev = load_price_rows(api, date)
+    today, prev = load_price_rows(api, date, first)
     if not today:
         return {}
     # The quoted price is `market` (fair value with the mood on it), the number
@@ -476,9 +478,14 @@ def check_extras(batch: dict, games: dict, bios: dict, prices: dict, scoring: di
     return problems
 
 
-def load_games(api: str, date: str) -> dict:
-    with urllib.request.urlopen(f"{api}/api/boxscores?date={date}", timeout=30) as r:
-        games = json.load(r)
+def load_games(api: str, date: str, first: str | None = None) -> dict:
+    """Games on `date`, or on every day from `first` through `date` when one
+    batch covers more than one night (`"since"` in the batch)."""
+    day, end, games = Date.fromisoformat(first or date), Date.fromisoformat(date), []
+    while day <= end:
+        with urllib.request.urlopen(f"{api}/api/boxscores?date={day.isoformat()}", timeout=30) as r:
+            games += json.load(r)
+        day += timedelta(days=1)
     return {(g["away_team"], g["home_team"]): g for g in games}
 
 
@@ -717,9 +724,9 @@ def main():
     if args.cast:
         return print_cast(args.cast, args.api)
     batch = json.load(open(args.file))
-    games = load_games(args.api, batch["date"])
+    games = load_games(args.api, batch["date"], batch.get("since"))
     problems = check(batch, games)
-    prices = load_prices(args.api, batch["date"])
+    prices = load_prices(args.api, batch["date"], batch.get("since"))
     problems += check_extras(batch, games, load_json(f"{args.api}/api/players"),
                              prices,
                              load_json(f"{args.api}/api/pickem/{batch['date']}")["scoring"])
@@ -735,6 +742,7 @@ def main():
         sys.exit(1)
     body = {"date": batch["date"],
             "tweets": [{k: v for k, v in t.items() if k not in CHECK_ONLY} for t in batch["tweets"]]}
+    # `since` is for the checker only; the batch posts under its last date.
     if args.out:
         json.dump(body, open(args.out, "w"), indent=1)
     print(f"ok: {len(body['tweets'])} tweets for {batch['date']}")
