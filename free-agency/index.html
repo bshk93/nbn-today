@@ -69,6 +69,10 @@
                     td.bold   { font-weight: 600; color: var(--text-primary); }
     td.ovr-cell { font-weight: 700; text-align: right; }
     td.salary-cell { text-align: right; }
+    td.yos-cell { text-align: right; white-space: nowrap; }
+    td.yos-cell.estimated { color: var(--text-muted); }
+    .tw-tag { margin-left: 0.3rem; font-size: var(--text-xs); color: var(--text-dim); }
+    .qo-sub { display: block; font-size: var(--text-xs); color: var(--text-muted); font-style: normal; }
 
     td.cap-non-gtd    { color: var(--text-dim); text-decoration: line-through; }
     td.cap-renounced  { background: var(--bg-subtle); color: var(--text-muted); font-style: italic; text-decoration: line-through; }
@@ -316,11 +320,20 @@
       { key: 'pos',    label: 'POS',    sortField: 'pos',    cls: 'muted center', numeric: false, defaultDir:  1 },
       { key: 'ovr',    label: 'OVR',    sortField: 'ovr',    cls: 'ovr-cell',     numeric: true,  defaultDir: -1 },
       { key: 'age',    label: 'Age',    sortField: 'age',    cls: 'right',        numeric: true,  defaultDir:  1 },
+      // § 3.1 years of experience entering the season he signs into, from
+      // GET /api/fa/pool (years_of_service). ~ marks an estimate.
+      { key: 'yos',    label: 'Exp',    sortField: 'yos',    cls: 'yos-cell',     numeric: true,  defaultDir: -1,
+        title: 'Years of experience (§ 3.1) entering the season he signs into. ~ means estimated.' },
       { key: 'status', label: 'Status', sortField: 'status', cls: 'status-cell',  numeric: false, defaultDir:  1 },
       // What he counts against the cap while unsigned: the § 3.10 hold, or the
       // option year's salary. Renounced and unsigned players carry none.
       { key: 'salary', label: 'Cap Hold', sortField: 'salary', cls: 'salary-cell', numeric: true,  defaultDir: -1 },
       { key: 'priorSalary', label: 'Prior Salary', sortField: 'priorSalary', cls: 'salary-cell', numeric: true, defaultDir: -1 },
+      // § 3.12 tier minimum and § 3.11 Year 1 maximum for his experience.
+      { key: 'minSalary', label: 'Min', sortField: 'minSalary', cls: 'salary-cell', numeric: true, defaultDir: -1,
+        title: 'His § 3.12 minimum salary for Year 1, by years of experience.' },
+      { key: 'maxSalary', label: 'Max', sortField: 'maxSalary', cls: 'salary-cell', numeric: true, defaultDir: -1,
+        title: 'His § 3.11 maximum Year 1 salary: 25%, 30% or 35% of the cap by years of experience.' },
       // The team he was last with — the one holding his rights or hold. Last, not
       // first: on a list of free agents the player leads, not a team he's leaving.
       // A future class is still under contract, so there it is just his team.
@@ -414,10 +427,39 @@
             td.textContent = row.status;
             const cls = CAP_HOLD_CSS[row.capType];
             if (cls) td.classList.add(cls);
-          } else if (col.key === 'salary' || col.key === 'priorSalary') {
+            if (row.qo) {
+              const sub = document.createElement('span');
+              sub.className = 'qo-sub';
+              sub.textContent = `QO ${formatSalary(row.qo)}${row.qoStatus === 'extended' ? '' : ' (if made)'}`;
+              td.appendChild(sub);
+            }
+          } else if (col.key === 'yos') {
+            if (row.yos === null) {
+              td.textContent = '—';
+              td.classList.add('muted');
+              td.title = 'No draft year on file, so there is nothing to count from. The contract states it.';
+            } else {
+              td.textContent = (row.yosBasis === 'estimated' ? '~' : '') + row.yos;
+              td.title = {
+                stated: 'Stated on a contract by the league office.',
+                counted: 'Counted from NBN seasons on a roster.',
+                estimated: 'Estimated: NBA years before 2020-21 are read from his draft year, or a season not yet played is counted.',
+              }[row.yosBasis] || '';
+              if (row.yosBasis === 'estimated') td.classList.add('estimated');
+              if (row.twoWay) {
+                const tag = document.createElement('span');
+                tag.className = 'tw-tag';
+                tag.textContent = '2W';
+                tag.title = 'Two-way eligible (§ 2.2: 3 or fewer years of experience).';
+                td.appendChild(tag);
+              }
+            }
+          } else if (col.key === 'salary' || col.key === 'priorSalary' || col.key === 'minSalary' || col.key === 'maxSalary') {
             const v = row[col.key];
             td.textContent = v ? formatSalary(v) : '—';
             if (!v) td.classList.add('muted');
+            if (v && col.key === 'minSalary' && row.minScaleSeason) td.title = `${row.minScaleSeason} scale; this season's isn't set yet.`;
+            if (v && col.key === 'maxSalary' && row.maxCapSeason) td.title = `At the ${row.maxCapSeason} cap; this season's isn't set yet.`;
           } else if (col.render) {
             col.render(row, td);
           } else {
@@ -439,7 +481,8 @@
         const th = document.createElement('th');
         const isActive = col.sortField === sortField;
         th.appendChild(document.createTextNode(typeof col.label === 'function' ? col.label() : col.label));
-        if (col.cls.includes('right') || col.cls.includes('ovr-cell') || col.cls.includes('salary-cell')) th.style.textAlign = 'right';
+        if (col.title) th.title = col.title;
+        if (col.cls.includes('right') || col.cls.includes('ovr-cell') || col.cls.includes('salary-cell') || col.cls.includes('yos-cell')) th.style.textAlign = 'right';
         if (col.cls.includes('center')) th.style.textAlign = 'center';
         // The ⋯ column holds no value to sort on, so it gets no arrow and no
         // click handler rather than a header that silently does nothing.
@@ -2117,6 +2160,16 @@
             salary: noCapHold ? 0 : entry.hold_amount,
             priorSalary: entry.prior_salary || 0,
             capType: entry.hold_type,
+            yos: entry.years_exp ?? null,
+            yosBasis: entry.years_exp_basis || null,
+            twoWay: !!entry.two_way_eligible,
+            minSalary: entry.min_salary || 0,
+            maxSalary: entry.max_salary || 0,
+            minScaleSeason: entry.min_scale_season || null,
+            maxCapSeason: entry.max_cap_season || null,
+            // Extended, or still to decide; a lapsed or withdrawn QO prices nothing.
+            qo: entry.rfa && (entry.qo_status === 'extended' || entry.qo_status === 'pending') ? entry.qo_amount : null,
+            qoStatus: entry.qo_status,
           };
 
           const yr = entry.class_year;
@@ -2158,6 +2211,14 @@
           item.appendChild(document.createTextNode(
             { PLAYER_OPT: 'Player Option', TEAM_OPT: 'Team Option', UFA: 'UFA Hold', RFA: 'RFA Hold', NON_GTD: 'Non-Guaranteed', RENOUNCED: 'Renounced (no cap hold)', UNSIGNED: 'Never signed' }[type]
           ));
+          legend.appendChild(item);
+        });
+        [['~', 'Estimated experience'], ['2W', 'Two-way eligible']].forEach(([mark, text]) => {
+          const item = document.createElement('span');
+          item.className = 'cap-legend-item';
+          const b = document.createElement('strong');
+          b.textContent = mark;
+          item.append(b, text);
           legend.appendChild(item);
         });
         document.getElementById('table-wrap').appendChild(legend);
