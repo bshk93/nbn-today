@@ -102,8 +102,12 @@ Four things to know before touching it:
   the dashboard. Agents never see a ballot, on any player. `final.path` records
   `agent` vs `committee` — the route, not the actor.
 
-Negotiation itself happens in Discord; the site models only what it *changes*
-(remand → revision → version diff). No message thread, no counter-offer object.
+Negotiation talk happens in the offer's thread (`docs/negotiation-threads-spec.md`,
+`nbn-api/routers/negotiation.py`): one chat per offer, shared by the team, the
+agent, the head and, once advanced, the assigned sub-committee. Terms still
+change only through what the site models (remand → revision → version diff, or
+the head's amend). There is no counter-offer object: a counter is a remand, and
+the thread shows it as the agent's message.
 
 ## Voiding an offer (§ 4.3b) — a status, not a delete
 

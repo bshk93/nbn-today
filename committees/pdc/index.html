@@ -247,6 +247,8 @@
       <div class="howto-body" id="howto-body"></div>
     </details>
 
+    <div id="negotiations" hidden></div>
+
     <div id="app" hidden>
       <div class="boardbar" id="boardbar"></div>
       <div class="head-zone" id="head-zone" hidden></div>
@@ -270,6 +272,7 @@
 
   <script src="/teams/lineup.js"></script>
   <script src="/contract.js"></script>
+  <script src="/negotiation-thread.js"></script>
   <script>
   // ══ PDC dashboard ═══════════════════════════════════════════════════════════
   //
@@ -440,6 +443,10 @@
       return;
     }
     renderHowto();
+    // The chats this member is in, as agent, voter or head, on offers and
+    // extensions both. Hidden when there are none.
+    NegotiationThread.mountList(document.getElementById('negotiations'));
+    NegotiationThread.autoOpen();
 
     // Everything past the role gate is guarded the same way /auth/me is: a
     // revoked role or an API hiccup mid-boot would otherwise leave the header
@@ -776,6 +783,7 @@
     head.appendChild(h);
     const stageChip = el('span', 'ui-chip ui-chip--sm ui-chip--accent', st.stage.replace('_', ' '));
     head.appendChild(stageChip);
+    if (p && p.status !== 'draft') head.appendChild(NegotiationThread.button('extension', p.id));
     if (st.exhausted) head.appendChild(el('div', 'banner bad', `§ 6.3: three proposals rejected — no further extension opportunities arise for ${nameOf(slug)} unless the PO-EXT head unlocks it.`));
     // § 6.3's limit is an expiring veteran's only, counted per negotiation.
     else if (st.rejections && st.rejection_limit_applies) head.appendChild(el('div', 'banner warn', `${st.rejections} of 3 proposals rejected in this negotiation.`));
@@ -2327,6 +2335,7 @@
     head.appendChild(el('span', 'ui-chip ui-chip--sm' + (o.status === 'returned' ? ' ui-chip--warning' : ' ui-chip--accent'),
       o.status === 'returned' ? 'returned' : 'submitted'));
     if (o.version > 1) head.appendChild(el('span', 'ui-chip ui-chip--sm', 'v' + o.version));
+    head.appendChild(NegotiationThread.button('offer', o.id));
     card.appendChild(head);
 
     // Cap position after the signing — every figure straight off the fact sheet

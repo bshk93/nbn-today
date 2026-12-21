@@ -232,6 +232,8 @@
     .waiver-card button.danger:hover { border-color: var(--danger); color: var(--danger); }
   </style>
   <script src="/names.js"></script>
+  <script src="/contract.js"></script>
+  <script src="/negotiation-thread.js"></script>
 </head>
 <body data-mine-off>
   <div class="page ui-page ui-page--wide">
@@ -239,9 +241,10 @@
     <header class="ui-header">
       <div>
         <h1 class="ui-title">Free Agency</h1>
-        <p class="ui-subtitle">Players with non-guaranteed salary, plus renounced and never-signed free agents with no cap hold.</p>
       </div>
     </header>
+
+    <div id="negotiations" hidden></div>
 
     <div id="waivers-wrap"></div>
 
@@ -939,6 +942,15 @@
           addItem(prefix + 'Our submitted offer', {
             enabled: true,
             onClick: () => openOfferForm(team, row, existing),
+          });
+        }
+        // The chat with the agent and committee (docs/negotiation-threads-spec.md).
+        // A draft has none: nobody else can see it yet.
+        const threadOf = existing && existing.status !== 'draft' ? existing : voided;
+        if (threadOf) {
+          addItem(prefix + 'Negotiation thread', {
+            enabled: true,
+            onClick: () => NegotiationThread.open('offer', threadOf.id),
           });
         }
       });
@@ -2123,6 +2135,12 @@
         MY_TEAMS = (ME.roles || []).map(r => r.toUpperCase()).filter(r => TEAM_ABBRS.has(r)).sort();
         (myOffers || []).filter(o => MY_TEAMS.includes(o.team))
           .forEach(o => { MY_OFFERS[o.team + '|' + o.player] = o; });
+
+        // Every offer thread this member is a party to (team, agent, committee,
+        // head), plus any a head published. Hidden when there are none.
+        NegotiationThread.mountList(document.getElementById('negotiations'),
+          { kinds: ['offer'], published: true });
+        NegotiationThread.autoOpen();
 
         // § 5.1 waiver wire. Independent of the FA pool load above — a release
         // can happen with the FA pool otherwise empty — so failures here don't

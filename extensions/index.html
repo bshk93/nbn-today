@@ -93,6 +93,8 @@
     .actions-row { display: flex; gap: 0.5rem; flex-wrap: wrap; padding: 0.7rem 0.9rem; }
   </style>
   <script src="/names.js"></script>
+  <script src="/contract.js"></script>
+  <script src="/negotiation-thread.js"></script>
 </head>
 <body>
 <div class="page ui-page">
@@ -100,10 +102,10 @@
   <header class="ui-header">
     <div>
     <h1 class="ui-title">Extensions</h1>
-    <p class="ui-subtitle">§ 6.2 / § 6.3. Only the incumbent may propose — submit here, PO-EXT reviews at <a href="/committees/pdc/">the PDC dashboard</a>.</p>
     </div>
   </header>
 
+  <div id="negotiations" hidden></div>
   <div id="gate" style="display:none" class="gate"></div>
   <div id="app" style="display:none">
     <div class="pane" id="eligible-pane">
@@ -118,7 +120,6 @@
   </div>
 </div>
 
-<script src="/contract.js"></script>
 <script src="/league-time.js"></script>
 <script>
 const API = '/api';
@@ -175,6 +176,11 @@ async function boot() {
   let me;
   try { me = await api('/auth/me'); } catch { me = { name: null, roles: [] }; }
   ME = me;
+  // Agents and the committee land here from an inbox link too, so the thread
+  // list and ?thread= open before the team-role gate below.
+  NegotiationThread.mountList(document.getElementById('negotiations'),
+    { kinds: ['extension'], published: true });
+  NegotiationThread.autoOpen();
   const TEAMS = ['ATL','BKN','BOS','CHA','CHI','CLE','DAL','DEN','DET','GSW','HOU','IND','LAC','LAL','MEM','MIA',
                  'MIL','MIN','NOP','NYK','OKC','ORL','PHI','PHX','POR','SAC','SAS','TOR','UTA','WAS'];
   MY_TEAMS = (ME.roles || []).map(r => r.toUpperCase()).filter(r => TEAMS.includes(r));
@@ -247,6 +253,7 @@ function renderProposals() {
       edit.addEventListener('click', () => openForm(p.player, p));
       row.appendChild(edit);
     }
+    if (p.status !== 'draft') row.appendChild(NegotiationThread.button('extension', p.id));
     box.appendChild(row);
   });
 }
