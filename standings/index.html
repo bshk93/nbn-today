@@ -891,15 +891,18 @@
       return `<span class="result-badge ${cls}">${label}</span>`;
     }
 
-    function gb(leaderW, leaderL, w, l) {
-      const diff = ((leaderW - w) + (l - leaderL)) / 2;
+    // Games back from the team furthest ahead on games (best W minus L), not
+    // the PCT leader: a 22-8 team below a 20-7 one shows "—" and the 20-7 one
+    // ½, never -0.5. Wikipedia's "Games behind" table does it this way.
+    function gb(bestMargin, w, l) {
+      const diff = (bestMargin - (w - l)) / 2;
       return diff === 0 ? '—' : diff.toFixed(1);
     }
 
     const num1 = v => (v === '' || v == null || isNaN(+v)) ? '—' : (+v).toFixed(1);
 
     function renderConference(rows, confName, marks = {}) {
-      const leaderW = +rows[0].W, leaderL = +rows[0].L;
+      const bestMargin = Math.max(...rows.map(r => +r.W - +r.L));
       const wrap = document.createElement('div');
       wrap.className = 'conf-block';
       const h2 = document.createElement('h2');
@@ -928,7 +931,7 @@
           <td class="right">${row.W}</td>
           <td class="right">${row.L}</td>
           <td class="right">${row.UNPLAYED ? '—' : pct}</td>
-          <td class="right muted">${gb(leaderW, leaderL, +row.W, +row.L)}</td>
+          <td class="right muted">${gb(bestMargin, +row.W, +row.L)}</td>
           <td class="right">${num1(row.PPG)}</td>
           <td class="right">${num1(row.OPPG)}</td>
           <td class="right">${row.UNPLAYED ? '—' : `${(+row.DIFF) >= 0 ? '+' : ''}${(+row.DIFF).toFixed(1)}`}</td>

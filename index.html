@@ -2771,9 +2771,10 @@
       // the same fill-in and clinch marks /standings makes.
       const live = odds && odds.season === season && Array.isArray(odds.teams)
         ? new Map(odds.teams.map(t => [t.team, t])) : null;
-      // Same formula as /standings: half a game per win or loss behind the leader.
-      const gb = (lead, r) => {
-        const d = ((+lead.W - +r.W) + (+r.L - +lead.L)) / 2;
+      // Same formula as /standings: half a game per win or loss behind the team
+      // furthest ahead on games (best W minus L), so it never goes negative.
+      const gb = (best, r) => {
+        const d = (best - (+r.W - +r.L)) / 2;
         return d === 0 ? '—' : d.toFixed(1);
       };
       const conf = (c, label) => {
@@ -2791,6 +2792,7 @@
           const teams = list.map(r => ({ team: r.TEAM, w: +r.W, l: +r.L, games: +(live.get(r.TEAM)?.games) || 0 }));
           if (teams.length && teams.every(t => t.games)) marks = Clinch.marks(teams);
         }
+        const best = Math.max(...list.map(r => +r.W - +r.L));
         return `<div class="dash-stand-conf"><div class="dash-stand-head"><span class="dash-stand-conf-name">${label}</span><span class="dash-stand-rec">W–L</span><span class="dash-stand-gb">GB</span></div>`
           + list.map((r, i) =>
           (i === Clinch.PLAYOFF ? '<div class="dash-stand-line" title="Seeds 7–10 play in">Play-in</div>' : '')
@@ -2800,7 +2802,7 @@
           + `<img src="/logos/sm/logo-${esc(r.TEAM.toLowerCase())}.webp" alt="">`
           + `<span class="dash-stand-abbr"><span class="short">${esc(r.TEAM)}</span><span class="full">${esc((typeof TEAM_LIST !== 'undefined' && TEAM_LIST[r.TEAM]) || r.TEAM)}</span></span>`
           + (marks[r.TEAM] ? `<span class="dash-stand-mark" title="${esc(Clinch.LABELS[marks[r.TEAM]])}">${esc(marks[r.TEAM])}</span>` : '')
-          + `<span class="dash-stand-rec">${esc(r.W)}–${esc(r.L)}</span><span class="dash-stand-gb" title="Games back">${gb(list[0], r)}</span></a>`).join('') + '</div>';
+          + `<span class="dash-stand-rec">${esc(r.W)}–${esc(r.L)}</span><span class="dash-stand-gb" title="Games back">${gb(best, r)}</span></a>`).join('') + '</div>';
       };
       standView('league', `<div class="dash-standings-grid">${conf('East', 'East')}${conf('West', 'West')}</div>`);
     }).catch(() => {});

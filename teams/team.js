@@ -5993,8 +5993,9 @@ function renderSeasonTop(home, { openOffers, poextEligible, myBlockEntries, cale
   const confRows = standings.filter(r => String(r.SEED).startsWith(conf + '-')).sort((a, b) => +a.SEED_NUM - +b.SEED_NUM);
   const at = confRows.findIndex(r => r.TEAM === abbr);
   const from = Math.max(0, Math.min(at - 3, confRows.length - 7));
-  const leader = confRows[0] || {};
-  const gb = r => { const v = ((+leader.W - +r.W) + (+r.L - +leader.L)) / 2; return v ? String(v) : '—'; };
+  // Games back from the team furthest ahead on games, as /standings does.
+  const best = Math.max(...confRows.map(r => +r.W - +r.L));
+  const gb = r => { const v = (best - (+r.W - +r.L)) / 2; return v ? String(v) : '—'; };
   const stand = confRows.slice(from, from + 7).map(r => `<tr class="${r.TEAM === abbr ? 'me' : ''}${+r.SEED_NUM === 6 || +r.SEED_NUM === 10 ? ' cut' : ''}">
     <td class="r seed">${esc(r.SEED_NUM)}</td><td><a href="/teams/${r.TEAM}/"><img src="${_logoSrc(r.TEAM)}" alt="">${esc(r.TEAM)}</a></td>
     <td class="r">${esc(r.W)}–${esc(r.L)}</td><td class="r">${gb(r)}</td></tr>`).join('');
