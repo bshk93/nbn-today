@@ -1013,7 +1013,7 @@
     // ── Your desk ───────────────────────────────────────────────────────────
     let desk = null;   // { players: Map slug→{stance, notes}, picks: Map key→{…}, extra: [], motive }
     let deskPicks = [];
-    let announced = null;   // the listed players and picks as last announced (or loaded): { players: [name], picks: [{year, round, team}] }
+    let announced = null;   // the listed players and picks as last announced (or loaded): { players: [{player, stance, notes}], picks: [{year, round, team, stance, notes}] }
     let saveTimer = null, saving = Promise.resolve();
 
     async function loadDesk(team) {
@@ -1044,37 +1044,46 @@
 
     // ── Post to Discord ─────────────────────────────────────────────────────
     // Every change saves itself, so the channel isn't told per save. What the
-    // team has listed and taken off since the desk loaded (or since its last
-    // post) waits here until it presses Post to Discord.
+    // team has listed, taken off or changed (stance or note) since the desk
+    // loaded (or since its last post) waits here until it presses Post to
+    // Discord. The stance and note go to the API so it can tell what changed.
     function listedNow(team) {
       const b = normBlock(block[team]);
+      const how = e => ({ stance: e.stance || 'listening', notes: e.notes || '' });
       return {
-        players: b.players.map(e => e.player),
-        picks: b.picks.map(p => ({ year: +p.year, round: roundStr(p.round), team: pickOrig(team, p) === team ? 'Own' : pickOrig(team, p) })),
+        players: b.players.map(e => ({ player: e.player, ...how(e) })),
+        picks: b.picks.map(p => ({ year: +p.year, round: roundStr(p.round), team: pickOrig(team, p) === team ? 'Own' : pickOrig(team, p), ...how(p) })),
       };
     }
     function announceDiff(team) {
-      if (!announced) return { added: [], removed: [] };
+      if (!announced) return { added: [], removed: [], changed: [] };
       const now = listedNow(team);
       const pk = p => `${p.year}|${roundNum(p.round)}|${p.team === 'Own' ? team : p.team}`;
       const label = p => pickLabel(team, p.year, p.round, p.team === 'Own' ? team : p.team);
-      const was = new Set(announced.players.map(nameKey)), is = new Set(now.players.map(nameKey));
-      const wasP = new Set(announced.picks.map(pk)), isP = new Set(now.picks.map(pk));
+      const pName = e => nameKey(e.player);
+      const was = new Map(announced.players.map(e => [pName(e), e])), is = new Set(now.players.map(pName));
+      const wasP = new Map(announced.picks.map(p => [pk(p), p])), isP = new Set(now.picks.map(pk));
+      const note = e => (e.notes || '').split(/\s+/).filter(Boolean).join(' ');
+      const differs = (a, b) => a.stance !== b.stance || note(a) !== note(b);
       return {
-        added: [...now.players.filter(n => !was.has(nameKey(n))), ...now.picks.filter(p => !wasP.has(pk(p))).map(label)],
-        removed: [...announced.players.filter(n => !is.has(nameKey(n))), ...announced.picks.filter(p => !isP.has(pk(p))).map(label)],
+        added: [...now.players.filter(e => !was.has(pName(e))).map(e => e.player), ...now.picks.filter(p => !wasP.has(pk(p))).map(label)],
+        removed: [...announced.players.filter(e => !is.has(pName(e))).map(e => e.player), ...announced.picks.filter(p => !isP.has(pk(p))).map(label)],
+        changed: [...now.players.filter(e => was.has(pName(e)) && differs(was.get(pName(e)), e)).map(e => e.player),
+                  ...now.picks.filter(p => wasP.has(pk(p)) && differs(wasP.get(pk(p)), p)).map(label)],
       };
     }
     function renderAnnounce() {
       const box = document.getElementById('th-announce');
       if (!box || !desk) return;
-      const { added, removed } = announceDiff(deskTeam);
-      box.hidden = !getToken() || (!added.length && !removed.length);
+      const { added, removed, changed } = announceDiff(deskTeam);
+      box.hidden = !getToken() || (!added.length && !removed.length && !changed.length);
       if (box.hidden) return;
       const parts = [];
-      if (added.length) parts.push(`Listed ${added.map(esc).join(', ')}`);
+      if (added.length) parts.push(`listed ${added.map(esc).join(', ')}`);
+      if (changed.length) parts.push(`updated ${changed.map(esc).join(', ')}`);
       if (removed.length) parts.push(`took off ${removed.map(esc).join(', ')}`);
-      box.querySelector('.th-announce-text').innerHTML = parts.join('; ') + '.';
+      const text = parts.join('; ');
+      box.querySelector('.th-announce-text').innerHTML = text.charAt(0).toUpperCase() + text.slice(1) + '.';
     }
     async function postAnnounce(btn) {
       const team = deskTeam;
