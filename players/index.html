@@ -4053,7 +4053,12 @@
     fetch('/api/team-map').then(r => r.ok ? r.json() : {}).catch(() => ({})),
     fetch('/api/ovr/current').then(r => r.ok ? r.json() : {}).catch(() => ({})),
     fetch('/api/ovr').then(r => r.ok ? r.json() : {}).catch(() => ({})),
-    fetch('/api/attributes').then(r => r.ok ? r.json() : {}).catch(() => ({})),
+    // Only the index reads these (is there a ratings popup for this row?),
+    // and only the current snapshot. A profile loaded the whole 240KB history
+    // and never read it.
+    slug ? {} : fetch('/api/attributes/current').then(r => r.ok ? r.json() : {})
+      .then(cur => Object.fromEntries(Object.entries(cur).map(([k, v]) => [k, [v]])))
+      .catch(() => ({})),
     fetch('/api/auth/me', { headers: localStorage.getItem('nbn_token') ? { Authorization: `Bearer ${localStorage.getItem('nbn_token')}` } : {} }).then(r => r.ok ? r.json() : null).catch(() => null),
     fetch('/api/league-year').then(r => r.ok ? r.json() : null).catch(() => null),
     slug ? fetch('/players/player_seasons_playoffs.csv').then(r => r.ok ? r.text() : '').catch(() => '') : '',

@@ -232,4 +232,12 @@ work. What decides it:
   then the side column's lists. **A new homepage card joins the latest wave
   it can live with**, and a public GET goes through `jget`, which shares one
   request per URL with nav.js (`nbnGetJSON`).
+- **A cache that holds one entry thrashes when two pages ask it different
+  questions.** The box score game index kept only the last set of seasons it
+  was asked for. The homepage asks for this season and a team page for every
+  season, so each evicted the other, and a team page after any homepage visit
+  re-read every raw box score file: 1.6s alone, 7.6s among its other
+  requests, with the rest of the API queued behind it (2026-12-21). It is
+  cached per file now. Before giving a cache one slot, list who calls it and
+  with what.
 
