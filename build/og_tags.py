@@ -75,7 +75,7 @@ PAGES = {
  '/compare/': (None, 'Put any two NBN players side by side, career or season.'),
  '/committees/': (None, 'The five NBN committees — who runs what, which roles sit on each, and the dashboard each one works from.'),
  '/committees/pdc/': (None, 'The Player Decision Committee dashboard — free-agency review, ballots and rulings.'),
- '/committees/rosters/': (None, 'The rosters committee dashboard — who is out of compliance with the rulebook, and where the site and the league cap sheet disagree.'),
+ '/committees/rosters/': (None, 'The rosters committee dashboard — who is out of compliance with the rulebook, which draft picks need a ruling, and which player records are incomplete.'),
  '/committees/stats/': (None, 'The stats committee dashboard — each day\'s games, their box score screenshots, and which still need entering.'),
  '/committees/stream/': (None, 'The streamer dashboard — claim games to broadcast and enter team coaching settings into the game.'),
  '/committees/trc/': (None, 'The Trade Request Committee dashboard — proposed trades, team consent, votes and finalized deals.'),

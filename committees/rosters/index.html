@@ -21,11 +21,11 @@
   <link rel="stylesheet" href="/css/shared.css">
   <title>NBN | Rosters Committee</title>
   <!-- NBN:og -->
-  <meta name="description" content="The rosters committee dashboard — who is out of compliance with the rulebook, and where the site and the league cap sheet disagree.">
+  <meta name="description" content="The rosters committee dashboard — who is out of compliance with the rulebook, which draft picks need a ruling, and which player records are incomplete.">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="NBN">
   <meta property="og:title" content="NBN | Rosters Committee">
-  <meta property="og:description" content="The rosters committee dashboard — who is out of compliance with the rulebook, and where the site and the league cap sheet disagree.">
+  <meta property="og:description" content="The rosters committee dashboard — who is out of compliance with the rulebook, which draft picks need a ruling, and which player records are incomplete.">
   <meta property="og:url" content="https://nbn.today/committees/rosters/">
   <meta property="og:image" content="https://nbn.today/og-default.png">
   <meta property="og:image:width" content="1200">
@@ -415,6 +415,9 @@
       gap: 0.2rem 1rem;
     }
 
+    /* No sheet side to show beside the site's. */
+    .pick-row--site { grid-template-columns: 92px 1fr; }
+
     .pick-row .pick-id {
       font-family: var(--font-mono);
       display: flex;
@@ -542,7 +545,7 @@
     .pick-group-collapse[open] > summary::before { content: "▾"; }
 
     @media (max-width: 720px) {
-      .pick-row { grid-template-columns: 1fr; }
+      .pick-row, .pick-row--site { grid-template-columns: 1fr; }
       .pick-row .pick-id { flex-direction: row; gap: 0.5rem; align-items: baseline; }
     }
 
@@ -694,8 +697,6 @@
     <header class="ui-header">
       <div>
         <h1 class="ui-title">Rosters Committee</h1>
-        <p class="ui-subtitle"><b>Compliance</b> checks all 30 teams against the rulebook. The other three tabs compare
-         our data to the league spreadsheet — a mismatch there is bookkeeping, not a breach.</p>
       </div>
     </header>
 
@@ -703,7 +704,7 @@
 
     <div class="tabs ui-tabs" role="tablist" id="tabs">
       <button type="button" class="tab-btn ui-tab active" data-tab="compliance">Compliance</button>
-      <button type="button" class="tab-btn ui-tab" data-tab="cap">Cap &amp; Salaries</button>
+      <button type="button" class="tab-btn ui-tab" data-tab="cap" hidden>Cap &amp; Salaries</button>
       <button type="button" class="tab-btn ui-tab" data-tab="picks">Draft Picks</button>
       <button type="button" class="tab-btn ui-tab" data-tab="completeness">Data Quality</button>
     </div>
@@ -1066,7 +1067,7 @@
       const meta = PICK_CATEGORY_META[r.category] || PICK_TASK_META;
       const sheetOwnerNorm = (r.sheet_owner || r.team).replace(/\*/g, '');
       const ownNorm = /^own$/i.test(sheetOwnerNorm.trim()) ? r.team : sheetOwnerNorm;
-      const diverge = ownNorm.toUpperCase() !== (r.site_owner || r.team).toUpperCase();
+      const diverge = r.category !== 'not_compared' && ownNorm.toUpperCase() !== (r.site_owner || r.team).toUpperCase();
       const siteOnly = new Set(r.site_only_parties || []);
       const sheetOnly = r.sheet_only_parties || [];
 
@@ -1119,17 +1120,17 @@
         sheetOnly.includes(t) ? `<span class="pick-party-gap">${t}</span>` : t);
 
       return `
-        <div class="pick-row" style="--pc:${meta.color}">
+        <div class="pick-row${r.category === 'not_compared' ? ' pick-row--site' : ''}" style="--pc:${meta.color}">
           <div class="pick-id">
             <a class="team" href="/teams/${r.team}/" title="${escapeHtml(TEAMS[r.team] || r.team)}">${r.team}</a>
             <span class="yr">${r.year} R${r.round}</span>
           </div>
-          <div class="pick-side">
+          ${r.category === 'not_compared' ? '' : `<div class="pick-side">
             <div class="side-label">Sheet</div>
             <div class="owner ${diverge && !leaves.length ? 'diverge' : ''}">${sheetOwnerHtml}</div>
             ${r.sheet_details ? `<div class="detail">${escapeHtml(r.sheet_details)}</div>` : ''}
             ${r.sheet_note ? `<div class="detail">${escapeHtml(r.sheet_note)}</div>` : ''}
-          </div>
+          </div>`}
           <div class="pick-side">
             <div class="side-label">Site</div>
             ${siteOwnerHtml}
@@ -1189,7 +1190,7 @@
       const tasks = rows.filter(r => r.committee_note).length;
       const cleanTotal = (picksCounts.clean_match || 0) + (picksCounts.clean_match_frozen || 0);
       const items = [
-        { key: 'all', label: 'All flagged', n: rows.length, color: 'var(--text-secondary)' },
+        { key: 'all', label: 'All', n: rows.length, color: 'var(--text-secondary)' },
         ...PICK_TASK_KIND_ORDER
           .map(k => ({ k, n: rows.filter(r => r.committee_note && taskKind(r) === k).length }))
           .filter(({ n }) => n)
@@ -1202,7 +1203,7 @@
           .map(({ k, n }) => ({ key: k, label: PICK_CATEGORY_META[k].label, n, color: PICK_CATEGORY_META[k].color })),
         // League-wide only: clean rows aren't itemized, so they can't be
         // counted per team.
-        ...(picksTeam ? [] : [{ key: 'clean', label: 'Clean matches', n: cleanTotal, color: 'var(--text-muted)', disabled: true }]),
+        ...(picksTeam || !cleanTotal ? [] : [{ key: 'clean', label: 'Clean matches', n: cleanTotal, color: 'var(--text-muted)', disabled: true }]),
       ];
       document.getElementById('picks-chips').innerHTML = items.map(it => `
         <button type="button" class="pchip ${picksFilter === it.key ? 'active' : ''}" data-key="${it.key}" style="--pc:${it.color}" ${it.disabled ? 'title="No action needed — not itemized below"' : ''}>
@@ -1481,7 +1482,7 @@
     // The tab is the #hash and a history entry, so Back returns to it.
     function setupTabs() {
       const show = tab => {
-        const btn = document.querySelector(`.tab-btn[data-tab="${tab}"]`) || document.querySelector('.tab-btn[data-tab="compliance"]');
+        const btn = document.querySelector(`.tab-btn[data-tab="${tab}"]:not([hidden])`) || document.querySelector('.tab-btn[data-tab="compliance"]');
         document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
         btn.classList.add('active');
         document.querySelectorAll('.tab-panel').forEach(p => { p.hidden = p.id !== `panel-${btn.dataset.tab}`; });
@@ -1497,33 +1498,14 @@
       if (location.hash) show(location.hash.slice(1));
     }
 
-    async function load() {
-      let data, checkedAt;
-      try {
-        const r = await fetch('/data/poopoo.json', { cache: 'no-store' });
-        if (!r.ok) throw new Error('not found');
-        // The job only rewrites the file when the answer changes, so
-        // generated_at is when it last changed; the mtime is when it last ran.
-        checkedAt = r.headers.get('Last-Modified');
-        data = await r.json();
-      } catch (e) {
-        document.getElementById('status').textContent = 'No data yet — the job hasn\'t run.';
-        return;
-      }
-
+    // The league-sheet comparison, off since 2026-12-22: the report only carries
+    // `teams` after a `build/poopoo.py --sheet` run, and the tab stays hidden
+    // without it.
+    function renderSheetTab(teams) {
+      document.querySelector('.tab-btn[data-tab="cap"]').hidden = false;
       renderLegend();
 
-      const changedAt = new Date(data.generated_at);
-      const { last, next } = nextRefreshLabel(checkedAt || data.generated_at);
-      const unchanged = new Date(checkedAt || data.generated_at) - changedAt > 60000;
-      document.getElementById('freshness').innerHTML = `
-        <span>Season <b>${data.season}</b></span>
-        <span>Last checked <b>${last}</b></span>
-        <span>Next check <b>${next}</b></span>
-        ${unchanged ? `<span>Unchanged since <b>${fmtWhen(changedAt)}</b></span>` : ''}
-      `;
-
-      const teamsWithDiffs = data.teams.filter(t => t.diff_count > 0)
+      const teamsWithDiffs = teams.filter(t => t.diff_count > 0)
         .sort((a, b) => b.diff_count - a.diff_count);
 
       document.getElementById('status').remove();
@@ -1535,7 +1517,34 @@
         renderSummaryStrip(teamsWithDiffs);
         document.getElementById('teams').innerHTML = teamsWithDiffs.map(renderTeamCard).join('');
       }
+    }
 
+    async function load() {
+      let data, checkedAt;
+      try {
+        const r = await fetch('/data/poopoo.json', { cache: 'no-store' });
+        if (!r.ok) throw new Error('not found');
+        // The job only rewrites the file when the answer changes, so
+        // generated_at is when it last changed; the mtime is when it last ran.
+        checkedAt = r.headers.get('Last-Modified');
+        data = await r.json();
+      } catch (e) {
+        document.getElementById('picks-groups').innerHTML = document.getElementById('completeness-rows').innerHTML =
+          '<p style="color:var(--text-muted);">No data yet — the job hasn\'t run.</p>';
+        return;
+      }
+
+      const changedAt = new Date(data.generated_at);
+      const { last, next } = nextRefreshLabel(checkedAt || data.generated_at);
+      const unchanged = new Date(checkedAt || data.generated_at) - changedAt > 60000;
+      document.getElementById('freshness').innerHTML = `
+        <span>Season <b>${data.season}</b></span>
+        <span>Last checked <b>${last}</b></span>
+        <span>Next check <b>${next}</b></span>
+        ${unchanged ? `<span>Unchanged since <b>${fmtWhen(changedAt)}</b></span>` : ''}
+      `;
+
+      if (data.teams) renderSheetTab(data.teams);
       renderPicksTab(data.picks);
       renderCompletenessTab(data.completeness);
     }

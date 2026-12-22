@@ -148,24 +148,17 @@ Look up the relevant article per the table in this project's CLAUDE.md (Article 
 
 For `void_player` specifically, §5.1 limits voiding-with-no-payment to three circumstances (real-life/medical retirement, player not present in the current 2K build, or an unwanted 2nd-round pick/UDFA voided by the July 31 deadline). If `TEXT` describes an ordinary cut where the team is on the hook for anything, that's `release`, not `void_player` — say so and don't let the user route real dead cap around the dead-cap calculation by mislabeling the type.
 
-### 6a. Cross-check `poopoo.json` before reporting any cap finding
+### 6a. Check the team's own figures before reporting any cap finding
 
-Whenever a `checks[]` entry fails — especially `hard_cap_*` or anything else cap-math-shaped — or whenever you're about to tell the user a team is short on room, cross-check `/var/lib/nothing-but-stats/poopoo.json` (the diff between our site and the league's own hand-maintained cap sheet) for every team involved, **before** presenting the finding as settled fact:
+Whenever a `checks[]` entry fails, especially `hard_cap_*` or anything else cap-math-shaped, or whenever you're about to tell the user a team is short on room, check the figures behind it **before** presenting the finding as settled fact. The daily comparison with the league's sheet is off (the sheet stopped being updated in August 2026), so the check is the site's own records:
 
 ```bash
-python3 -c "
-import json
-d = json.load(open('/var/lib/nothing-but-stats/poopoo.json'))
-team = [t for t in d['teams'] if t['team']=='TEAM'][0]
-print(d['generated_at'])
-print(json.dumps(team['sheet']['aggregate'], indent=2))
-print(json.dumps(team['diffs'], indent=2))
-"
+curl -s "https://nbn.today/api/edits?key=SLUG"       # who changed a figure, from what, and why
 ```
 
-- **Quote `sheet.*` fields verbatim, with the snapshot's `generated_at` timestamp.** Never state a number that blends a literal sheet figure with your own arithmetic (e.g. netting out a transaction the sheet hasn't caught up to yet) without saying which part is which — "the sheet says $4.9M room; netting out today's Williams signing myself, that's roughly $2.4M" is fine, restating the $2.4M alone as if it were on the sheet is not. Conflating a derived number with a quoted one reads as fabricating a sheet figure that was never printed anywhere, even when the arithmetic itself is correct — this has happened for real and the user will notice.
-- **Read every `diffs[]` entry touching the team, not just the aggregate.** A `player_salary`/`player_future_years` diff on a player who has nothing to do with the transaction you're checking can still be inflating or deflating that team's apparent room. This happened for real: a hand-typed round salary on an unrelated `sign` transaction (Oso Ighodaro, 2026-08-11 — $6.5M/$6.825M/$7.15M typed in place of the sheet's precise $5,062,632/$5,467,643/$5,872,653) overstated CHI's cap hit by $1.4M and made a later, unrelated signing look like a bigger hard-cap breach than it actually was.
-- If a diff looks like a genuine site-side data-entry error (not just the sheet lagging behind a transaction the site already knows about), fix it via `PUT /api/players/{slug}` — full existing `salaries`/`cap_holds`/`contracts` merged in in-place, not a new `sign` (that would double-count `mle_used` and duplicate the ledger entry) — **before** relying on any check result for that team. A corrupted comparison baseline makes every downstream cap finding for that team suspect, not just the one check that happened to fail.
+- **Look at every salary on the team, not just the player in the transaction.** One wrong figure on somebody else moves the whole team's room. This happened for real: a hand-typed round salary on an unrelated `sign` transaction (Oso Ighodaro, 2026-08-11, $6.5M typed in place of $5,062,632) overstated CHI's cap hit by $1.4M and made a later signing look like a bigger hard-cap breach than it was. Compare round numbers and minimums against the signing's own ledger entry and the rulebook's scale.
+- **Say which numbers are stored and which you worked out.** Never present your own arithmetic as a figure printed somewhere.
+- If a stored figure is a genuine data-entry error, fix it via `PUT /api/players/{slug}` with the full existing `salaries`/`cap_holds`/`contracts` merged in place, not a new `sign` (that would double-count `mle_used` and duplicate the ledger entry), **before** relying on any check result for that team.
 
 ### 7. Present your interpretation and wait for confirmation
 

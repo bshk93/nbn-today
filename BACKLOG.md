@@ -89,7 +89,7 @@ The weekly Drive tarball deliberately does **not** carry any of this: the
 credential files are excluded and `members.json` goes in redacted, tokens
 blanked and tenures kept.
 
-### [P1] Cap-sheet review: 5 money fixes, 10 blank holds and 2 league questions
+### [P1] Cap books: 10 blank holds, 8 unchecked holds and 2 league questions
 **Reviewed 2026-12-22, all 227 rows, against the ledger and the edit log
 rather than the sheet.** The sheet stopped being updated around August 14.
 Since then the ledger has 84 signings, 34 releases and 11 trades, and every
@@ -97,19 +97,12 @@ dollar of every team's Guaranteed Salary gap traces to named players, nearly
 all from those moves. Don't re-triage the rows one by one; the count only grows.
 All 30 first-round 2026 contracts were also checked and match the rookie scale.
 
-**Wrong on the site.** Fix these through the API, with a yes from the office,
-since they change live books:
+The daily sheet comparison is off since 2026-12-22 (`build/poopoo.py --sheet`
+runs it), and the five wrong figures it did turn up are corrected, each with
+its reason in the edit log.
 
-| Player | Now | Should be | Why |
-|---|---|---|---|
-| Mo Wagner, CHA | $2,449,421 | $2,125,647 | 1-year minimum signed 11-12, 151 of 174 days, charged in full |
-| Kelly Olynyk, NOP | $2,449,421 | $2,055,261 | 1-year minimum signed 11-17, 146 of 174 days, charged in full |
-| Mo Bamba, OKC | $2,224,187 | $2,196,033 | priced at 158 days; his own contract records 156 |
-| Oscar Tshiebwe, CHA dead cap | $2,160,000 | $2,185,116 | multi-year minimum, so Year 1 isn't prorated (ruled 11-27) |
-| Ousmane Dieng, LAL 29-30 hold | $6,000,000 | $10,450,000 | typed by hand; Full Bird, 190% of $5.5M |
+**Still to fix or check:**
 
-- **Tshiebwe's fix touches three places:** his bio, `cha-deadcap.csv` and the
-  release entry's snapshot.
 - **Ten blank free-agent holds:** Bridges, Cunningham, Daniels, Porter Jr.,
   Reid, C. Thomas and Brunson (30-31); Duren, Sharpe and Kessler (31-32).
   `_autofill_fa_hold_amounts` prices them, but each needs an above/below-EAPS
@@ -118,6 +111,10 @@ since they change live books:
   a different percentage: Cole Anthony ATL, Aaron Gordon DET, Holiday SAC,
   Herro SAS, Gilgeous-Alexander OKC, Morant DAL, Jaxson Hayes MIA, Yang Hansen
   UTA. The recompute had no future max-salary cap, so some are noise.
+- **Minimum salaries a dry run would also change:** `reprice_minimum_salaries.py`
+  proposes new figures for Lonnie Walker, Hukporti, Bouyea, Malique Lewis,
+  Chaney Johnson and Reath, on years of service. Not looked into; don't apply
+  it before checking each player's service count.
 
 **Needs an answer from the league:**
 
@@ -133,10 +130,6 @@ since they change live books:
 **Ledger only, books are right:** the seven July 9 `sign_pick` entries file
 Year 1 under 25-26, one season early, and Oso Ighodaro's 8-11 signing says
 $6.5M where his real (and the sheet's) figure is $5,062,632.
-
-**Then decide what the daily sheet diff is for.** With the sheet frozen it
-reports the site's own August-onward moves as differences. Either someone
-updates the sheet or the job should stop.
 
 ### [P1] Picks conveyance — 6 open questions, 5 site fixes awaiting a ruling
 Traced 2026-10-29 (every 2027+ pick's chain, through the ledger, the Discord

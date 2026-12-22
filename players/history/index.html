@@ -217,6 +217,12 @@
       s = s.replace(/^\.+/, '');
       return s || '(row)';
     }
+    // A correction made by script records its reason where a page edit records
+    // its URL. A bare script name isn't a reason.
+    function editReason(e) {
+      return ['SCRIPT', 'CLI'].includes(e.method) && /\s/.test(e.path || '') ? e.path : '';
+    }
+
     function fmtEditChange(from, to) {
       const has = v => v !== undefined && v !== null;
       const fromStr = has(from) ? esc(String(from)) : '<span class="edit-added">(new)</span>';
@@ -459,7 +465,7 @@
         (edits || []).forEach(e => {
           (e.diff || []).forEach(d => {
             if ((d.key || '').includes(playerSlug)) {
-              editRows.push({ ts: e.ts, actor: e.actor, file: e.file, key: d.key, from: d.from, to: d.to });
+              editRows.push({ ts: e.ts, actor: e.actor, file: e.file, key: d.key, from: d.from, to: d.to, why: editReason(e) });
             }
           });
         });
@@ -600,7 +606,7 @@
                 <td style="white-space:nowrap;color:var(--text-muted)">${esc(fmtEditTs(row.ts))}</td>
                 <td style="white-space:nowrap" class="txn-table-details">${esc(fmtEditFile(row.file))}</td>
                 <td style="white-space:nowrap" class="txn-table-details">${esc(fmtEditField(row.key, playerSlug))}</td>
-                <td class="txn-table-details">${fmtEditChange(row.from, row.to)}</td>
+                <td class="txn-table-details">${fmtEditChange(row.from, row.to)}${row.why ? `<div style="color:var(--text-muted);white-space:normal">${esc(row.why)}</div>` : ''}</td>
                 <td style="white-space:nowrap;color:var(--text-muted)">${esc(row.actor || 'system')}</td>
               `;
             });

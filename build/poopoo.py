@@ -1,8 +1,14 @@
 #!/usr/bin/env python3
 """
-Diffs nbn.today's live cap/roster data against the league's published
-Google Sheet (the historical roster/cap-tracking spreadsheet, which the
-committee is still hand-updating in parallel this season).
+Writes the rosters committee's worklist: the picks it has open tasks on, and
+the player bios with missing fields. With --sheet it also diffs nbn.today's
+live cap/roster data against the league's published Google Sheet.
+
+**The sheet comparison is off by default since 2026-12-22.** The sheet stopped
+being updated around August 14, so the diff had come to report the site's own
+moves as disagreements. The timer runs without the flag and never fetches the
+sheet; `--sheet` brings the whole comparison back for one run (the next timer
+run drops it again). Everything below about the sheet applies to --sheet.
 
 Sheet is fetched via its "Publish to the web" xlsx export, which
 auto-updates a few minutes after any edit -- not a frozen snapshot.
@@ -70,6 +76,7 @@ import io
 import json
 import os
 import re
+import sys
 import unicodedata
 import urllib.request
 from datetime import datetime, timezone
@@ -1477,6 +1484,28 @@ def load_pick_notes():
         return {}
 
 
+def task_rows(site_by_key, current_draft_year):
+    """One row per noted future pick, for a run with no sheet to compare. The
+    committee's tasks are ours, not the sheet's, so they outlive it."""
+    rows = []
+    for key in load_pick_notes():
+        try:
+            year, rnd, orig = key.split("|")
+            year, rnd = int(year), int(rnd)
+        except ValueError:
+            print(f"poopoo: ignoring pick note with a bad key: {key!r}")
+            continue
+        if year <= current_draft_year:
+            continue
+        p = site_by_key.get((year, rnd, orig)) or {}
+        rows.append({
+            "team": orig, "year": year, "round": rnd, "category": "not_compared",
+            "site_owner": p.get("owner") or orig, "site_notes": p.get("notes"),
+            "site_leaves": [{"team": l.get("team"), "description": l.get("description")} for l in p.get("leaves") or []],
+        })
+    return rows
+
+
 def build_picks_report(sheet_picks_by_team, picks_by_orig, transactions, current_draft_year,
                        sheet_acquired_by_team=None, discord_msgs=()):
     events = pick_events_index(transactions)
@@ -1536,6 +1565,9 @@ def build_picks_report(sheet_picks_by_team, picks_by_orig, transactions, current
             "site_owner": p.get("owner") or orig, "site_notes": p.get("notes"),
             "site_leaves": [{"team": l.get("team"), "description": l.get("description")} for l in p.get("leaves") or []],
         })
+
+    if not sheet_picks_by_team:
+        rows = task_rows(site_by_key, current_draft_year)
 
     notes = load_pick_notes()
     for r in rows:
@@ -1760,16 +1792,15 @@ def write_report(out):
     return True
 
 
-def main():
-    season = http_json("/api/league-year")["current_season"]
-    players = http_json("/api/players")
+def compare_sheet(season, players, current_draft_year):
+    """The sheet-vs-site half of the report: (teams, picks by original team,
+    acquired picks by team, the site's own picks)."""
     sheet_data, season_cols = load_sheet()
     season_keys = [key for _, key in season_cols]
     site_data, picks_by_orig = load_site(season, players, season_keys)
 
     site_name_index = build_site_name_index(site_data)
     sheet_name_index = build_sheet_name_index(sheet_data)
-    current_draft_year = 2000 + int(season.split("-")[0])
 
     teams_out = []
     for team in TEAMS:
@@ -1785,10 +1816,26 @@ def main():
             "sheet": sheet_data[team],
             "site": site_data[team],
         })
+    return (teams_out, {team: d["picks"] for team, d in sheet_data.items()},
+            {team: d.get("acquired", []) for team, d in sheet_data.items()}, picks_by_orig)
+
+
+def main(argv=None):
+    with_sheet = "--sheet" in (sys.argv[1:] if argv is None else argv)
+    season = http_json("/api/league-year")["current_season"]
+    players = http_json("/api/players")
+    current_draft_year = 2000 + int(season.split("-")[0])
+
+    teams_out, sheet_picks_by_team, sheet_acquired_by_team = None, {}, {}
+    if with_sheet:
+        teams_out, sheet_picks_by_team, sheet_acquired_by_team, picks_by_orig = compare_sheet(
+            season, players, current_draft_year)
+    else:
+        picks_by_orig = {}
+        for p in http_json("/api/picks"):
+            picks_by_orig.setdefault(p["orig"], []).append(p)
 
     transactions = http_json("/api/transactions?limit=5000")["transactions"]
-    sheet_picks_by_team = {team: sheet_data[team]["picks"] for team in sheet_data}
-    sheet_acquired_by_team = {team: sheet_data[team].get("acquired", []) for team in sheet_data}
     picks_report = build_picks_report(sheet_picks_by_team, picks_by_orig, transactions, current_draft_year,
                                       sheet_acquired_by_team, load_discord_raw())
 
@@ -1799,14 +1846,18 @@ def main():
     out = {
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "season": season,
-        "teams": teams_out,
         "picks": picks_report,
         "completeness": completeness_report,
     }
+    # Absent, not empty: an empty list would read as "every team matches".
+    if teams_out is not None:
+        out["teams"] = teams_out
     changed = write_report(out)
+    sheet_part = (f"{sum(t['diff_count'] for t in teams_out)} cap diffs across {len(teams_out)} teams, "
+                  if teams_out is not None else "sheet comparison off, ")
     print(
-        f"poopoo: {'wrote' if changed else 'unchanged'} {OUT_FILE} ({sum(t['diff_count'] for t in teams_out)} cap diffs across "
-        f"{len(teams_out)} teams, {len(picks_report['rows'])} flagged picks, "
+        f"poopoo: {'wrote' if changed else 'unchanged'} {OUT_FILE} ({sheet_part}"
+        f"{len(picks_report['rows'])} listed picks, "
         f"{len(completeness_report['rows'])}/{completeness_report['checked_total']} players with a bio gap)"
     )
 

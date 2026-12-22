@@ -105,6 +105,20 @@ def test_sheet_naming_the_old_holder_is_lag():
     assert cat("LAL", row, pick, events) == "committee_lag"
 
 
+def test_no_sheet_lists_only_the_committee_tasks():
+    picks = {"DAL": [{"year": 2027, "round": 1, "orig": "DAL", "owner": "CHA", "leaves": []},
+                     {"year": 2028, "round": 1, "orig": "DAL", "owner": "DAL", "leaves": []}]}
+    keep = poopoo.load_pick_notes
+    poopoo.load_pick_notes = lambda: {"2027|1|DAL": {"title": "t"}, "2026|1|DAL": {"title": "old"}, "junk": {}}
+    try:
+        out = poopoo.build_picks_report({}, picks, [], 2026)
+    finally:
+        poopoo.load_pick_notes = keep
+    assert [(r["year"], r["team"], r["site_owner"], r["category"]) for r in out["rows"]] == \
+        [(2027, "DAL", "CHA", "not_compared")], out["rows"]
+    assert out["rows"][0]["committee_note"] == {"title": "t"} and out["years"] is None
+
+
 if __name__ == "__main__":
     poopoo.load_pick_notes = lambda: {}
     for name, fn in list(globals().items()):

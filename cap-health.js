@@ -10,7 +10,8 @@
 //    § 2.1 floor all season and the only surface that would have said so was
 //    a hypothetical one you had to opt into.
 // 2. **The reconciliation vocabulary** — the category labels and colours for
-//    build/poopoo.py's sheet-vs-site diffs, read by /committees/rosters. Only
+//    build/poopoo.py's sheet-vs-site diffs (off by default since 2026-12-22;
+//    `--sheet` brings them back), read by /committees/rosters. Only
 //    the committee sees these: sheet differences are bookkeeping, and no
 //    public page shows them.
 //
