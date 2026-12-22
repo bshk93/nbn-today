@@ -310,7 +310,7 @@ deliberately, not toggling a shared setting.
 
 ## Front office notifications
 
-Each team's own feed in its private Discord channel (`#spurs-fo`), set up on
+Each team's own feed in a private Discord thread under `#fo-notifications`, set up on
 `/teams/notifications/` (`teams/notifications/index.html`). The page draws
 whatever `GET /api/fo-notifications/{team}` returns: the options, their
 defaults and the example messages all come from

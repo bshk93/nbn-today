@@ -326,7 +326,7 @@ Where to start for a change. Each row names the files and symbols to open; **the
 | Add a page to the site nav (sidebar + Ctrl+K search), or change the sidebar | `NAV_SECTIONS` in `nav.js`, `hub.js`, `build/make_nav_icons.py` |
 | Add a theme, or change what one costs | `build/make_team_theme.py`, `css/theme.css`, `nbn-api/routers/themes.py` |
 | Change the PDC committee dashboard (FA review, the 1,000-ball ballot, remand/void, finalize/declare-winner/unlock, the agent queue, head controls) | `committees/pdc/index.html`, `nbn-api/routers/free_agency.py`, `docs/pdc-free-agency-spec.md` |
-| Change front office notifications (each team's `#spurs-fo` Discord feed and its settings page) | `teams/notifications/index.html`, `nbn-api/routers/fo_messages.py`, `docs/discord-integrations.md` |
+| Change front office notifications (each team's private Discord thread and its settings page) | `teams/notifications/index.html`, `nbn-api/routers/fo_messages.py`, `docs/discord-integrations.md` |
 | Change negotiation threads (the chat on an FA offer or extension proposal) | `negotiation-thread.js`, `nbn-api/routers/negotiation.py`, `docs/negotiation-threads-spec.md` |
 
 ## Architecture

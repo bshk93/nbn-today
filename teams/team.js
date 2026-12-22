@@ -1638,7 +1638,7 @@ document.body.innerHTML = `
       <div class="tn-hero-side">
         <div class="tn-hero-btns">
           <a class="tn-share" href="/teams/compare/?a=${abbr}" title="Compare this team with another">Compare</a>
-          <a class="tn-share" id="hero-notify" href="/teams/notifications/?team=${abbr}" title="What the bot posts in this team's Discord channel" hidden>Notifications</a>
+          <a class="tn-share" id="hero-notify" href="/teams/notifications/?team=${abbr}" title="What the bot posts in this front office's Discord thread" hidden>Notifications</a>
           <button type="button" class="tn-share" id="team-share-btn" title="Share this team">Share</button>
         </div>
         <div id="hero-next"></div>

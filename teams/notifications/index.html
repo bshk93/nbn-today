@@ -22,11 +22,11 @@
   <link rel="stylesheet" href="/css/shared.css">
   <title>NBN | Team Notifications</title>
   <!-- NBN:og -->
-  <meta name="description" content="Choose what the NBN bot posts in your team’s front office channel on Discord, and who it pings.">
+  <meta name="description" content="Choose what the NBN bot posts in your front office’s private Discord thread, and who it pings.">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="NBN">
   <meta property="og:title" content="NBN | Team Notifications">
-  <meta property="og:description" content="Choose what the NBN bot posts in your team’s front office channel on Discord, and who it pings.">
+  <meta property="og:description" content="Choose what the NBN bot posts in your front office’s private Discord thread, and who it pings.">
   <meta property="og:url" content="https://nbn.today/teams/notifications/">
   <meta property="og:image" content="https://nbn.today/og-default.png">
   <meta property="og:image:width" content="1200">
@@ -46,8 +46,6 @@
     .fo-line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); font-size: var(--text-sm); }
     .fo-line + .fo-line { margin-top: var(--space-2); }
     .fo-error { color: var(--danger); font-size: var(--text-sm); }
-    .fo-admin { margin-top: var(--space-3); }
-    .fo-admin .ui-input { width: 15rem; max-width: 100%; }
 
     /* One option: its name and level on the left, what it posts on the right. */
     .fo-row { display: grid; grid-template-columns: minmax(15rem, 2fr) minmax(0, 3fr); gap: var(--space-3) var(--space-5); padding: var(--space-4) 0; border-top: 1px solid var(--border-subtle); }
@@ -105,7 +103,7 @@
 
   let token = null;
   try { token = localStorage.getItem('nbn_token'); } catch { /* private browsing */ }
-  let isAdmin = false, team = null, view = null, players = null;
+  let team = null, view = null, players = null;
 
   async function api(path, method = 'GET', body) {
     const r = await fetch(path, {
@@ -168,21 +166,16 @@
   }
 
   // ── Sections ────────────────────────────────────────────────────────────
-  function channelHtml() {
-    const c = view.channel;
-    const status = c.connected
-      ? `<span class="ui-badge ui-badge--success">Connected</span><b>#${esc(c.name)}</b>${c.manual ? '<span class="fo-note" style="margin:0">Set by an admin</span>' : ''}`
-      : `<span class="ui-badge ui-badge--warning">Not connected</span><span>${esc(c.problem || '')} Nothing posts until it is connected. Your choices below still save.</span>`;
-    const err = c.last_error
-      ? `<div class="fo-line fo-error">The last message didn't send: ${esc(c.last_error.message)}</div>` : '';
-    const admin = !isAdmin ? '' : `
-      <form class="fo-line fo-admin" id="channel-form">
-        <input class="ui-input" id="channel-id" inputmode="numeric" placeholder="Channel ID" aria-label="Discord channel ID">
-        <button class="ui-btn ui-btn--sm" type="submit">Set channel</button>
-        ${c.manual ? '<button class="ui-btn ui-btn--sm" type="button" data-act="channel-auto">Use automatic match</button>' : ''}
-        <button class="ui-btn ui-btn--sm" type="button" data-act="refresh">Look up all channels again</button>
-      </form>`;
-    return `<div class="fo-line">${status}</div>${err}${admin}`;
+  function threadHtml() {
+    const t = view.thread, name = t.url ? `<a href="${esc(t.url)}" target="_blank" rel="noopener">${esc(t.name)}</a>` : esc(t.name);
+    const status = t.connected
+      ? `<span class="ui-badge ui-badge--success">Connected</span><b>${name}</b>`
+      : `<span class="ui-badge ui-badge--warning">Not connected</span><span>${esc(t.problem || '')} Nothing posts until then. Your choices below still save.</span>`;
+    const err = [t.connected && t.problem, t.last_error && `The last message didn't send: ${t.last_error.message}`]
+      .filter(Boolean).map(m => `<div class="fo-line fo-error">${esc(m)}</div>`).join('');
+    return `<div class="fo-line">${status}</div>${err}
+      <p class="fo-note">Messages go to a private thread in #fo-notifications. The bot adds your front office and removes anyone who leaves it. Server admins can see it too.</p>
+      <div class="fo-line"><button class="ui-btn ui-btn--sm" type="button" data-act="thread">Add everyone again</button><span class="fo-saved">If someone left the thread or can’t find it</span></div>`;
   }
 
   function rowHtml(ev) {
@@ -194,7 +187,7 @@
           ${LEVELS.map(([id, name]) => `<button type="button" data-level="${id}" aria-pressed="${ev.level === id}">${name}</button>`).join('')}
         </div>
         <div class="fo-line fo-actions">
-          ${view.channel.connected ? '<button class="ui-btn ui-btn--sm" type="button" data-act="test">Send a test</button>' : ''}
+          ${view.thread.connected ? '<button class="ui-btn ui-btn--sm" type="button" data-act="test">Send a test</button>' : ''}
           <span data-result role="status"></span>
         </div>
       </div>
@@ -214,7 +207,8 @@
     if (!view.members.length) return '<div class="ui-empty">Nobody holds this team’s role.</div>';
     return view.members.map(m => `<div class="fo-line">
       <label class="fo-check"><input type="checkbox" data-member="${esc(m.name)}" ${m.ping && m.linked ? 'checked' : ''} ${m.linked ? '' : 'disabled'}> ${esc(m.name)}</label>
-      ${m.linked ? '' : '<span class="fo-saved">Discord isn’t linked, so pings and buttons don’t work for them yet</span>'}
+      ${m.linked ? (view.thread.connected && !m.in_thread ? '<span class="fo-saved">Not in the thread. Are they in the Discord server?</span>' : '')
+        : '<span class="fo-saved">Discord isn’t linked, so they aren’t in the thread. They can run /link in the server</span>'}
     </div>`).join('');
   }
 
@@ -228,7 +222,7 @@
 
   function draw() {
     main.innerHTML = `
-      <section class="fo-section" id="channel-section"><h2 class="ui-section-title">Channel</h2><div id="channel">${channelHtml()}</div></section>
+      <section class="fo-section" id="thread-section"><h2 class="ui-section-title">Discord thread</h2><div id="thread">${threadHtml()}</div></section>
       ${view.groups.map(g => `<section class="fo-section">
         <h2 class="ui-section-title">${esc(g.label)}</h2>
         ${view.events.filter(e => e.group === g.id).map(rowHtml).join('')}
@@ -251,14 +245,6 @@
     btn.disabled = true;
     try { await fn(); } catch (e) { out(e.message); } finally { btn.disabled = false; }
   }
-  async function setChannel(id, btn) {
-    await busy(btn, async () => {
-      say('Saving…');
-      await api(`${base()}/channel`, 'PUT', { channel_id: id });
-      await load(); say('Saved');
-    }, m => say(m, true));
-  }
-
   main.addEventListener('click', e => {
     const b = e.target.closest('button');
     if (!b) return;
@@ -274,17 +260,16 @@
       show('Sending…');
       busy(b, async () => {
         await api(`${base()}/test`, 'POST', { event: row.dataset.event });
-        show(`Sent to #${view.channel.name}`);
+        show('Sent to your thread');
       }, m => show(m, true));
-    } else if (b.dataset.act === 'channel-auto') {
-      setChannel(null, b);
-    } else if (b.dataset.act === 'refresh') {
+    } else if (b.dataset.act === 'thread') {
       busy(b, async () => {
-        say('Looking…');
-        const r = await api('/api/fo-notifications/channels/refresh', 'POST');
-        await load();
-        const n = Object.values(r.teams || {}).filter(t => t.connected).length;
-        say(r.error || `${n} of 30 teams connected`, !!r.error);
+        say('Adding…');
+        const t = team, v = await api(`${base()}/thread`, 'POST');
+        if (t !== team) return;
+        view = v;
+        draw();
+        say(v.thread.problem || 'Done', !!v.thread.problem);
       }, m => say(m, true));
     } else if (b.dataset.unwatch) {
       save({ watchlist: view.watchlist.map(p => p.slug).filter(s => s !== b.dataset.unwatch) }, syncWatch);
@@ -298,12 +283,6 @@
   main.addEventListener('change', e => {
     if (e.target.dataset.member) save({ members: { [e.target.dataset.member]: e.target.checked } }, syncMembers);
     if (e.target.id === 'quiet') save({ quiet: e.target.checked }, () => { document.getElementById('quiet').checked = view.quiet; });
-  });
-
-  main.addEventListener('submit', e => {
-    e.preventDefault();
-    const id = document.getElementById('channel-id').value.trim();
-    if (id) setChannel(id, e.target.querySelector('[type=submit]'));
   });
 
   main.addEventListener('input', async e => {
@@ -346,7 +325,7 @@
     let me;
     try { me = await api('/api/me'); } catch (e) { return stop(esc(e.message)); }
     const roles = me.roles || [];
-    isAdmin = roles.includes('admin');
+    const isAdmin = roles.includes('admin');
     const mine = Object.keys(TEAMS).filter(t => roles.includes(t.toLowerCase()));
     const teams = isAdmin ? Object.keys(TEAMS).sort() : mine;
     if (!teams.length) return stop('These settings belong to a team’s front office, and you aren’t in one.');

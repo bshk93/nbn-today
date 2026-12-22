@@ -64,8 +64,8 @@ Three lifecycles, distinguished by gitignore rather than by folder:
 
 The API also runs one daily pass on its own thread from 9:30am ET: the front
 office reminders and digests, and the trade block inbox nudge
-(`nbn-api/routers/fo_jobs.py`). If a team's channel goes quiet, its
-`/teams/notifications/` page shows the channel's status and the last error.
+(`nbn-api/routers/fo_jobs.py`). If a team's thread goes quiet, its
+`/teams/notifications/` page shows the thread's status and the last error.
 
 Nothing else is scheduled. The stats build is **not** on a timer; it is
 triggered by a box score commit.

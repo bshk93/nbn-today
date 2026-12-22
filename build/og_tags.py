@@ -91,7 +91,7 @@ PAGES = {
  '/h2h/': (None, 'All-time head-to-head records between every NBN team and every owner.'),
  '/hof/': (None, 'NBN Hall of Fame scores, rings and career totals for the league’s best players.'),
  '/injuries/': (None, 'Who is hurt in the NBN 2K sim right now, and every injury since — from the injury report the streamer shows each stream day.'),
- '/teams/notifications/': (None, 'Choose what the NBN bot posts in your team’s front office channel on Discord, and who it pings.'),
+ '/teams/notifications/': (None, 'Choose what the NBN bot posts in your front office’s private Discord thread, and who it pings.'),
  '/inbox/': (None, 'Your NBN notifications.'),
  '/invest/': (None, 'Buy and sell shares in NBN teams. Prices move with game results.'),
  '/join/': (None, 'How to join the NBN sim league — what a GM does and how to get a team.'),
