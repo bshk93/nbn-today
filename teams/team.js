@@ -1638,6 +1638,7 @@ document.body.innerHTML = `
       <div class="tn-hero-side">
         <div class="tn-hero-btns">
           <a class="tn-share" href="/teams/compare/?a=${abbr}" title="Compare this team with another">Compare</a>
+          <a class="tn-share" id="hero-notify" href="/teams/notifications/?team=${abbr}" title="What the bot posts in this team's Discord channel" hidden>Notifications</a>
           <button type="button" class="tn-share" id="team-share-btn" title="Share this team">Share</button>
         </div>
         <div id="hero-next"></div>
@@ -10385,6 +10386,8 @@ function buildHistoricalRoster(allSeasons, teamAbbr, season) {
       history.replaceState(null, '', '#coaching');
     });
   }
+  // Same people as the trade block: the front office, and admins.
+  document.getElementById('hero-notify').hidden = !canEditTradeBlock(abbr);
   if (canViewCoachingSettings(abbr)) {
     document.getElementById('tab-coaching').hidden = false;
     showOfficeSub(location.hash === '#irl' ? 'irl' : 'coaching');

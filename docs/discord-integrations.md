@@ -308,6 +308,19 @@ other write path (the roster-page ⋯ menu's scoped `PUT`/`DELETE
 /api/trading-block/{team}/player/{slug}`, say) means adding a call there
 deliberately, not toggling a shared setting.
 
+## Front office notifications
+
+Each team's own feed in its private Discord channel (`#spurs-fo`), set up on
+`/teams/notifications/` (`teams/notifications/index.html`). The page draws
+whatever `GET /api/fo-notifications/{team}` returns: the options, their
+defaults and the example messages all come from
+`nbn-api/routers/fo_messages.py`, so a new option or a wording change needs no
+edit here. Deadlines and Replies default to Post; everything else is off.
+
+It saves each click straight away, one request at a time. Only the team's own
+role and admins can open a team's settings. The rules the sender must keep are
+in `nbn-api/docs/discord-and-twitch.md` § "Front office notifications".
+
 ## Injury report
 
 `POST /api/injuries/commit` (`routers/injuries.py`) posts each committed 2K

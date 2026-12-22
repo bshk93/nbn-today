@@ -62,6 +62,11 @@ Three lifecycles, distinguished by gitignore rather than by folder:
 | `nbn-2k-sync` | hourly | pulls 2K ratings, positions and badges from nba2kapi.com (a mirror of 2kratings, which blocks us directly) into `player-attributes.json` and `ovr-history.json` — `build/scrape_2k_attributes.py`. Key in `~/.config/nbn/nba2kapi.key`. To pick up a new signing sooner: `sudo systemctl start nbn-2k-sync.service`. nba2kapi lags 2K's patches by days; when the user sends the link to a third party's "NBA 2K27 Official Ratings Update" Google Doc, apply it with `build/import_2k_changelog.py <link>` (dry run, then `--apply`). It applies a player only when every old value in the doc matches ours, and the hourly sync gets the last word once it catches up | ratings and Roster Settings' primary positions go stale. Exits non-zero if the feed fails or shrinks, and alerts once it has failed 3 runs in a row (then once more when it's back) or goes 14 days without an update; also alerts on newly unmatched rostered players and on a new 2K primary that makes a secondary position illegal |
 | `nbs-integrity` | Mondays 09:00 | box score row counts + closed-season hashes | **investigate immediately** — see below |
 
+The API also runs one daily pass on its own thread from 9:30am ET: the front
+office reminders and digests, and the trade block inbox nudge
+(`nbn-api/routers/fo_jobs.py`). If a team's channel goes quiet, its
+`/teams/notifications/` page shows the channel's status and the last error.
+
 Nothing else is scheduled. The stats build is **not** on a timer; it is
 triggered by a box score commit.
 

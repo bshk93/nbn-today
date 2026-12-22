@@ -1754,6 +1754,10 @@ function _buildMenuButton() {
 // `searchOnly`: a deep link into another page (a tab, a section) — worth
 // finding by name in search, but noise as its own sidebar row.
 // `noSearch`: the reverse — a sidebar row that search leaves out.
+// Every team's own role: anyone in a front office.
+const TEAM_ROLES = ['atl', 'bkn', 'bos', 'cha', 'chi', 'cle', 'dal', 'den', 'det', 'gsw',
+  'hou', 'ind', 'lac', 'lal', 'mem', 'mia', 'mil', 'min', 'nop', 'nyk',
+  'okc', 'orl', 'phi', 'phx', 'por', 'sac', 'sas', 'tor', 'uta', 'was'];
 const NAV_SECTIONS = [
   { label: 'Season', icon: 'calendar', items: [
     { title: 'Calendar', href: '/calendar', icon: 'calendar' },
@@ -1772,6 +1776,7 @@ const NAV_SECTIONS = [
     { title: 'Free Agency', href: '/free-agency/', icon: 'pen' },
     { title: 'Extensions', href: '/extensions/', icon: 'doc-plus' },
     { title: 'Transaction Simulator', href: '/transaction-sim/', icon: 'calculator', keywords: ['signing simulator', 'offer sheet', 'extension check'] },
+    { title: 'Team Notifications', href: '/teams/notifications/', icon: 'envelope', roles: TEAM_ROLES, keywords: ['discord', 'pings', 'front office channel', 'watchlist', 'alerts'] },
     // Cap Summary is League Rosters' fourth view, a page of its own it links to.
     { title: 'League Rosters', href: '/teams/rosters/', icon: 'basketball', also: ['/cap-summary'], keywords: ['all rosters', 'rosters', 'salaries', 'contracts', 'payrolls', 'cap sheet'] },
     { title: 'Cap Summary', href: '/cap-summary/', icon: 'money', searchOnly: true, keywords: ['cap breakdown', 'cap holds', 'dead cap', 'future salaries'] },
