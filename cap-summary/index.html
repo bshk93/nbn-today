@@ -516,7 +516,10 @@
       { key: 'player_opt', label: 'Player Opt', short: 'PlOpt' },
       { key: 'rfa',        label: 'RFA Hold',   short: 'RFA' },
       { key: 'ufa',        label: 'UFA Hold',   short: 'UFA' },
+      { key: 'pick',       label: 'Draft Pick Hold', short: 'Pick' },
     ];
+    // Zero for every team most of the year, so shown only when someone has one.
+    const OPTIONAL_CATS = ['erc', 'pick'];
 
     function formatName(raw) {
       if (typeof nbnPlayerName === 'function') return nbnPlayerName(raw);  // /names.js
@@ -573,10 +576,17 @@
     // price it: loadData() takes it from GET /api/cap-history/current, the same
     // figure /committees/rosters and the team page use, and only for the current
     // season. Any other season gets 0, since no one knows those rosters yet.
-    function computeCatsForTeam(rosterRows, dcRows, playersData, season, erc = 0) {
+    // `picks` is the same row's draft_rights: each unsigned first-rounder's § 7.1
+    // hold, also priced by the server and also current season only.
+    function computeCatsForTeam(rosterRows, dcRows, playersData, season, erc = 0, picks = []) {
       const cats = emptyCats();
       if (erc > 0) cats.erc.players.push({ name: 'Empty roster slots (§ 2.1a)', amount: erc, slug: '' });
       cats.erc.total = Math.max(0, erc);
+      picks.forEach(p => {
+        if (!p.hold) return;
+        cats.pick.total += p.hold;
+        cats.pick.players.push({ name: p.name, amount: p.hold, slug: p.slug });
+      });
 
       rosterRows.forEach(r => {
         const bio = playersData[r.SLUG];
@@ -646,9 +656,13 @@
       const rosterData = {}, deadCapData = {};
       // § 2.1a charge per team, from the server. Ignored if the snapshot is for
       // a different season than the one this page resolved.
-      const ercByTeam = {};
+      const ercByTeam = {}, picksByTeam = {};
       const capHist = capHistRes.status === 'fulfilled' ? (capHistRes.value.entries || []) : [];
-      capHist.forEach(e => { if (e.season === season) ercByTeam[e.team] = e.empty_roster_charge || 0; });
+      capHist.forEach(e => {
+        if (e.season !== season) return;
+        ercByTeam[e.team] = e.empty_roster_charge || 0;
+        picksByTeam[e.team] = e.draft_rights || [];
+      });
 
       const rows = abbrs.map((abbr, i) => {
         const rosterRes = rosterResults[i];
@@ -659,7 +673,7 @@
         rosterData[abbr] = rosterRows;
         deadCapData[abbr] = dcRows;
 
-        const { cats, total } = computeCatsForTeam(rosterRows, dcRows, playersData, season, ercByTeam[abbr] || 0);
+        const { cats, total } = computeCatsForTeam(rosterRows, dcRows, playersData, season, ercByTeam[abbr] || 0, picksByTeam[abbr]);
         const ts = teamState[abbr]?.current || {};
 
         // Trade Exceptions (§ 4.1a) — only non-expired ones count toward the
@@ -671,7 +685,7 @@
         // MLE remaining — mirrors teams/team.js computeMleType/renderExceptionsSection.
         // NTMLE/TMLE eligibility (apron-based) excludes pure FA holds (RFA/UFA,
         // § 1.3/1.4); Room Exception eligibility (Cap-based) still counts them.
-        const teamSalaryExHolds = total - cats.rfa.total - cats.ufa.total;
+        const teamSalaryExHolds = total - cats.rfa.total - cats.ufa.total - cats.pick.total;
         const mleType = computeMleType(total, teamSalaryExHolds, levels, ts);
         const mleTotal = mleType === 'tmle' ? (levels.tmle_amount || 0)
           : mleType === 'room' ? (levels.room_amount || 0)
@@ -708,7 +722,7 @@
       }
       const seasonList = [...seasons].sort();
 
-      return { rows, levels, capLevels, season, playersData, rosterData, deadCapData, seasonList, ercByTeam };
+      return { rows, levels, capLevels, season, playersData, rosterData, deadCapData, seasonList, ercByTeam, picksByTeam };
     }
 
     // ── edit state (client-side only, "what if I exclude this contract" scratchpad) ─
@@ -912,7 +926,7 @@
     let TABLE_CATS = CATEGORIES;
     let COLS = [];
     function buildCols(rows) {
-      TABLE_CATS = CATEGORIES.filter(c => c.key !== 'erc' || rows.some(r => r.cats.erc.total > 0));
+      TABLE_CATS = CATEGORIES.filter(c => !OPTIONAL_CATS.includes(c.key) || rows.some(r => r.cats[c.key].total > 0));
       COLS = [
       { key: 'team',  label: 'Team',  cls: 'left', sortVal: r => r.teamName, defaultDir: 1 },
       ...TABLE_CATS.map(c => ({
@@ -1035,7 +1049,7 @@
         // holds (§ 1.3), so the exclusion scratchpad has to net them out of the
         // edited figure too — otherwise toggling a hold moves the apron columns.
         const editedExHolds = edited.total
-          - edited.catTotals.rfa - edited.catTotals.ufa;
+          - edited.catTotals.rfa - edited.catTotals.ufa - edited.catTotals.pick;
         const roomCap    = (levels.cap    || 0) - edited.total;
         const roomApron1 = (levels.apron1 || 0) - editedExHolds;
         const roomApron2 = (levels.apron2 || 0) - editedExHolds;
@@ -1099,6 +1113,7 @@
       team_opt:   'var(--cap-team-opt)',
       rfa:        'var(--cap-rfa)',
       ufa:        'var(--cap-ufa)',
+      pick:       'var(--text-muted)',
     };
     const SEG_COLORS = {
       dead:       'var(--text-dim)',
@@ -1109,7 +1124,7 @@
 
     // Segment stacking order when "Order by type" is on: dead cap first, then
     // guaranteed money, then progressively less-certain money, cap holds last.
-    const STACK_ORDER = ['dead', 'erc', 'guaranteed', 'nongtd', 'team_opt', 'player_opt', 'rfa', 'ufa'];
+    const STACK_ORDER = ['dead', 'erc', 'guaranteed', 'nongtd', 'team_opt', 'player_opt', 'rfa', 'ufa', 'pick'];
 
     let salarySeason = null;
 
@@ -1166,7 +1181,8 @@
       const teamSal = {};
       for (const abbr of Object.keys(TEAMS)) {
         const erc = SEASON === data.season ? (data.ercByTeam[abbr] || 0) : 0;
-        const { cats } = computeCatsForTeam(data.rosterData[abbr] || [], data.deadCapData[abbr] || [], data.playersData, SEASON, erc);
+        const picks = SEASON === data.season ? data.picksByTeam[abbr] : [];
+        const { cats } = computeCatsForTeam(data.rosterData[abbr] || [], data.deadCapData[abbr] || [], data.playersData, SEASON, erc, picks);
         const segments = [];
         CATEGORIES.forEach(c => {
           cats[c.key].players.forEach(p => {
@@ -1244,8 +1260,8 @@
 
       // Legend — same order as the table's category columns. ERC only when a
       // bar actually carries one, same as the table.
-      const hasErc = Object.values(teamSal).some(t => t.segments.some(s => s.cls === 'erc'));
-      const legendDefs = CATEGORIES.filter(c => c.key !== 'erc' || hasErc)
+      const has = key => Object.values(teamSal).some(t => t.segments.some(s => s.cls === key));
+      const legendDefs = CATEGORIES.filter(c => !OPTIONAL_CATS.includes(c.key) || has(c.key))
         .map(c => ({ label: c.label, color: SEG_COLORS[c.key] }));
       const LEG_COL_W = 100;
       const legItems = legendDefs.map((d, i) =>

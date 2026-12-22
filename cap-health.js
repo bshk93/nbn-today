@@ -63,8 +63,10 @@
   //   teamSalaryExHolds          — Team Salary excluding them (§ 1.3/1.4 basis)
   //   standardCount, twoWayCount — roster counts, standard slots and G-League slots
   //   erc                        — { deficiency, charge } from computeEmptyRosterCharge
-  //   draftRights                — optional [{ name, draft_year, draft_round, stash }],
-  //                                the team's unsigned picks (see draftRightsWarnings)
+  //   draftRights                — optional [{ name, draft_year, draft_round, stash, hold }],
+  //                                the team's unsigned picks (see draftRightsWarnings).
+  //                                `hold` is the server's § 7.1 figure, already in
+  //                                teamSalaryFull; here it only words the note
   //   today                      — 'YYYY-MM-DD'; defaults to today (civilToday)
   //   inSeason                   — true during the regular season (§ 2.1's 15-man ceiling),
   //                                false outside it; leave undefined when unknown
@@ -105,7 +107,9 @@
 
     rows.push({
       key: 'salary', label: 'Team Salary', amount: full,
-      note: holds ? `${fmt(holds)} of that is free-agent holds` : 'no free-agent holds',
+      note: !holds ? 'no free-agent holds'
+        : (opts.draftRights || []).some(p => p.hold > 0) ? `${fmt(holds)} of that is cap holds, unsigned first-round picks included`
+        : `${fmt(holds)} of that is free-agent holds`,
       tone: 'plain',
     });
 

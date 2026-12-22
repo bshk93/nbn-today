@@ -374,10 +374,14 @@
       ABBRS.forEach((t, i) => {
         const csv = rest[i];
         const slugs = csv ? NBN.parseCSV(csv).map(r => r.SLUG).filter(Boolean) : [];
+        // An unsigned first-rounder's § 7.1 hold, priced by the server, current season only.
+        const pickHold = {};
+        ((entries[t] || {}).draft_rights || []).forEach(p => { if (p.hold) pickHold[p.slug] = p.hold; });
         const players = slugs.map(slug => {
           const bio = bios[slug] || {};
           const holds = bio.cap_holds || {};
           const sal = seasons.map(s => (bio.salaries && bio.salaries[s] != null && bio.salaries[s] !== '' ? dollars(bio.salaries[s]) : null));
+          if (pickHold[slug]) sal[0] = pickHold[slug];
           const tags = seasons.map(s => holds[s] || '');
           const years = sal.filter((v, k) => v != null && tags[k] !== 'UFA' && tags[k] !== 'RFA').length;
           return {
@@ -681,7 +685,7 @@
         const list = Object.values(D.teams).sort((p, q) => standing(q).payroll - standing(p).payroll);
         v.innerHTML = `<div class="lr-card"><div class="lr-cap">${legend()}</div><div class="lr-pay">`
           + list.map(x => `<a href="#${x.t.toLowerCase()}" data-open="${x.t}"><span><b>${x.t}</b> <span class="nick">${esc(nick(x.t))}</span></span>${capBar(x)}<span class="amt">${fmtM(standing(x).payroll)}</span></a>`).join('')
-          + '</div></div><p class="lr-hint">Team Salary for ' + esc(D.season) + ', free-agent holds included. Click a team to open its roster.</p>';
+          + '</div></div><p class="lr-hint">Team Salary for ' + esc(D.season) + ', cap holds included. Click a team to open its roster.</p>';
       }
       if (typeof UiSelect !== 'undefined' && UiSelect.refresh) document.querySelectorAll('select').forEach(s => UiSelect.refresh(s));
     }

@@ -2745,7 +2745,7 @@ function computeCapSummary(rosterRows, deadCapRows, biosData, capLevels, season)
   rosterRows.forEach(row => {
     const bio = biosData[row.SLUG] || {};
     const sal = parseSalaryNum((bio.salaries || {})[season]);
-    teamSalaryFull += sal;
+    teamSalaryFull += sal + draftPickHold(row.SLUG, bio, season);
     if (!FA_HOLD_TYPES.includes((bio.cap_holds || {})[season])) teamSalaryExHolds += sal;
   });
   deadCapRows.forEach(row => {
@@ -2825,12 +2825,40 @@ function countRosterSlots(rosterRows, biosData) {
 
 // The team's unsigned picks, in the shape CapHealth.draftRightsWarnings reads
 // (the same fields `cap_history._draft_rights` sends the league-wide pages).
+// Unsigned first-round picks' § 7.1 cap holds, slug -> { season, amount }, as
+// GET /api/cap-history/current prices them. Kept beside the bios and not on
+// them, so an edit can't save a hold as a salary. Loaded only when some team
+// holds such a pick, which outside the summer is nobody.
+let DRAFT_PICK_HOLDS = {};
+const carriesPickHold = bio => bio?.type === 'draft-rights' && bio.draft_round === 1 && !bio.stash;
+
+async function loadDraftPickHolds(biosData) {
+  if (!Object.values(biosData || {}).some(carriesPickHold)) return;
+  try {
+    const { entries } = await (await fetch('/api/cap-history/current')).json();
+    entries.forEach(e => (e.draft_rights || []).forEach(p => {
+      if (p.hold) DRAFT_PICK_HOLDS[p.slug] = { season: e.season, amount: p.hold };
+    }));
+  } catch (e) { console.error('draft pick holds failed to load', e); }
+}
+
+// Checks the bio again: What-If may have signed him since.
+function draftPickHold(slug, bio, season) {
+  const h = DRAFT_PICK_HOLDS[slug];
+  return h && h.season === season && carriesPickHold(bio) ? h.amount : 0;
+}
+
+// A roster row's contract in shorthand. An unsigned pick's hold isn't one.
+const dealText = (row, season) => row._pickHold ? `${formatSalary(row._pickHold)} cap hold`
+  : summarizeContract({ salaries: row._salaries, cap_holds: row._cap_holds }, season);
+
 function draftRightsFor(rosterRows, biosData) {
   return (rosterRows || []).filter(row => (biosData[row.SLUG] || {}).type === 'draft-rights')
     .map(row => {
       const bio = biosData[row.SLUG];
       return { slug: row.SLUG, name: displayNameFromBio(bio.name || row.SLUG),
-        draft_year: bio.draft_year, draft_round: bio.draft_round, stash: bio.stash || null };
+        draft_year: bio.draft_year, draft_round: bio.draft_round, stash: bio.stash || null,
+        hold: draftPickHold(row.SLUG, bio, currentSeasonYr()) };
     });
 }
 
@@ -3295,6 +3323,7 @@ function buildRosterTable(rows, biosData, capLevels, currentOvr = {}, deadCapRow
     .map(row => {
       const bio = biosData[row.SLUG] || {};
       const _type = row.TYPE || bio.type || '';
+      const pickHold = draftPickHold(row.SLUG, bio, curYr);
       return {
         SLUG:       row.SLUG,
         OVR:        currentOvr[row.SLUG] ?? '',
@@ -3304,7 +3333,8 @@ function buildRosterTable(rows, biosData, capLevels, currentOvr = {}, deadCapRow
         _age:       calcAge(bio.dob),
         _type,
         _cap_holds:          bio.cap_holds || {},
-        _salaries:           bio.salaries || {},
+        _pickHold:           pickHold,
+        _salaries:           pickHold ? { ...bio.salaries, [curYr]: formatSalary(pickHold) } : bio.salaries || {},
         _guaranteed:         bio.guaranteed || {},
         _guarantee_dates:    bio.guarantee_dates || {},
         _guarantee_schedule: bio.guarantee_schedule || {},
@@ -3545,7 +3575,7 @@ function buildRosterTable(rows, biosData, capLevels, currentOvr = {}, deadCapRow
         }
       } else if (col.key === '_contract') {
         td.textContent = row._emptySlot ? ''
-          : summarizeContract({ salaries: row._salaries, cap_holds: row._cap_holds }, curYr);
+          : dealText(row, curYr);
       } else if (row._emptySlot) {
         td.textContent = col.key === '_name' ? row._name : '';
       } else if (col.key === '_name') {
@@ -3627,7 +3657,7 @@ function buildRosterTable(rows, biosData, capLevels, currentOvr = {}, deadCapRow
           const deal = document.createElement('span');
           deal.className = 'roster-sub-deal';
           const sl = row._statLine;
-          deal.textContent = [summarizeContract({ salaries: row._salaries, cap_holds: row._cap_holds }, curYr),
+          deal.textContent = [dealText(row, curYr),
             sl ? `${sl.pts.toFixed(1)} pts · ${sl.reb.toFixed(1)} reb · ${sl.ast.toFixed(1)} ast` : '']
             .filter(Boolean).join(' · ');
           sub.append(facts, deal);
@@ -3697,14 +3727,15 @@ function buildRosterTable(rows, biosData, capLevels, currentOvr = {}, deadCapRow
 
   // ── Salary tfoot ─────────────────────────────────────────────────────────────
   if (mode === 'contracts' && salaryKeys.length) {
-    const BUCKET_ORDER = ['Guaranteed', 'Player Option', 'Team Option', 'Non-Guaranteed', 'Two-Way', 'Dead Cap', 'UFA Hold', 'RFA Hold'];
+    const BUCKET_ORDER = ['Guaranteed', 'Player Option', 'Team Option', 'Non-Guaranteed', 'Two-Way', 'Dead Cap', 'UFA Hold', 'RFA Hold', 'Draft Pick Hold'];
+    const HOLD_BUCKETS = ['UFA Hold', 'RFA Hold', 'Draft Pick Hold'];
     const nonSalCols = cols.length - salaryKeys.length;
 
     // per-year per-bucket totals
     const totals = {};
     BUCKET_ORDER.forEach(b => { totals[b] = {}; salaryKeys.forEach(k => { totals[b][k] = { amt: 0, count: 0 }; }); });
     const grandTotals = {};
-    // Apron/hard-cap comparisons exclude pure UFA/RFA holds (§ 1.3/1.4) — same
+    // Apron/hard-cap comparisons exclude UFA/RFA and draft pick holds (§ 1.3/1.4) — same
     // convention as computeMleType/computeCapSummary; the plain Salary Cap row
     // below still uses the hold-inclusive grandTotals.
     const grandTotalsExHolds = {};
@@ -3719,6 +3750,7 @@ function buildRosterTable(rows, biosData, capLevels, currentOvr = {}, deadCapRow
         let bucket;
         if (a._type === 'dead')              bucket = 'Dead Cap';
         else if (a._type === 'two-way')      bucket = 'Two-Way';
+        else if (a._type === 'draft-rights') bucket = 'Draft Pick Hold';
         else if (holdType === 'PLAYER_OPT')  bucket = 'Player Option';
         else if (holdType === 'TEAM_OPT')    bucket = 'Team Option';
         else if (holdType === 'NON_GTD')     bucket = 'Non-Guaranteed';
@@ -3728,7 +3760,7 @@ function buildRosterTable(rows, biosData, capLevels, currentOvr = {}, deadCapRow
         totals[bucket][k].amt += amt;
         totals[bucket][k].count += 1;
         grandTotals[k] += amt;
-        if (bucket !== 'UFA Hold' && bucket !== 'RFA Hold') grandTotalsExHolds[k] += amt;
+        if (!HOLD_BUCKETS.includes(bucket)) grandTotalsExHolds[k] += amt;
       });
     });
 
@@ -10365,6 +10397,7 @@ function buildHistoricalRoster(allSeasons, teamAbbr, season) {
   // and told them to "sign in again".
 
   const biosData    = biosr.status === 'fulfilled' ? biosr.value : {};
+  await loadDraftPickHolds(biosData);
   const capLevels   = capr.status === 'fulfilled'  ? capr.value  : {};
   const currentOvr  = ovrr.status === 'fulfilled'  ? ovrr.value  : {};
   const teamState   = tsr.status  === 'fulfilled'  ? tsr.value   : null;

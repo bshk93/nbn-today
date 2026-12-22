@@ -68,6 +68,9 @@ group('§ 1.3/1.4 — the cap counts holds, the aprons do not');
   check('first apron compared ex-holds, so the team is under it', row(out, 'apron1').tone === 'under');
   check('and says how far below, ex-holds', row(out, 'apron1').note === '$4,015,000 below');
   check('the holds are named on the salary row', row(out, 'salary').note === '$5,000,000 of that is free-agent holds');
+  check('...and say so when an unsigned first-round pick is one of them',
+    /unsigned first-round picks included/.test(row(CH.standing({ ...base, teamSalaryFull: 210e6, teamSalaryExHolds: 205e6,
+      draftRights: [{ name: 'Pick', hold: 5e6, stash: null }] }), 'salary').note));
   check('only the cap warning fires', codes(out).join() === 'over_cap');
 }
 
