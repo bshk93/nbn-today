@@ -235,7 +235,7 @@ Endpoints — all under `/api/trade-requests`:
 
 | Verb/path | Gate | Effect |
 |---|---|---|
-| `GET` `[/{id}]` | signed in; returns only requests the member is a party to (team role or owner), or all of them for `trc`/`trc_head`/`admin`. Public until 2026-10-21 | list/single, with a live `validation` block merged in |
+| `GET` `[/{id}]` | signed in; returns only requests the member is a party to (team role or owner), or all of them for `trc`/`trc_head`/`admin`. Public until 2026-10-21 | list/single, with a live `validation` block merged in. Finished requests aren't checked (`legal: null`, empty lists), and `?checks=false` leaves the block out of the list altogether, which is what the sidebar badge asks for |
 | `POST` | holds a role for a party team | creates, `status: awaiting_consent` |
 | `POST /{id}/consent` | holds a role for a party team | consents that team; flips to `balloting` once every party has |
 | `POST /{id}/withdraw` | holds a role for a party team, or `trc_head` | `status: withdrawn` |

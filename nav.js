@@ -1135,7 +1135,7 @@ function _trcWork(me) {
   const isHead = roles.has('trc_head') || roles.has('admin');
   const owns = new Set(me.owner_of || []);
   if (!isTrc && !isHead && !owns.size) return Promise.resolve(0);
-  return _getJson('/api/trade-requests').then(items => (items || []).filter(i => {
+  return _getJson('/api/trade-requests?checks=false').then(items => (items || []).filter(i => {
     if (['finalized', 'rejected', 'withdrawn'].includes(i.status)) return false;
     const consent = i.status === 'awaiting_consent'
       && (i.parties || []).some(p => owns.has(p) && !((i.consents || {})[p] || {}).consented);
