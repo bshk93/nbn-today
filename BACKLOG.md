@@ -89,55 +89,54 @@ The weekly Drive tarball deliberately does **not** carry any of this: the
 credential files are excluded and `members.json` goes in redacted, tokens
 blanked and tenures kept.
 
-### [P1] 104 open cap-sheet diffs across 27 teams, and 20 teams disagree on Team Salary
-**Recounted 2026-10-06**, now that the job compares **26-27**. `poopoo.json`
-has **144 rows**: **104 open** (this season, or about who is on the roster at
-all) and 40 deferred (a future season's figure, or a hold the site has never
-computed — see the grouping in `nbn-api/routers/poopoo.py`). It read 73 open
-across 25 teams on 2026-08-30, when the season compared was 25-26.
+### [P1] Cap-sheet review: 5 money fixes, 10 blank holds and 2 league questions
+**Reviewed 2026-12-22, all 227 rows, against the ledger and the edit log
+rather than the sheet.** The sheet stopped being updated around August 14.
+Since then the ledger has 84 signings, 34 releases and 11 trades, and every
+dollar of every team's Guaranteed Salary gap traces to named players, nearly
+all from those moves. Don't re-triage the rows one by one; the count only grows.
+All 30 first-round 2026 contracts were also checked and match the rookie scale.
 
-| Category | Rows |
-|---|---|
-| `player_extra` — on the site, absent from the sheet | 27 |
-| `player_team_conflict` — the two sources disagree on whose player he is | 25 |
-| `aggregate` — 20 × Guaranteed Salary, 5 × Hard Cap | 25 |
-| `mle` / `tpe` / `bae` | 18 |
-| `player_status` / `player_salary` / `player_hold` / `player_missing` / `pick_signed` | 9 |
-| `player_future_years` (deferred) | 31 |
-| `player_hold_uncalculated` (deferred) | 9 |
+**Wrong on the site.** Fix these through the API, with a yes from the office,
+since they change live books:
 
-Worst Team Salary disagreements (site − sheet): BKN +$19.21M, NOP +$13.23M,
-OKC +$10.84M, DAL +$8.20M, MIA +$7.52M, UTA +$6.79M.
-
-**Six of the 20 are explained (2026-10-06), and the site is right on all
-six: the sheet missed August moves the ledger has.** The committee needs to
-enter these on the sheet; nothing on the site changes.
-
-| Team | Site − sheet | What the sheet is missing | Ledger |
+| Player | Now | Should be | Why |
 |---|---|---|---|
-| CHI | +$2,449,421 | Patrick Williams, minimum | `sign` 2026-08-18 |
-| PHI | +$2,449,421 | Gary Payton II, minimum (sheet still has his UFA hold) | `sign` 2026-08-19 |
-| PHX | +$2,449,421 | Adem Bona, minimum | `sign` 2026-08-15 |
-| POR | +$2,449,421 | DeAnthony Melton, minimum | `sign` 2026-08-15 |
-| ATL | +$3,000,000 | Ben Sheppard, Bird re-sign (sheet still has his RFA hold) | `sign` 2026-08-20 |
-| CHA | +$3,000,000 | Cam Johnson ($23M) in, Kelly Oubre ($20M) out | `trade` 336040099f5a23e8, 2026-08-16 |
+| Mo Wagner, CHA | $2,449,421 | $2,125,647 | 1-year minimum signed 11-12, 151 of 174 days, charged in full |
+| Kelly Olynyk, NOP | $2,449,421 | $2,055,261 | 1-year minimum signed 11-17, 146 of 174 days, charged in full |
+| Mo Bamba, OKC | $2,224,187 | $2,196,033 | priced at 158 days; his own contract records 156 |
+| Oscar Tshiebwe, CHA dead cap | $2,160,000 | $2,185,116 | multi-year minimum, so Year 1 isn't prorated (ruled 11-27) |
+| Ousmane Dieng, LAL 29-30 hold | $6,000,000 | $10,450,000 | typed by hand; Full Bird, 190% of $5.5M |
 
-$2,449,421 is the 26-27 minimum for a player with 2 years' experience. Two
-loose ends from the same check:
+- **Tshiebwe's fix touches three places:** his bio, `cha-deadcap.csv` and the
+  release entry's snapshot.
+- **Ten blank free-agent holds:** Bridges, Cunningham, Daniels, Porter Jr.,
+  Reid, C. Thomas and Brunson (30-31); Duren, Sharpe and Kessler (31-32).
+  `_autofill_fa_hold_amounts` prices them, but each needs an above/below-EAPS
+  answer and the max-salary cap. `nbn-api/repair_fa_holds.py` is the tool.
+- **Bird tier not checked** on these stored holds, where a bulk recompute got
+  a different percentage: Cole Anthony ATL, Aaron Gordon DET, Holiday SAC,
+  Herro SAS, Gilgeous-Alexander OKC, Morant DAL, Jaxson Hayes MIA, Yang Hansen
+  UTA. The recompute had no future max-salary cap, so some are noise.
 
-- **The diff job never flagged Bona.** PHX shows no `player_extra` row for
-  him, though he is on the site's PHX roster and not on the sheet. The
-  aggregate row was the only sign. Worth finding out why the player match
-  let him through, since other gaps could hide the same way.
-- **The CHA trade should also move NOP's figure**, but NOP is +$13.23M, so
-  more than this trade is wrong there.
+**Needs an answer from the league:**
 
-Most of the sheet's figures still carry fractional cents (ATL `209,015,000.3`)
-and the site's never do. So the sheet is doing arithmetic the site isn't.
-Proration or partial guarantees are the obvious suspects.
+- **ATL's hard cap.** The sheet says First Apron, the site says Second (TMLE,
+  Sasser). Nothing in the ledger triggers the First Apron, but the sheet's ATL
+  salary sits exactly on it ($209,015,000), as if Sasser's $5,265,097 was sized
+  to fit. If the sheet is right, the 8-20 Sheppard signing put them over. Ask
+  the ATL GM.
+- **Can a minimum deal run 3 or 4 years without using an exception?** The
+  rulebook sets no limit. The sheet charges ORL's MLE for Tre Donaldson's
+  4-year minimum, and the NBA stops at 2 years. Tshiebwe's deal was the same.
 
-The rows are on `/committees/rosters` only; team pages no longer show them
-(2026-10-08). Every row is still open.
+**Ledger only, books are right:** the seven July 9 `sign_pick` entries file
+Year 1 under 25-26, one season early, and Oso Ighodaro's 8-11 signing says
+$6.5M where his real (and the sheet's) figure is $5,062,632.
+
+**Then decide what the daily sheet diff is for.** With the sheet frozen it
+reports the site's own August-onward moves as differences. Either someone
+updates the sheet or the job should stop.
 
 ### [P1] Picks conveyance — 6 open questions, 5 site fixes awaiting a ruling
 Traced 2026-10-29 (every 2027+ pick's chain, through the ledger, the Discord
