@@ -191,6 +191,15 @@ const contractReady = new Promise(resolve => {
   document.head.appendChild(_ct);
 });
 
+// The salary-by-day chart in the Cap Health card, and the shared wording for the
+// moves it names. A nicety: without them the card simply has no chart.
+const capChartReady = Promise.all(['/feed-types.js', '/cap-chart.js'].map(src => new Promise(resolve => {
+  const _cc = document.createElement('script');
+  _cc.src = src;
+  _cc.onload = _cc.onerror = resolve;
+  document.head.appendChild(_cc);
+})));
+
 // computeStepienLocked for the picks table, shared with /teams/rosters' Draft
 // picks tab so the two pages lock the same picks. A failure leaves the picks
 // table without its Stepien locks rather than without the table.
@@ -2904,6 +2913,16 @@ function renderCapHealth(opts) {
     standingBlock.appendChild(line);
   });
   wrap.appendChild(standingBlock);
+
+  const history = document.createElement('div');
+  history.className = 'ch-block';
+  history.hidden = true;
+  history.appendChild(chBlockTitle('Salary by day', opts.season));
+  wrap.appendChild(history);
+  capChartReady.then(() => window.CapChart?.mount(history, {
+    team: abbr, season: opts.season,
+    name: slug => displayNameFromBio((opts.biosData[slug] || {}).name || slug),
+  }));
 }
 
 function renderExceptionsSection(

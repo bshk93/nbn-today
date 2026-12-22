@@ -250,7 +250,7 @@ Where to start for a change. Each row names the files and symbols to open; **the
 | Add/change an owners table column | `COLS` in `owners/index.html` |
 | Change team page layout or HTML structure (hero, tab bar, owner panel, season grid) | `renderSeasonTop` in `teams/team.js`, `docs/pages.md` § Team page layout |
 | Change cap/MLE/exception display | `renderHardCapBanner`, `renderExceptionsSection` in `teams/team.js` |
-| Change the Cap Health card (standing vs the cap/aprons and § 2.1 roster limits) | `cap-health.js`, `teams/team.js`, `tests/cap-health.test.js` |
+| Change the Cap Health card (standing vs the cap/aprons and § 2.1 roster limits) | `cap-health.js`, `cap-chart.js`, `teams/team.js`, `tests/cap-health.test.js` |
 | Change the league-wide compliance board | `committees/rosters/index.html`, `cap-health.js`, `tests/frontend/run.js` |
 | Change the League Rosters page (flip through every team's roster, contracts and draft picks, compare two, all payrolls) | `teams/rosters/index.html`, `picks-view.js`, `cap-health.js` |
 | Change Compare Teams (two franchises side by side), the NBNTV bug on stream games, or team-page championship banners | `teams/compare/index.html`, `tvBug` in `nbn-data.js`, `teams/team.js` |

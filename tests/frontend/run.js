@@ -74,6 +74,7 @@ const PAGES = [
   { path: '/teams/UTA/',              selector: '#cap-health-section .ch-row', min: 5, what: 'the cap health standing rows' },
   // The season-first top (renderSeasonTop) is one /api/home/team call: the
   // hero record, the form/standings/leaders/fives grid and the starter cards.
+  { path: '/teams/UTA/#cap',          selector: '.cc svg path',   min: 1, what: 'the salary-by-day chart' },
   { path: '/teams/UTA/',              selector: '#season-grid .tn-card', min: 4, what: 'the season grid (form, standings, leaders, fives)' },
   { path: '/teams/UTA/',              selector: '#starter-cards .tn-pc', min: 5, what: 'the five starter cards' },
   { path: '/h2h/',                    selector: 'table tbody tr',  min: 30, what: 'the head-to-head matrix' },

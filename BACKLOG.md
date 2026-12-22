@@ -692,13 +692,6 @@ check it out; without it those two skip there (they run on the box).
 - **Extension window UI** — teams submit on `/extensions` (2026-10-04) and the
   validator checks the § 6.3 window. What's missing is a calendar surface
   showing when each window opens and closes, the way FA has one.
-- **Cap history chart on the team page** — the rest of per-team cap health
-  shipped 2026-08-30: the Cap Health card shows standing against the cap,
-  aprons, a hard cap and § 2.1/2.1a/2.2's roster limits (`cap-health.js` +
-  `renderCapHealth`). What is left is the *history*, and it is data
-  rather than work: `GET /api/cap-history?team=UTA` has served a per-day series
-  since 2026-08-25, so "when did this team cross the first apron" is a chart
-  over an existing endpoint, not a collection problem.
 - **Front Office Ledger: headlines and a recap Business section** — the ledger
   shipped 2026-10-24 (`/finances`, box score attendance, owners, the team page
   section). Still unbuilt from the spec: feed / NBN Today headlines ("PHX posts
