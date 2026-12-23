@@ -131,7 +131,7 @@ its reason in the edit log.
 Year 1 under 25-26, one season early, and Oso Ighodaro's 8-11 signing says
 $6.5M where his real (and the sheet's) figure is $5,062,632.
 
-### [P1] Picks conveyance — 6 open questions, 5 site fixes awaiting a ruling
+### [P1] Picks conveyance — 6 open questions, 2 site fixes awaiting a ruling
 Traced 2026-10-29 (every 2027+ pick's chain, through the ledger, the Discord
 export, #leaguetalk and the FA-signings export). Eleven picks were fixed the
 same day: ten band sets and the 2029 MIA/MIN swap. Open, as `kind`ed tasks in
@@ -141,30 +141,25 @@ same day: ten band sets and the 2029 MIA/MIN swap. Open, as `kind`ed tasks in
   (→BKN), 2028 PHI 2nd (→TOR): no record anywhere.
 - **conflict (3):** Trade 65's "2032 MIA 2nd" (likely the 2031 one, two
   tasks); Trade 73 sends HOU the 2032 CLE 2nd.
-- **confirm (5):** 2027 LAC 2nd and 2029 DET 1st (both wrong from the
-  2026-07-19 seed, see `nbn-api/docs/picks.md` § "Correcting a pick's
-  structure"), 2027 IND 2nd, 2027 MIL 2nd, 2028 LAL 2nd (ledger add only).
-- **sheet (11):** the site is right; only the league sheet changes.
+- **confirm (2):** 2027 IND 2nd and 2027 MIL 2nd (bands).
+- **sheet (12):** the site is right; only the league sheet changes.
 
 A ruling is applied from the card's **Set bands** (rosters role) or with
 `restructure_picks.py`, and its task deleted.
 
-### [P2] Discord backfill not finished
-- Trades: 437 of 485 raw messages submitted; ~50 multi-team trades still
-  flagged, needing a human from/to judgment call per trade. Not crowd-source-able
-  — needs an admin/committee pass.
-- FA signings: 1498 of 2081 submitted; 162 flagged, 538 skipped. The 162 were
-  member-facing at `/cleanup` from 2026-08-16 until that game was retired
-  2026-09-19; they are back to being a committee job with no queue behind them.
-**Eleven unsubmitted Discord trades move a 2027+ pick** (2026-10-29, from
-the Picks tab's history, which marks them "only on Discord"): 2020-12-29
-Trade 59, 2021-07-23 Trade 7, 2021-07-25 Trades 16 and 17, 2022-07-31 Trade 45,
-2023-01-26 Trade 67, 2023-06-25 Trade 27, 2025-06-20 Trade 5, 2025-06-22
-Trades 12/13/14. Those are the ones to enter first. Spec in `nbn-api/docs/discord-transaction-backfill.md`. **The 538 skipped FA
-rows' open question is resolved**, checked against the real file 2026-08-16:
-496 of 538 have no sign/option language at all (renounce/waiver/retirement/
-trade-block chatter) — the parser correctly excluded them, this is not a
-hidden gap pool. Not worth a full re-audit for v1.
+### [P3] Discord backfill — 74 options filed a season early, two extensions with no way in
+- **74 backfilled option entries carry the wrong season**: June posts were filed
+  under the season that was ending (43 from June 2022, 14 from June 2023, 17
+  from June 2024). Each needs its `year` moved up one, and
+  `_season_from_date` in `nbn-api/resolve_discord_fa_signings.py` fixed along
+  with the submitter's state keys.
+- **Simons's WAS extension (2025-02-18) and Butler's UTA extension (2025-05-05)**
+  can't be entered: `POST /api/transactions` has no `historical` path for
+  `extension`.
+- About 60 players in the old signing posts have no page, so they were skipped.
+
+The rest is in as of 2026-12-23. Details in
+`nbn-api/docs/discord-transaction-backfill.md` § "Session 5".
 
 ### [P1] 27-28/28-29/29-30 still need a committee-entered cap estimate
 Split out 2026-08-24 from the now-closed extension entry. Originally filed as
@@ -282,7 +277,7 @@ the gaps worth closing. § 6.1 and § 7.4 left the manual-only list when the
 owner self-serve option moves and `stash` shipped. Each section's
 `SECTION_REVIEW` note in that file says what is still missing.
 
-### [P3] Extension eligibility backfill — 88 rostered players still missing an acquisition record
+### [P3] Extension eligibility backfill — 73 rostered players still missing a signing record
 `_player_acquisition_index` (§ 3.8's ledger scan, reused for § 6.2 eligibility)
 can't find a signing entry for these players, so their contract start date is
 unknown and eligibility can't be derived from the ledger.
@@ -292,24 +287,22 @@ unknown and eligibility can't be derived from the ledger.
 partial ledger history the player has plus the submitting team's own attestation
 of when the deal began, and the eligibility check runs off that at warn severity.
 
-**Re-measured 2026-10-06** against the live ledger (2026-08-25 in brackets):
+**Re-measured 2026-12-23** against the live ledger (2026-10-06 in brackets):
 
 | | Count |
 |---|---|
-| Rostered players, excluding unsigned draft rights | 513 |
-| Missing a signing record | **88** (116) |
-| — trade events only | 81 (86) |
-| — no ledger events at all | 7 (30) |
+| Rostered players, excluding unsigned draft rights | 505 (513) |
+| Missing a signing record | **73** (88) |
+| — trade events only | 68 (81) |
+| — no ledger events at all | 5 (7) |
 
-- **81 have trade events but no signing.** Acquired by trade with the original
-  signing unrecorded, so no rule reaches them — this is the Discord resolver's
-  job, not an inference.
-- **7 need a person to state the answer**, not a rule. They are the same 7 as
-  on 2026-08-25: Giannis (2013), Booker (2015), SGA (2018), Herb Jones (2021)
-  and Matkovic (2022) are far past a rookie deal; `tomlin-naeqwan` has no
-  `draft_team` on file; and `yang-hansen` rosters at UTA having been drafted by
-  DAL with no trade on record, so a DAL signing would put the ledger at odds
-  with the roster.
+- **68 have trade events but no signing.** Acquired by trade with the original
+  signing unrecorded, so no rule reaches them. The Discord signing
+  posts are in as of 2026-12-23, so these need another source.
+- **5 need a person to state the answer**, not a rule: Giannis (2013), Booker
+  (2015), SGA (2018) and Herb Jones (2021) are far past a rookie deal; and
+  `yang-hansen` rosters at UTA having been drafted by DAL with no trade on
+  record, so a DAL signing would put the ledger at odds with the roster.
 - Unsigned draftees (`type: "draft-rights"`) are *correctly* recordless and
   aren't counted. They get a real signing when they sign one. Don't infer a
   rookie contract from `draft_year`: on 2026-08-25 that would have invented 23
@@ -429,20 +422,19 @@ the offer**, so the office picks them out by hand, one renounce at a time. A
 renounce also scrubs the player's trading-block entry and the undo does not put
 it back.
 
-### [P2] 12 rostered players' Bird tenure doesn't resolve, and `bio["contracts"]` is thin
+### [P2] 10 rostered players' Bird tenure doesn't resolve, and `bio["contracts"]` is thin
 § 3.8 tenure is derived from the transaction ledger via `_bird_tenure` and
 checked on both the submit and simulator paths by
 `_check_bird_rights_declaration`. Claiming more tenure than the ledger supports
 is an error. Declaring `bird_rights` for a player the ledger puts on another
 team is an error. When the ledger has no answer at all, it's only a warning.
 
-That last case is what's left. **Re-measured 2026-10-06** for 26-27: 12
-rostered players have no tier — `anthony-cole` (ATL), `broome-johni` (DAL),
-`porter-craig` and `miller-jordan` (DET), `jones-spencer` (LAC), Giannis (MIL),
-`jackson-andre` (NOP), SGA (OKC), Booker (PHX), `furphy-johnny` and
-`tomlin-naeqwan` (SAC), `yang-hansen` (UTA). Five overlap the extension
-backfill's 7 above. (It read 4 on 2026-08-07, in 25-26. The rollover added a
-season for every chain to cover.) A Bird signing for any of them passes on a
+That last case is what's left. **Re-measured 2026-12-23** for 26-27: 10
+rostered players have no tier. No record at all: Giannis (MIL), SGA (OKC),
+Booker (PHX). Released, with no signing since on file: `hayes-jaxson` and
+`walker-jabari` (MIA), `broome-johni` (DAL). The last move on file is to another
+team: `jones-spencer` (LAC), `furphy-johnny` (SAC), `yang-hansen` (UTA),
+`ishchenko-vsevolod` (MIL). A Bird signing for any of them passes on a
 warning, so the declared tier is the team's word.
 
 `bio["contracts"]` is on 173 of 1,037 bios (2026-10-06; it was 47 of 1,018 on
