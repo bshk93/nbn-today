@@ -147,12 +147,7 @@ same day: ten band sets and the 2029 MIA/MIN swap. Open, as `kind`ed tasks in
 A ruling is applied from the card's **Set bands** (rosters role) or with
 `restructure_picks.py`, and its task deleted.
 
-### [P3] Discord backfill — 74 options filed a season early, two extensions with no way in
-- **74 backfilled option entries carry the wrong season**: June posts were filed
-  under the season that was ending (43 from June 2022, 14 from June 2023, 17
-  from June 2024). Each needs its `year` moved up one, and
-  `_season_from_date` in `nbn-api/resolve_discord_fa_signings.py` fixed along
-  with the submitter's state keys.
+### [P3] Discord backfill — two extensions with no way in
 - **Simons's WAS extension (2025-02-18) and Butler's UTA extension (2025-05-05)**
   can't be entered: `POST /api/transactions` has no `historical` path for
   `extension`.
