@@ -5,9 +5,9 @@ Viewable at `/backlog` (admin-only nav link); the member-facing board is `/sugge
 Suggestions the board marks **backlogged** show on `/backlog` after this file,
 ranked by their own P1-P3; they live in `suggestions.json`, not here.
 
-Last full review: **2026-10-06**; recounted **2026-11-16** after the cleanup
+Last full review: **2026-10-06**; recounted **2026-12-23**, and **2026-11-16** after the cleanup
 pass (which deleted two items, retitled two to what is left, and added five).
-**34 open items: 5 P1, 13 P2, 16 P3, plus 7 nice-to-haves**, counted from the
+**34 open items: 5 P1, 11 P2, 18 P3, plus 6 nice-to-haves**, counted from the
 `###` headings and the § 4 bullets. Recount rather than adjust.
 
 Legend: **[P1]** correctness/data integrity · **[P2]** should do · **[P3]** nice to have
@@ -258,6 +258,36 @@ What is left is two one-offs in the same field, neither of them our defect:
   it, correctly — but it is a broken image on two real pages.
 
 Both are worth normalising if anyone is in that field anyway. Neither is urgent.
+
+### [P3] Box score audit leftovers — each needs a screenshot or someone's memory
+From the audit of every raw box score file, 2026-12-23. The data alone can't
+settle these. Correct a row with `nbn-api/edit_allstats.py`, then rebuild and
+run `check_stats_integrity.py --accept` (closed seasons are hashed).
+
+- **Players on a team they may not have played for:** Jalen Smith on MIN
+  (2026-01-31, 02-06, 02-08), John Collins on DAL (2026-01-31, 02-03), Josh
+  Green on IND (2026-01-26, 01-28, 02-10, 03-04, 03-06). Either a wrong name or
+  a bad 2K roster paste. Keon Johnson on BKN (24 games, 2024-03-07 to
+  2025-04-08) may be Keyontae Johnson.
+- **Home/away, 19 games** where both sheets say home or both say away:
+  - both home: 2021-10-20 NOP/PHI, 2021-11-04 ATL/UTA, 2021-11-07 ORL/UTA,
+    2021-11-14 ATL/MIL, 2021-11-14 LAL/SAS, 2022-02-10 BKN/WAS, 2022-10-19
+    DET/ORL, 2022-11-13 BKN/LAL, 2022-12-05 MIL/ORL, 2023-02-13 BKN/NYK,
+    2025-11-25 ORL/PHI, 2026-01-15 MEM/ORL
+  - both away: 2020-12-26 ATL/DEN, 2021-05-02 PHI/TOR, 2022-11-02 CHA/CHI,
+    2022-11-07 DEN/SAS, 2026-02-01 ORL/SAS, 2026-02-19 PHX/SAS, 2026-03-19
+    PHX/SAS
+- **2026 playoff offensive rebounds** are 3.2 per team per game, against 5.3 to
+  8.2 in earlier playoffs. Cause unknown. Streaming doesn't explain it: this
+  season's streamed games average 7.4.
+- **Odd lines:** TOR 2024-10-25 has 40 assists on 31 made shots. Others worth a
+  look if a screenshot turns up: Nurkic HOU 2023-12-07 and Harden HOU 2023-05-19
+  (13 turnovers each), Cardwell NYK 2026-11-11 (15 offensive rebounds, 0-8 from
+  three).
+
+Settled, leave alone: MEM's two "Jay Huff" games (2024-12-31, 2025-01-03) were
+played with Huff's ratings. 0-minute rows in the 2026 Finals still give a ring
+and a playoff appearance, but not a game played.
 
 ---
 
