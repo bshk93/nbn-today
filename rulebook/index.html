@@ -335,6 +335,10 @@
                   <td>Room Exception</td>
                   <td><span data-cap="room_amount">—</span></td>
                 </tr>
+                <tr>
+                  <td>Early Bird Amount</td>
+                  <td><span data-cap="early_bird_amount">—</span></td>
+                </tr>
                 <tr class="divider">
                   <td>Est. Avg. Player Salary (EAPS)</td>
                   <td><span data-cap="eaps">—</span></td>
@@ -606,7 +610,7 @@
             <p>A team may re-sign their own free agents using one of three Bird Rights tracks. Rights accrue when a player remains with the same team without clearing waivers or signing as a free agent in between:</p>
             <ol>
               <li><strong>Qualifying Veteran FA (QVFA) — Full Bird Rights:</strong> Requires <strong>3+ seasons</strong> with the same team. Up to the maximum salary. Contract up to <strong>5 years</strong>. Annual raises/decreases governed by the <strong>8% rule</strong> (see § 3.9).</li>
-              <li><strong>Early Qualifying Veteran FA (EQVFA) — Early Bird Rights:</strong> Requires <strong>2+ seasons</strong> with the same team. Up to <strong>175% of the player's previous season salary</strong>, not to exceed the maximum salary. Contract must be at least <strong>2 years</strong>, up to <strong>4 years</strong>. Annual raises governed by the <strong>8% rule</strong>.</li>
+              <li><strong>Early Qualifying Veteran FA (EQVFA) — Early Bird Rights:</strong> Requires <strong>2+ seasons</strong> with the same team. Up to the greater of <strong>175% of the player's previous season salary</strong> or <strong>105% of the previous season's average player salary</strong> (the Early Bird amount, § 1.1), not to exceed the maximum salary. Contract must be at least <strong>2 years</strong>, up to <strong>4 years</strong>. Annual raises governed by the <strong>8% rule</strong>.</li>
               <li><strong>Non-Qualifying Veteran FA (Non-QVFA) — Non-Bird Rights:</strong> Requires at most <strong>1 season</strong> with the team. Up to the greatest of: 120% of the final-year salary, 120% of the applicable minimum, or (for RFAs) the qualifying offer amount. Contract up to <strong>4 years</strong>. Annual raises governed by the <strong>5% rule</strong>.</li>
             </ol>
             <p><strong>What the system enforces:</strong> the declared tier is checked against continuous service derived from the transaction ledger. Rights accrue from the most recent free-agent signing and carry through trades (see § 6.2); re-signing your own free agent continues the clock, while signing elsewhere or a release resets it. Claiming a <em>higher</em> tier than the record supports is blocked. Claiming a lower one is allowed, and where tenure can't be established — no record on file, or a trade with no earlier history — you get a warning for manual review rather than a block. Whether the underlying record is complete, and the provisions below, remain manual review.</p>
@@ -1146,6 +1150,9 @@
                 <tr><th>Date</th><th>Section</th><th>Type</th><th>Change</th><th>Basis</th><th>Approved</th></tr>
               </thead>
               <tbody>
+                <tr><td>2026-12-24</td><td>§ 1.1, § 3.8</td><td><span class="rev-type">Clarification</span></td>
+                  <td>Early Bird signings may start at up to 105% of the previous season's average player salary, if that is more than 175% of the player's previous salary. Was: 175% only.</td>
+                  <td>NBA CBA</td><td>bryn</td></tr>
                 <tr><td>2026-12-20</td><td>§ 2.1</td><td><span class="rev-type">Clarification</span></td>
                   <td>A team may also release a player it receives in a trade, right after the trade, if it has room for him first. The 2026-12-18 ruling (release first, own players only) still covers a team without room.</td>
                   <td>League office direction</td><td></td></tr>
