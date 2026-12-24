@@ -1,4 +1,5 @@
 [
+  { "version": "0.27.33", "date": "2026-12-24", "changes": ["Bird rights: a player signed between the draft and June 30 no longer gets credit for the season that had just ended, so a few future holds now show Early Bird instead of Full Bird (§ 3.8)"] },
   { "version": "0.27.32", "date": "2026-12-24", "changes": ["Signings: an Early Bird deal must now cover at least 2 seasons, not counting an option year, and a Non-Bird deal's first-year salary is checked against its limit (§ 3.8)"] },
   { "version": "0.27.31", "date": "2026-12-24", "changes": ["Early Bird signings (§ 3.8) can now start at up to 105% of the previous season's average salary when that is more than 175% of the player's old salary, as in the NBA. For 2026-27 that is $15,235,500. The limit is now checked on every Early Bird signing."] },
   { "version": "0.27.30", "date": "2026-12-24", "changes": ["The § 3.9 raise limit now covers player and team option years. They were skipped, so an option year could carry any salary.", "Two-year minimum contracts that roll into a free-agent hold are again left out of salary matching in trades (§ 4.2). The hold season was being counted as a third year."] },
