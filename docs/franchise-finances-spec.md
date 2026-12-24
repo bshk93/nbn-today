@@ -642,6 +642,19 @@ floor (a buyer would cut payroll, not pay for the losses) and the day became
 about −8%, the rest being the extra tax in the three projected seasons. Only
 CLE is at the floor (59 → ~82); spread and mean unchanged.
 
+**fv11, 2026-12-24: half the rating gap in a playoff series.** ORL showed 54%
+title odds here and 41% on `/standings`. The simulation carried a team's
+rating into the playoffs in full, but the best regular-season margin won none
+of the six titles 21 to 26. Putting season margins through the sim's own series
+odds, the 90 series fit best with 0.35 of the gap (log-likelihood −60.8, against
+−64.9 at 1.0) and the 467 single games with 0.7. `PLAYOFF_CARRY` in
+`playoff_odds.py` is 0.5, for the public odds and fair value both. The staff
+edge is not shrunk: its 10.2 points a unit were set on what a point is worth in
+the sim. On 2026-12-24's inputs: ORL's title odds 54% → 34% here and 43% → 25%
+on `/standings`, its price −7.7%; every other team moved between −2.6% and
++2.2%. Nobody's odds of making the playoffs changed. Refit it when a
+postseason is added.
+
 ## Open
 
 - The constants above are first guesses. Tune them against the sanity checks
