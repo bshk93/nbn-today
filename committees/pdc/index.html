@@ -893,6 +893,7 @@
     if (review.outstanding_remands && review.outstanding_remands.length) {
       review.outstanding_remands.forEach(r => psec.appendChild(el('div', 'banner warn', `Remand (${r.by}): ${r.note}`)));
     }
+    if (p.revision_pending) psec.appendChild(el('div', 'banner warn', revisionNote(p)));
     if (p.history && p.history.length) {
       const d = el('details'); d.style.marginTop = '0.5rem';
       d.appendChild(el('summary', 'note', `History (${p.history.length})`));
@@ -2376,6 +2377,7 @@
       const b = el('div', 'banner warn');
       b.appendChild(el('div', 'mini-head', 'Awaiting the team · sent back ' + ago(o.outstanding_remands[0].at)));
       o.outstanding_remands.forEach(r => b.appendChild(remandLine(r)));
+      if (o.revision_pending) b.appendChild(el('div', null, revisionNote(o)));
       card.appendChild(b);
     }
     if (o.versions && o.versions.length) card.appendChild(historyBlock(o, season));
@@ -2588,6 +2590,11 @@
     });
     box.appendChild(wrap);
     return box;
+  }
+
+  // The team has saved changes to a sent-back bid but not resubmitted it.
+  function revisionNote(o) {
+    return `${o.team} is working on a revision. v${o.version} is what counts until they resubmit.`;
   }
 
   function remandLine(r) {
@@ -3036,6 +3043,7 @@
         const first = (o.outstanding_remands || [])[0];
         b.appendChild(el('div', null,
           `${o.team} #${o.number} — sent back ${first ? ago(first.at) : 'earlier'}, still awaiting the team`));
+        if (o.revision_pending) b.appendChild(el('div', null, revisionNote(o)));
       });
       body.appendChild(b);
     }

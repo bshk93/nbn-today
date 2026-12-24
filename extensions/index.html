@@ -247,6 +247,10 @@ function renderProposals() {
     meta.appendChild(el('span', STATUS_CHIP[p.status] || 'ui-chip ui-chip--sm', p.status));
     meta.appendChild(document.createTextNode('  ' + (p.kind || '').replace('_', ' ')));
     body.appendChild(meta);
+    if (p.revision_pending) {
+      body.appendChild(el('div', 'prow-meta',
+        `You have saved changes. Until you resubmit, v${p.version} is still your proposal and the committee can’t see them.`));
+    }
     row.appendChild(body);
     if (['draft', 'returned'].includes(p.status)) {
       const edit = el('button', 'btn-ghost', p.status === 'returned' ? 'Revise' : 'Edit');
@@ -259,6 +263,8 @@ function renderProposals() {
 }
 
 function openForm(player, existing) {
+  // Changes saved to a sent-back proposal and not resubmitted yet.
+  if (existing && existing.revision) existing = { ...existing, ...existing.revision };
   const sal = existing ? (existing.contract.salaries || {}) : {};
   const holds = existing ? (existing.contract.cap_holds || {}) : {};
   const seasons = Object.keys(sal).sort();

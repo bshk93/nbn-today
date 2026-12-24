@@ -982,6 +982,8 @@
         releases: [],
       };
       if (existing) {
+        // Changes saved to a sent-back offer and not resubmitted yet.
+        if (existing.revision) existing = { ...existing, ...existing.revision };
         const c = existing.offer.contract || {};
         const sals = c.salaries || {}, caps = c.cap_holds || {}, sched = c.guarantee_schedule || {};
         const seasons = Object.keys(sals).filter(k => /^\d{2}-\d{2}$/.test(k) && k >= y0).sort();
@@ -1153,6 +1155,9 @@
             n.appendChild(el('div', 'meta', `${r.by} · ${whenLocal(r.at)}`));
             b.appendChild(n);
           });
+          b.appendChild(el('div', null, `Until you resubmit, v${existing.version} is still your offer and can still win. `
+            + (existing.revision ? 'The changes you saved are below. The committee hasn’t seen them.'
+              : 'Saved changes stay with your team.')));
           box.appendChild(b);
         }
 
