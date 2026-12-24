@@ -49,7 +49,10 @@ count, not a share of the committee.
    doesn't apply the way it does on PDC's ballots. A reject ballot is
    recorded but never auto-rejects a request; only `trc_head`'s own
    `POST /.../reject` does that. Re-voting overwrites a member's prior ballot
-   rather than appending a second one.
+   rather than appending a second one. If that takes a request back below 3
+   approvals after it was ready, the vote reopens (`status` returns to
+   `balloting`, history action `ballot_reopened`, the parties are told) and it
+   can't be finalized until it has 3 again (ruled 2026-12-24).
 
 4. **A ballot judges fairness, not legality** — legality is already fully
    covered by `_validate_trade` (`nbn-api/routers/transactions.py`), computed
@@ -236,10 +239,10 @@ Endpoints — all under `/api/trade-requests`:
 | Verb/path | Gate | Effect |
 |---|---|---|
 | `GET` `[/{id}]` | signed in; returns only requests the member is a party to (team role or owner), or all of them for `trc`/`trc_head`/`admin`. Public until 2026-10-21 | list/single, with a live `validation` block merged in. Finished requests aren't checked (`legal: null`, empty lists), and `?checks=false` leaves the block out of the list altogether, which is what the sidebar badge asks for |
-| `POST` | holds a role for a party team | creates, `status: awaiting_consent` |
-| `POST /{id}/consent` | holds a role for a party team | consents that team; flips to `balloting` once every party has |
+| `POST` | holds a role for a party team | creates, `status: awaiting_consent`. 422 if a team doesn't have what it sends, a pick's terms can't be recorded, or a release can't happen: finalize could never pass those, so nobody is asked to agree to them (added 2026-12-24; before that only finalize checked) |
+| `POST /{id}/consent` | holds a role for a party team | consents that team; flips to `balloting` once every party has. Same ownership check |
 | `POST /{id}/withdraw` | holds a role for a party team, or `trc_head` | `status: withdrawn` |
-| `PUT /{id}/ballot` | `has_role("trc")` — **not** `require_role`, no admin bypass | `{decision, note}`; flips to `ready_to_finalize` at 3 approvals |
+| `PUT /{id}/ballot` | `has_role("trc")` — **not** `require_role`, no admin bypass | `{decision, note}`; flips to `ready_to_finalize` at 3 approvals, and back to `balloting` if a changed vote leaves fewer. An approve runs the ownership check; a reject doesn't |
 | `POST /{id}/reject` | `require_role("trc_head")` | `status: rejected` |
 | `POST /{id}/finalize` | `require_role("trc_head")` | re-checks live legality/ownership; ownership problems always 422, illegal-but-not-stale can be pushed through with `{force: true, override_reason}` (decision 11), then `apply_trade` |
 

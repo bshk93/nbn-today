@@ -3277,8 +3277,14 @@ function addPickRow(leg) {
   protInp.type = 'number';
   protInp.className = 'trade-prot-inp';
   protInp.placeholder = '—';
-  protInp.min = 1;
-  protInp.max = 30;
+  // A protection has to fall inside the pick's own round.
+  const setProtRange = () => {
+    const second = sel.selectedOptions[0]?.dataset.round === '2';
+    protInp.min = second ? 31 : 1;
+    protInp.max = second ? 59 : 29;
+  };
+  setProtRange();
+  sel.addEventListener('change', setProtRange);
 
   const removeBtn = document.createElement('button');
   removeBtn.type = 'button';
