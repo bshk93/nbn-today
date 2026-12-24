@@ -1003,9 +1003,8 @@
 
       <!-- release-only -->
       <div class="form-field" id="f-release-stretch-field" style="display:none">
-        <label>Stretch (years)</label>
-        <input type="number" id="f-release-stretch" min="1" max="10" placeholder="leave blank for no stretch">
-        <span id="f-release-stretch-hint" style="display:none;font-size:var(--text-xs);margin-top:0.25rem"></span>
+        <label>How the money is paid (§ 5.1)</label>
+        <div id="f-release-terms"></div>
       </div>
 
       <div class="form-field" id="f-contract-type-field">
@@ -1315,6 +1314,7 @@
 
 <script src="/league-time.js"></script>
 <script src="/contract.js"></script>
+<script src="/release-terms.js"></script>
 <script src="/feed-types.js"></script>
 <script>
 const TOKEN_KEY = 'nbn_token';
@@ -1358,6 +1358,8 @@ let LEAGUE_YEAR = null;
 // nbn-api's _season_for_date, since a release can be entered for any date,
 // not just today.
 let LEAGUE_ROLLOVERS = {};
+let releaseStretchYears = null;   // see updateReleaseTerms
+let releaseTermsRequest = 0;
 // The current league year's opening night and last regular-season game, from
 // GET /api/league-year — what § 3.12's in-season proration counts days against.
 let LEAGUE_CALENDAR = null;
@@ -1620,7 +1622,7 @@ function setupTypeSwitch() {
       document.getElementById('f-opt-hold-amount-field').style.display = 'none';
       document.getElementById('f-gtd-year-field').style.display        = isGtd ? '' : 'none';
       document.getElementById('f-release-stretch-field').style.display = isRelease ? '' : 'none';
-      if (isRelease) updateReleaseStretchHint(); else document.getElementById('f-release-stretch').value = '';
+      updateReleaseTerms(isRelease ? document.getElementById('f-player-slug').value : null);
       document.getElementById('f-ext-kind-field').style.display   = isExtension ? '' : 'none';
       document.getElementById('f-ext-attest-field').style.display = 'none';   // revealed by prefillExtensionInfo when the ledger has no record
       if (!isExtension) document.getElementById('f-ext-attest').value = '';
@@ -1663,11 +1665,11 @@ function setupTypeSwitch() {
   document.getElementById('f-type').addEventListener('change', onTypeChange);
 
   // A release can be backdated, which can shift which league year it falls
-  // in and therefore how many seasons are "remaining" — recompute the
-  // stretch autofill if the date changes after a player's already selected.
+  // in and therefore how many seasons are owed — reload both payment
+  // schedules if the date changes after a player's already selected.
   document.getElementById('f-date').addEventListener('change', () => {
     if (document.getElementById('f-type').value === 'release') {
-      updateReleaseStretchHint(document.getElementById('f-player-slug').value || null);
+      updateReleaseTerms(document.getElementById('f-player-slug').value || null);
     }
   });
 
@@ -2082,7 +2084,7 @@ function onPlayerSelected(slug) {
   }
   if (type === 'guarantee') { populateGuaranteeYears(slug); return; }
   if (type === 'convert_twoway') { updateMleHint(); return; }
-  if (type === 'release') { updateReleaseStretchHint(slug); return; }
+  if (type === 'release') { updateReleaseTerms(slug); return; }
   if (type === 'sign_pick') { prefillRookieScale(slug); return; }
   if (type === 'extension') { prefillExtensionInfo(slug); return; }
   if (type !== 'option') return;
@@ -2328,91 +2330,29 @@ function parseDollarJs(v) {
   return parseFloat(String(v).replace(/[$,\s]/g, '')) || 0;
 }
 
-// Mirrors _dead_cap_from_schedule: walk a NON_GTD year's multi-step
-// guarantee schedule and total up whatever's vested as of the release date.
-function deadCapFromSchedule(schedule, salary, txnDate) {
-  let cumulative = 0, fullyGtd = false;
-  for (const step of (schedule || [])) {
-    const stepDate = step.date || '';
-    if (stepDate && txnDate < stepDate) continue;
-    if (!step.amount) { fullyGtd = true; break; }
-    cumulative += parseDollarJs(step.amount);
+// The § 5.1 payment choice for a release, drawn by /release-terms.js from the
+// validator's fact sheet as of the form's date. `releaseStretchYears` is null
+// until it has loaded, which is what holds the submit back.
+async function updateReleaseTerms(slug) {
+  const el = document.getElementById('f-release-terms');
+  const request = ++releaseTermsRequest;
+  const chosen = slug && el.dataset.slug === slug && releaseStretchYears ? releaseStretchYears() : null;
+  releaseStretchYears = null;
+  el.dataset.slug = slug || '';
+  el.textContent = slug ? 'Loading…' : 'Select a player to see both schedules.';
+  if (!slug) return;
+  try {
+    const res = await fetch('/api/validate/release', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ player: slug, txn_date: document.getElementById('f-date').value || nbnToday() }),
+    });
+    if (!res.ok) throw new Error(`request failed (${res.status})`);
+    const data = await res.json();
+    if (request === releaseTermsRequest) releaseStretchYears = renderReleaseTerms(el, data.fact_sheet, chosen);
+  } catch (e) {
+    if (request === releaseTermsRequest) el.textContent = `Could not load the payment schedules: ${e.message}`;
   }
-  if (fullyGtd) return parseDollarJs(salary);
-  return cumulative > 0 ? cumulative : null;
-}
-
-// Mirrors _apply_release's dead-cap loop (transactions.py:620-640): which
-// remaining seasons actually carry a real dead-cap obligation, and how much.
-// TEAM_OPT/UFA/RFA hold years are placeholders, not real salary, so they're
-// excluded — this is also what "n" in the § 5.1 stretch formula counts.
-function computeReleaseDeadCap(bio, curSeason, txnDate) {
-  const holdsMap = bio.cap_holds || {};
-  const guaranteed = bio.guaranteed || {};
-  const guaranteeDates = bio.guarantee_dates || {};
-  const guaranteeSchedule = bio.guarantee_schedule || {};
-  const deadCap = {};
-  for (const [season, salary] of Object.entries(bio.salaries || {})) {
-    if (season < curSeason) continue;
-    const holdType = holdsMap[season];
-    if (holdType === 'TEAM_OPT' || holdType === 'UFA' || holdType === 'RFA') continue;
-    if (holdType === 'NON_GTD') {
-      const schedule = guaranteeSchedule[season];
-      if (schedule) {
-        const dead = deadCapFromSchedule(schedule, salary, txnDate);
-        if (dead) deadCap[season] = dead;
-      } else {
-        const gtdDate = guaranteeDates[season];
-        if (gtdDate && txnDate >= gtdDate) deadCap[season] = parseDollarJs(salary);
-        else if (guaranteed[season]) deadCap[season] = parseDollarJs(guaranteed[season]);
-      }
-      continue;
-    }
-    deadCap[season] = parseDollarJs(guaranteed[season] || salary);
-  }
-  return deadCap;
-}
-
-// Two-way contracts carry $0 salary and count for nothing against the cap
-// (§ 2.2), so there's no dead cap to stretch — grey out the field rather
-// than let it silently no-op on submit. Otherwise auto-fill the § 5.1
-// formula (2n+1, n = remaining seasons with real dead cap) but leave it
-// editable for the rare case that needs a manual override.
-function updateReleaseStretchHint(slug) {
-  const field = document.getElementById('f-release-stretch');
-  const hint = document.getElementById('f-release-stretch-hint');
-  const bio = slug ? bios[slug] : null;
-
-  if (!bio) { field.disabled = false; hint.style.display = 'none'; return; }
-
-  if (bio.type === 'two-way') {
-    field.disabled = true;
-    field.value = '';
-    hint.style.display = '';
-    hint.textContent = 'Two-way contracts have no cap hit — nothing to stretch.';
-    return;
-  }
-
-  const releaseDate = document.getElementById('f-date').value || nbnToday();
-  const curSeason = seasonForDate(releaseDate, LEAGUE_ROLLOVERS);
-  const deadCap = computeReleaseDeadCap(bio, curSeason, releaseDate);
-  const seasons = Object.keys(deadCap);
-  const total = seasons.reduce((sum, yr) => sum + deadCap[yr], 0);
-
-  if (!seasons.length || total <= 0) {
-    field.disabled = true;
-    field.value = '';
-    hint.style.display = '';
-    hint.textContent = 'No remaining guaranteed salary — nothing to stretch.';
-    return;
-  }
-
-  const n = seasons.length;
-  const stretchYears = 2 * n + 1;
-  field.disabled = false;
-  field.value = stretchYears;
-  hint.style.display = '';
-  hint.textContent = `${n} remaining guaranteed year${n === 1 ? '' : 's'} → ${stretchYears}-year stretch (§ 5.1) · ~$${(total / stretchYears / 1e6).toFixed(2)}M/yr, $${(total / 1e6).toFixed(1)}M total`;
 }
 
 // ── Salary rows ────────────────────────────────────────────────────────────
@@ -3743,8 +3683,8 @@ async function submitTransaction() {
   } else if (type === 'release') {
     date = document.getElementById('f-date').value;
     if (!date) { setStatus('err', 'Date is required.'); return; }
-    const stretchField = document.getElementById('f-release-stretch');
-    const stretchYears = (!stretchField.disabled && stretchField.value) ? parseInt(stretchField.value, 10) : null;
+    if (!releaseStretchYears) { setStatus('err', 'The payment schedules have not loaded yet.'); return; }
+    const stretchYears = releaseStretchYears();
     details = { player: playerSlug, ...(stretchYears ? { stretch_years: stretchYears } : {}) };
   } else if (type === 'renounce') {
     date = document.getElementById('f-date').value;
@@ -3882,6 +3822,7 @@ async function submitTransaction() {
 function resetForm() {
   document.getElementById('f-player-display').value = '';
   document.getElementById('f-player-slug').value = '';
+  updateReleaseTerms(null);
   document.getElementById('f-team').value = '';
   document.getElementById('f-offer-team').value = '';
   document.getElementById('f-hardcap-level').value = '';

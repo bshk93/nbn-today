@@ -9,6 +9,7 @@
 //   namesReady                   resolves once /names.js has loaded
 //   lineupReady                  resolves once /teams/lineup.js has loaded
 //   contractReady                resolves once /contract.js has loaded
+//   releaseTermsReady            resolves once /release-terms.js has loaded
 //   picksViewReady               resolves once /picks-view.js (computeStepienLocked) has loaded
 //   nbnDataReady                 resolves once /nbn-data.js (NBN.*) has loaded
 //   capHealthReady               resolves once /cap-health.js has loaded
@@ -189,6 +190,15 @@ const contractReady = new Promise(resolve => {
   _ct.onload = resolve;
   _ct.onerror = () => { console.error('/contract.js failed to load — contract shorthand unavailable'); resolve(); };
   document.head.appendChild(_ct);
+});
+
+// The § 5.1 payment choice in the Release dialog, shared with /transactions.
+const releaseTermsReady = new Promise(resolve => {
+  const _rt = document.createElement('script');
+  _rt.src = '/release-terms.js';
+  _rt.onload = resolve;
+  _rt.onerror = () => { console.error('release-terms.js failed to load — releases unavailable'); resolve(); };
+  document.head.appendChild(_rt);
 });
 
 // The salary-by-day chart in the Cap Health card, and the shared wording for the
@@ -5408,16 +5418,14 @@ function openOptionDialog(slug, bio, abbr, decision, year) {
   });
 }
 
-// § 5.1 — only the two payment methods _apply_release actually implements
-// are reachable here: the original schedule (default, no input) and the
-// stretch provision (an explicit year count, since the rulebook's own
-// formula is ambiguous across NON_GTD/option contracts and the office form
-// doesn't auto-derive it either). Buying out with cap space has no
-// implementation anywhere in the API — there's nothing to wire up.
+// § 5.1 — the two payment methods _apply_release implements: the original
+// schedule (default) and the stretch, whose length the rule fixes. Both are
+// drawn by /release-terms.js from the validate endpoint's fact sheet. Buying
+// out with cap space has no implementation anywhere in the API.
 function openReleaseDialog(slug, bio, abbr) {
   const name = displayNameFromBio(bio.name || slug);
   const surname = String(bio.name || '').split(',')[0].trim() || name;
-  let stretchInput;
+  let stretchYears = () => null;
   openConfirmModal({
     title: `Release ${name}?`,
     sub: `${abbr} releases ${name} under § 5.1. Checking against the rulebook…`,
@@ -5430,29 +5438,9 @@ function openReleaseDialog(slug, bio, abbr) {
       loading.textContent = 'Running § 5.1 checks…';
       body.appendChild(loading);
 
-      // A two-way pays $0 (§ 2.2), so there is no obligation to stretch or buy out.
-      if (bio.type === 'two-way') {
-        const note = document.createElement('div');
-        note.className = 'confirm-check ok';
-        note.textContent = 'A two-way contract pays $0, so releasing leaves no dead cap.';
-        body.appendChild(note);
-      } else {
-        const label = document.createElement('label');
-        label.textContent = 'Stretch provision — years to spread the obligation over (optional)';
-        stretchInput = document.createElement('input');
-        stretchInput.type = 'number'; stretchInput.min = '1'; stretchInput.step = '1';
-        stretchInput.placeholder = 'Leave blank for the original payment schedule';
-        body.append(label, stretchInput);
-        const note = document.createElement('div');
-        note.className = 'confirm-check warn';
-        note.textContent = 'Buying out with cap space isn’t available — it has no implementation yet, ' +
-          'here or on the office form.';
-        body.appendChild(note);
-      }
-
       let data;
       try {
-        data = await apiFetchPublic('/api/validate/release', { player: slug });
+        [data] = await Promise.all([apiFetchPublic('/api/validate/release', { player: slug }), releaseTermsReady]);
       } catch (e) {
         loading.className = 'confirm-check error';
         loading.textContent = `Could not validate: ${e.message}`;
@@ -5470,6 +5458,10 @@ function openReleaseDialog(slug, bio, abbr) {
         return;   // confirm stays disabled
       }
 
+      const terms = document.createElement('div');
+      body.appendChild(terms);
+      stretchYears = renderReleaseTerms(terms, data.fact_sheet);
+
       const confirmLabel = document.createElement('label');
       confirmLabel.textContent = `Type ${surname} to confirm`;
       const confirmInput = document.createElement('input');
@@ -5483,12 +5475,11 @@ function openReleaseDialog(slug, bio, abbr) {
     onConfirm: () => new Promise((resolve, reject) => {
       withToken(async token => {
         try {
-          const stretchYears = stretchInput && stretchInput.value ? parseInt(stretchInput.value, 10) : null;
           await apiFetch('/api/self/release', {
             method: 'POST',
             body: JSON.stringify({
               player: slug,
-              stretch_years: stretchYears,
+              stretch_years: stretchYears(),
               description: `${abbr} release ${name}`,
             }),
           }, token);
