@@ -168,7 +168,7 @@
         Your whole lineup locks when the day's stream goes live (or when a box score for the day comes in, or at midnight ET at the latest), and nobody sees anyone else's until then.
         Scoring: points 1, threes +0.5, rebounds 1.25, assists 1.5, steals 2, blocks 2, turnovers −0.5, double-double +1.5, triple-double +3 more.
         Scores fill in as box scores are uploaded.
-        Prizes: NB¥100 to each day's winner once all its box scores are in, and NB¥1,000 to the season's winner. Tied winners each get the full prize.
+        Prizes: NB¥100 to each day's winner once all its box scores are in, and NB¥1,000 to the regular season's winner. Playoff days still pay the daily prize but don't count toward the season. Tied winners each get the full prize.
       </p>`;
     root.querySelectorAll('[data-view]').forEach(b => b.onclick = () => { view = b.dataset.view; viewToUrl(); render(root, ctx); });
     $('#pk-prev').onclick = () => stepDay(-1);
