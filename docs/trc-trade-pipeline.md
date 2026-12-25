@@ -186,6 +186,14 @@ count, not a share of the committee.
     Discord". The role check is the site's (`trc`, no admin bypass). Details in
     `docs/discord-integrations.md` § TRC alerts.
 
+14. **Trades that depend on an extension, added 2026-12-25 (§ 6.2).** A request
+    can carry `extension_proposal_id`. After consent it waits in
+    `awaiting_extension` until the PO-EXT committee finalizes that proposal as
+    agreed, then goes to ballots. Finalizing writes the trade and the extension
+    together. Changed extension terms clear every consent, and a failed
+    extension check can't be forced past. Steps, statuses and what happens when
+    one half dies: `nbn-api/docs/extend-and-trade.md`.
+
 ## Roles
 
 Added to `VALID_ROLES` / `ROLE_IMPLIES` (`nbn-api/routers/constants.py`):
@@ -248,6 +256,11 @@ Endpoints — all under `/api/trade-requests`:
 
 ## Site
 
+- **A trade tied to an extension** shows on five pages: the builder's "Only if
+  X agrees to this extension" checkbox (`renderExt` in `trade-builder.js`), the
+  request's Extension step (`renderExtension` in `trades/trade-request.js`),
+  the trade step on `/extensions` (`tradeStep`), the proposal on
+  `/committees/pdc`, and the team page's trade banner.
 - **The builder itself now lives in `trade-builder.js`** (repo root), extracted
   2026-09-21 so it isn't duplicated. `transaction-sim/index.html` (trade mode)
   mounts it. `tradeblock/index.html` mounted it too, in a modal, until

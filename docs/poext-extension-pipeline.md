@@ -426,6 +426,11 @@ must run **no** roster-count check.
 
 ### 2.11 Conditional trade + extension breaks the authorization model
 
+**Built 2026-12-25.** The team that has the player drafts and submits the
+extension, and a trade request names it, so no endpoint takes its team from the
+request body. The steps, and what happens when one half dies, are in
+`nbn-api/docs/extend-and-trade.md`. The original problem, for the record:
+
 § 6.2: if Team B wants a player only on agreeing an extension, **Team A** submits
 the pitch on B's behalf.
 
@@ -696,8 +701,8 @@ New, still open:
    general policy.
 3. ~~What defines an extend-and-trade?~~ **DECIDED 2026-10-04 (bryn):** an
    extension made under § 6.2's conditional trade + extension procedure, with 5%
-   raises, the same as a sign-and-trade. The workflow for it is still unbuilt
-   (BACKLOG [P2] "Conditional trade + extension has no workflow").
+   raises, the same as a sign-and-trade. Its workflow was built 2026-12-25
+   (`nbn-api/docs/extend-and-trade.md`).
 4. ~~Revisit D6~~ Done 2026-10-04: the ball ballot replaced the majority vote (see D6).
 
 ## 9. Blockers, re-verified 2026-08-18

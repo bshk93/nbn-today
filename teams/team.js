@@ -6168,7 +6168,7 @@ async function renderTradeRequestBanner(biosData) {
   try {
     const r = await fetch(`/api/trade-requests?team=${abbr}`, { headers: { Authorization: `Bearer ${getToken()}` } });
     if (!r.ok) return;
-    items = (await r.json()).filter(i => ['awaiting_consent', 'balloting', 'ready_to_finalize'].includes(i.status));
+    items = (await r.json()).filter(i => ['awaiting_consent', 'awaiting_extension', 'balloting', 'ready_to_finalize'].includes(i.status));
   } catch (e) { return; }
   if (!items.length) return;
 
@@ -6187,6 +6187,13 @@ async function renderTradeRequestBanner(biosData) {
       return waiting.includes(abbr) && AUTH_OWNER_OF.includes(abbr)
         ? 'Waiting on your consent' + (waiting.length > 1 ? ` and ${waiting.filter(t => t !== abbr).join(', ')}’s` : '')
         : `Waiting on consent from ${waiting.join(', ')}`;
+    }
+    if (i.status === 'awaiting_extension') {
+      const x = i.extension, who = asset({ slug: x.player });
+      if (i.validation?.extension?.status === 'submitted') return `Waiting on ${who}’s answer to the extension`;
+      return x.team === abbr
+        ? `Every team has consented · <a href="/extensions/?player=${encodeURIComponent(x.player)}">submit ${who}’s extension</a>`
+        : `Waiting on ${x.team} to submit ${who}’s extension`;
     }
     const approvals = Object.values(i.ballots || {}).filter(b => b.decision === 'approve').length;
     if (i.status === 'balloting') return `With the TRC for a vote · ${approvals}/3 approvals`;

@@ -691,7 +691,8 @@
 
   function poextStatusChip(status) {
     const map = { draft: 'ui-chip ui-chip--sm', submitted: 'ui-chip ui-chip--sm ui-chip--accent', returned: 'ui-chip ui-chip--sm ui-chip--warning',
-                  voided: 'ui-chip ui-chip--sm ui-chip--danger', agreed: 'ui-chip ui-chip--sm ui-chip--success', rejected: 'ui-chip ui-chip--sm ui-chip--danger' };
+                  voided: 'ui-chip ui-chip--sm ui-chip--danger', agreed: 'ui-chip ui-chip--sm ui-chip--success', rejected: 'ui-chip ui-chip--sm ui-chip--danger',
+                  lapsed: 'ui-chip ui-chip--sm ui-chip--danger' };
     return el('span', map[status] || 'ui-chip ui-chip--sm', status);
   }
 
@@ -700,7 +701,7 @@
     box.innerHTML = '';
 
     const live = POEXT_PROPOSALS.filter(p => ['draft', 'submitted', 'returned'].includes(p.status));
-    const decided = POEXT_PROPOSALS.filter(p => ['agreed', 'rejected', 'voided'].includes(p.status));
+    const decided = POEXT_PROPOSALS.filter(p => ['agreed', 'rejected', 'voided', 'lapsed'].includes(p.status));
     const proposedSlugs = new Set(POEXT_PROPOSALS.map(p => p.player));
     const myTeams = new Set((ME.roles || []).map(r => r.toUpperCase()));
 
@@ -791,6 +792,17 @@
 
     if (!p) { box.appendChild(el('div', 'empty', 'No live proposal on this player.')); return; }
 
+    // § 6.2: the ballot is on a move, not only a contract.
+    if (p.trade) {
+      const others = p.trade.parties.filter(t => t !== p.team).join(', ');
+      const b = el('div', 'banner info', p.trade.to_team
+        ? `Extend-and-trade: a yes also sends the player from ${p.team} to ${p.trade.to_team}. ` : 'Extend-and-trade. ');
+      if (p.trade.status === 'awaiting_consent') b.appendChild(document.createTextNode('The terms changed, so this can’t be finalized as agreed until every team consents again. '));
+      const a = el('a', null, `Trade with ${others}`); a.href = p.trade.link;
+      b.appendChild(a);
+      box.appendChild(b);
+    }
+
     // ── the proposal itself ────────────────────────────────────────────────
     // Everything the committee needs to judge the deal on one screen: the
     // contract it replaces, every year of the extension, and the figures the
@@ -808,7 +820,7 @@
       try { return shorthand({ salaries: p.contract.salaries, cap_holds: p.contract.cap_holds }); }
       catch { return ''; }
     })();
-    psec.appendChild(el('div', 'shorthand', `${p.kind.replace('_', ' ')} · ${shorthandStr || Object.keys(p.contract.salaries || {}).join(', ')}`));
+    psec.appendChild(el('div', 'shorthand', `${p.kind.replaceAll('_', ' ')} · ${shorthandStr || Object.keys(p.contract.salaries || {}).join(', ')}`));
 
     const ex = sheet && sheet.existing_contract;
     if (ex && ex.salaries && Object.keys(ex.salaries).length) {
@@ -852,7 +864,7 @@
       if (title) dd.title = title;
       kv.appendChild(dd);
     };
-    put('Type', p.kind.replace('_', ' ') + (sheet && sheet.rookie_scale ? ' (rookie-scale player)' : ''));
+    put('Type', p.kind.replaceAll('_', ' ') + (sheet && sheet.rookie_scale ? ' (rookie-scale player)' : ''));
     put('Bird tier', p.bird_rights_type);
     if (sheet) {
       put('Prior salary', sheet.prior_salary != null ? money(sheet.prior_salary) : null);
@@ -1053,8 +1065,10 @@
         csec.appendChild(el('div', 'banner ' + (f.outcome === 'agreed' ? 'info' : 'bad'),
           `Finalized: ${f.outcome} (${t.accept || 0} accept / ${t.reject || 0} reject balls, `
           + (f.path === 'lottery' ? 'by lottery draw' : 'over 85%') + `) by ${f.locked_by}` +
-          (f.outcome === 'agreed' ? ' — the extension was written to the ledger directly.' : '')));
-        if (IS_POEXT_HEAD) {
+          (f.outcome !== 'agreed' ? '' : f.lapsed ? ' — the trade fell through, so nothing was signed.'
+            : f.awaiting_trade ? ' — nothing is signed until the TRC finalizes the trade.'
+            : p.trade ? ' — signed with the trade.' : ' — the extension was written to the ledger directly.')));
+        if (IS_POEXT_HEAD && !f.lapsed && !(p.trade && p.trade.status === 'finalized')) {
           const unlock = el('button', 'btn-ghost', 'Unlock');
           unlock.addEventListener('click', () => poextAct(() => api('/poext/players/' + slug + '/unlock', { method: 'POST' })));
           csec.appendChild(unlock);

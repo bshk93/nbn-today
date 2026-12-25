@@ -290,11 +290,14 @@ function steps(item, approveCount) {
   const consented = Object.values(item.consents).filter(c => c.consented).length;
   const total = Object.keys(item.consents).length;
   const s = item.status;
+  const early = ['awaiting_consent', 'awaiting_extension'].includes(s);
   const consentState = s === 'awaiting_consent' ? 'now' : 'done';
-  const voteState = s === 'awaiting_consent' ? '' : (s === 'balloting' ? 'now' : 'done');
+  const extState = s === 'awaiting_consent' ? '' : (s === 'awaiting_extension' ? 'now' : 'done');
+  const voteState = early ? '' : (s === 'balloting' ? 'now' : 'done');
   const finState = s === 'finalized' ? 'done' : (s === 'ready_to_finalize' ? 'now' : '');
   return `<div class="steps">
     <span class="step ${consentState}">Consent ${consented}/${total}</span>
+    ${item.extension ? `<span class="step ${extState}">Extension</span>` : ''}
     <span class="step ${voteState}">Votes ${approveCount}/3</span>
     <span class="step ${finState}">Finalize</span>
   </div>`;
@@ -313,10 +316,45 @@ function verdict(item) {
   if (errors.length) {
     return `<div class="verdict bad"><b>Illegal right now</b> — ${errors.length} failed check${errors.length === 1 ? '' : 's'}, shown in red below.</div>`;
   }
+  if (v.extension && !v.extension.legal) {
+    return `<div class="verdict bad"><b>Can't be finalized.</b> ${esc(playerName(item.extension.player))}'s extension fails a check, shown below.</div>`;
+  }
   if (warnings.length) {
     return `<div class="verdict warn"><b>Legal</b>, with ${warnings.length} warning${warnings.length === 1 ? '' : 's'} below.</div>`;
   }
   return `<div class="verdict ok"><b>Legal.</b> Every check passes.</div>`;
+}
+
+// The extension this trade depends on (§ 6.2): the terms its teams consented
+// to, where it stands, and its checks on the acquiring team's books.
+function extensionNext(item) {
+  const team = item.extension.team;
+  const status = (item.validation.extension || {}).status;
+  if (item.status === 'awaiting_consent') return 'The player is asked once every team has consented.';
+  if (item.status !== 'awaiting_extension') return 'The player agreed. It is signed when the trade is finalized.';
+  if (status === 'submitted') return 'With the Player Decision Committee. If the player says no, the trade is off.';
+  const why = status === 'returned' ? 'The committee sent it back.' : 'Every team has consented.';
+  return onTeam(team)
+    ? `${why} <a href="/extensions/?player=${encodeURIComponent(item.extension.player)}">Submit the extension</a>`
+    : `${why} Waiting on ${esc(team)} to submit the extension.`;
+}
+
+function renderExtension(item, live) {
+  const x = item.extension;
+  const v = item.validation.extension;
+  const seasons = Object.keys(x.contract.salaries || {}).sort();
+  const promises = [];
+  if (x.promises?.mpg) promises.push(`${x.promises.mpg} minutes a game`);
+  if (x.promises?.role && x.promises.role !== 'none') promises.push(`a ${x.promises.role} role`);
+  if (x.promises?.playoffs) promises.push('a playoff team');
+  const problems = live ? (v?.checks || []).filter(c => checkKind(c) !== 'pass') : [];
+  return `<h3>Depends on an extension</h3>
+    <div class="asset-top"><a href="/players/?p=${encodeURIComponent(x.player)}">${esc(playerName(x.player))}</a>
+      <span class="sal">${esc(summarizeContract(x.contract))}</span></div>
+    <div class="asset-meta">${seasons.map(s => `${esc(s)} ${esc(fullMoney(+String(x.contract.salaries[s]).replace(/[^0-9.]/g, '')))}`).join(' · ')}</div>
+    ${promises.length ? `<div class="asset-meta">Promised ${esc(promises.join(', '))}</div>` : ''}
+    ${live ? `<p class="sub">${extensionNext(item)}</p>` : ''}
+    ${problems.map(c => issueRow(checkKind(c), c.message)).join('')}`;
 }
 
 function renderBallots(item) {
@@ -331,7 +369,7 @@ function renderBallots(item) {
 }
 
 // `balloting` is the stored status; the page calls it voting.
-const STATUS_LABELS = { balloting: 'voting' };
+const STATUS_LABELS = { balloting: 'voting', awaiting_extension: 'waiting on extension' };
 const STATUS_TONE = { balloting: ' ui-badge--warning', ready_to_finalize: ' ui-badge--success', finalized: ' ui-badge--success', rejected: ' ui-badge--danger', withdrawn: ' ui-badge--danger' };
 const sentence = t => t.charAt(0).toUpperCase() + t.slice(1);
 function statusBadge(item) {
@@ -366,6 +404,8 @@ function renderRequest(item, terminal, single) {
   if (live) body += steps(item, approveCount) + verdict(item);
   body += `<div class="teams">${item.parties.map(t => teamPanel(item, t, routed, live)).join('')}</div>`;
 
+  if (item.extension) body += renderExtension(item, live);
+
   if (live) {
     const tradeIssues = routed.trade.filter(c => checkKind(c) !== 'pass');
     if (tradeIssues.length) body += `<h3>Whole trade</h3>${tradeIssues.map(c => issueRow(checkKind(c), c.message)).join('')}`;
@@ -390,9 +430,11 @@ function renderRequest(item, terminal, single) {
 
   const actions = [];
   const hasOwnershipProblems = (item.validation.ownership_problems || []).length > 0;
+  // A failed extension check can't be overridden, so there is nothing to press.
+  const extensionFails = !!item.validation.extension && !item.validation.extension.legal;
   const hasReleaseProblems = (item.validation.release_problems || []).length > 0;
   if (canConsent) actions.push(`<button type="button" class="primary" data-act="consent" data-id="${item.id}">Consent for ${esc(pendingMine.map(teamName).join(', '))}</button>`);
-  if (canFinalize) actions.push(`<button type="button" class="primary" data-act="finalize" data-id="${item.id}" data-stale="${stale}" data-has-ownership-problems="${hasOwnershipProblems}" data-has-release-problems="${hasReleaseProblems}">Finalize${stale ? ' (illegal — override required)' : ''}</button>`);
+  if (canFinalize && !extensionFails) actions.push(`<button type="button" class="primary" data-act="finalize" data-id="${item.id}" data-stale="${stale}" data-has-ownership-problems="${hasOwnershipProblems}" data-has-release-problems="${hasReleaseProblems}">Finalize${stale ? ' (illegal — override required)' : ''}</button>`);
   if (canReject) actions.push(`<button type="button" class="danger" data-act="reject" data-id="${item.id}">Reject</button>`);
   if (canWithdraw) actions.push(`<button type="button" data-act="withdraw" data-id="${item.id}">Withdraw</button>`);
   if (actions.length) body += `<div class="req-actions">${actions.join('')}</div>`;
@@ -413,7 +455,7 @@ function renderRequest(item, terminal, single) {
           <span class="req-num">${esc(title)}</span>
           <span class="req-parties">${esc(parties)}</span>
           ${statusBadge(item)}
-          ${live && item.status !== 'awaiting_consent' ? `<span class="ui-badge">${approveCount}/3 votes</span>` : ''}
+          ${live && !['awaiting_consent', 'awaiting_extension'].includes(item.status) ? `<span class="ui-badge">${approveCount}/3 votes</span>` : ''}
           ${live && stale ? '<span class="ui-badge ui-badge--danger">Illegal now</span>' : (issueCount ? `<span class="ui-badge ui-badge--warning"><i class="ui-icon ui-icon--warning" aria-hidden="true"></i> ${issueCount}</span>` : '')}
         </div>
         <div class="req-gist">${gist(item)}</div>

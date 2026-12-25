@@ -122,7 +122,7 @@
 
     function render() {
       const terminal = new Set(['finalized', 'rejected', 'withdrawn']);
-      const order = { ready_to_finalize: 0, balloting: 1, awaiting_consent: 2 };
+      const order = { ready_to_finalize: 0, balloting: 1, awaiting_extension: 2, awaiting_consent: 3 };
       const queue = ITEMS.filter(i => !terminal.has(i.status)).sort((a, b) => (order[a.status] - order[b.status]) || (b.created_at < a.created_at ? -1 : 1));
       const history = ITEMS.filter(i => terminal.has(i.status)).sort((a, b) => (b.updated_at || '').localeCompare(a.updated_at || ''));
 

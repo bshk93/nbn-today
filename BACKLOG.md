@@ -347,17 +347,14 @@ carry (`lottery/index.html` `restrictions()` has the rule). Also unfinished on
 aren't in the data), so a team barred from the top 5 in 2027 for 2025 and
 2026 may show as eligible.
 
-### [P2] Conditional trade + extension has no workflow
-§ 6.2's conditional trade + extension — Team A submits the extension pitch on
-Team B's behalf, and the trade goes through only if the player agrees — exists
-only as rulebook text. Such an extension is an extend-and-trade, with 5%
-raises (defined 2026-10-04; § 3.9's row now points at it).
-
-What's missing: a PO-EXT proposal can't name a trade it depends on, so the
-pipeline can't hold a trade until the extension is agreed, or submit a
-proposal from Team A for a player headed to Team B. Until then a team marks
-a proposal "extend-and-trade" itself (`ExtensionDetails.kind`), which only
-tightens the raise limit, and the trade goes through TRC separately.
+### [P3] Extend-and-trades: adopt the NBA's length and salary limits?
+Needs a commissioner ruling. The 2023 NBA CBA caps an extend-and-trade at 4
+total years, counting what's left on the current deal, starting at no more than
+120% of the old salary. § 6.2 only limits its raises (5%), so it otherwise gets
+the ordinary extension limits. The NBA also applies the tighter limits to an
+extension signed within six months after a trade, which nothing here covers: a
+team can trade for a player and extend him at 8% raises the next day. (§ 6.2's
+own six-month rule is the reverse, no trade after an extension.)
 
 ### [P3] Minimum scales from 27-28 on are projections
 The 27-28+ minimum scales are projections on a

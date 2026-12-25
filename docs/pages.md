@@ -50,6 +50,8 @@ The **Compliance tab** of `committees/rosters/index.html` — the first of four 
 
 **Actions.** Submit to TRC is the one button, and it's hidden unless the viewer has a role for a team in the deal (or admin), the same check `POST /api/trade-requests` makes; it submits exactly the body the last check ran on. Copy image sits beside it: `renderTradeImage` draws the deal on a canvas (who gets what, position/OVR/salary per player, the verdict and up to four failing checks, worded by the same `issueText` the panel uses, coloured from the theme and team tokens) and copies it as a PNG for Discord, falling back to the phone share sheet or a download. Download image, Copy link, Download .xlsx and Create Google Sheet are in the ⋯ menu.
 
+**Only if a player extends.** When a player in the deal has a draft extension of kind extend-and-trade that the viewer can read, a checkbox (`#tb-ext`, ticked by default, one per trade) ties the trade to it and sends `extension_proposal_id`. It isn't part of the URL. The flow after that: `nbn-api/docs/extend-and-trade.md`.
+
 **The URL is the trade.** Every change rewrites `?teams=WAS,BOS&d=…` with `replaceState`; `d` is base64url JSON, `{s: [{t, x, p: [[slug, dest]], k: [[pickKey, dest, top]], w: [[mine, dest, theirs]], r: [slugs]}], st: {slug: signTerms}}`. Opening a link loads the teams, then restores what it can find (an asset no longer on that team is dropped).
 
 ## Rosters committee

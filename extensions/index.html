@@ -197,7 +197,7 @@ async function boot() {
   await reload();
 
   const p = new URLSearchParams(location.search).get('player');
-  if (p && BIOS[p]) openForm(p);
+  if (p && BIOS[p]) openForm(p, PROPOSALS.find(x => x.player === p && ['draft', 'returned'].includes(x.status)));
 }
 
 async function reload() {
@@ -233,7 +233,36 @@ function renderEligible() {
 }
 
 const STATUS_CHIP = { draft: 'ui-chip ui-chip--sm', submitted: 'ui-chip ui-chip--sm ui-chip--accent', returned: 'ui-chip ui-chip--sm ui-chip--warning',
-                      voided: 'ui-chip ui-chip--sm ui-chip--danger', agreed: 'ui-chip ui-chip--sm ui-chip--success', rejected: 'ui-chip ui-chip--sm ui-chip--danger' };
+                      voided: 'ui-chip ui-chip--sm ui-chip--danger', agreed: 'ui-chip ui-chip--sm ui-chip--success', rejected: 'ui-chip ui-chip--sm ui-chip--danger',
+                      lapsed: 'ui-chip ui-chip--sm ui-chip--danger' };
+
+// What an extend-and-trade is waiting on (§ 6.2), as [text, link text, link].
+function tradeStep(p) {
+  if (p.kind !== 'extend_and_trade') return null;
+  if (!p.trade) {
+    return p.status === 'draft'
+      ? ['Next: build the trade that depends on it. You can submit this once every team consents.', 'Trade builder', '/trade/?teams=' + p.team] : null;
+  }
+  const text = p.status === 'agreed' ? (p.trade.status === 'finalized' ? 'Signed with the trade.' : 'The player agreed. It is signed when the TRC finalizes the trade.')
+    : p.status === 'lapsed' ? 'The player agreed, but the trade fell through, so it was never signed.'
+    : p.status === 'submitted' ? (p.trade.status === 'awaiting_consent' ? 'The terms changed, so every team has to consent again.' : 'Waiting on the player’s answer.')
+    : !['draft', 'returned'].includes(p.status) ? ''
+    : p.trade.status === 'awaiting_consent' ? 'Waiting on every team to consent to the trade.'
+    : 'Every team has consented. You can submit it.';
+  return [text, `Trade with ${p.trade.parties.filter(t => t !== p.team).join(', ')}`, p.trade.link];
+}
+function tradeStepNode(p) {
+  const step = tradeStep(p);
+  if (!step) return null;
+  const n = el('div', 'prow-meta', step[0] + ' ');
+  const a = el('a', null, step[1]); a.href = step[2];
+  n.appendChild(a);
+  return n;
+}
+// An extend-and-trade goes in after its trade, not before.
+function canSubmit() {
+  return FORM.kind !== 'extend_and_trade' || (FORM.trade && FORM.trade.status !== 'awaiting_consent') || FORM.returned;
+}
 
 function renderProposals() {
   const box = document.getElementById('proposals-list');
@@ -245,8 +274,10 @@ function renderProposals() {
     body.appendChild(el('div', 'prow-name', `#${p.number} · ${displayName((BIOS[p.player] || {}).name || p.player)}`));
     const meta = el('div', 'prow-meta');
     meta.appendChild(el('span', STATUS_CHIP[p.status] || 'ui-chip ui-chip--sm', p.status));
-    meta.appendChild(document.createTextNode('  ' + (p.kind || '').replace('_', ' ')));
+    meta.appendChild(document.createTextNode('  ' + (p.kind || '').replaceAll('_', ' ')));
     body.appendChild(meta);
+    const step = tradeStepNode(p);
+    if (step) body.appendChild(step);
     if (p.revision_pending) {
       body.appendChild(el('div', 'prow-meta',
         `You have saved changes. Until you resubmit, v${p.version} is still your proposal and the committee can’t see them.`));
@@ -272,7 +303,9 @@ function openForm(player, existing) {
   const trailing = Object.keys(holds).find(s => !(s in sal));
   const promises = (existing && existing.promises) || {};
   FORM = {
-    player, team: MY_TEAMS[0], editingId: existing ? existing.id : null,
+    player, team: existing ? existing.team : (ELIGIBLE.find(e => e.player === player) || {}).team || MY_TEAMS[0],
+    editingId: existing ? existing.id : null, trade: existing ? existing.trade : null,
+    returned: !!existing && existing.status === 'returned',
     firstSeason: seasons[0] || null, years: seasons.length || 2,
     salaries: seasons.length ? seasons.map(s => parseInt(String(sal[s]).replace(/[^0-9]/g, ''), 10) || 0) : [0, 0],
     options: seasons.length ? seasons.map(s => holds[s] || '') : ['', ''],
@@ -306,7 +339,8 @@ function renderForm() {
   const kindSel = el('select');
   [['veteran', 'Veteran'], ['rookie_scale', 'Rookie scale'], ['extend_and_trade', 'Extend-and-trade (conditional trade, 5% raises)']]
     .forEach(([v, t]) => { const o = el('option', null, t); o.value = v; if (v === FORM.kind) o.selected = true; kindSel.appendChild(o); });
-  kindSel.addEventListener('change', () => { FORM.kind = kindSel.value; scheduleValidate(); });
+  kindSel.disabled = !!FORM.trade;
+  kindSel.addEventListener('change', () => { FORM.kind = kindSel.value; renderForm(); scheduleValidate(); });
   kindField.appendChild(kindSel);
   row1.appendChild(kindField);
 
@@ -343,6 +377,12 @@ function renderForm() {
     attestField.appendChild(el('div', 'note', 'No acquisition record on file for this player — only asked when the ledger can\'t say. Never trusted as fact.'));
     row2.appendChild(attestField);
     box.appendChild(row2);
+  }
+
+  if (FORM.trade) {
+    box.appendChild(el('div', 'banner info', 'This is tied to a trade. If you change the salary, options or promises, every team has to consent again.'));
+  } else if (FORM.kind === 'extend_and_trade') {
+    box.appendChild(el('div', 'banner info', 'Save this as a draft, then build the trade on it. You can submit it once every team consents. If the player says no, there is no trade.'));
   }
 
   if (FORM.existingNote) box.appendChild(el('div', 'banner info', FORM.existingNote));
@@ -443,9 +483,10 @@ function renderForm() {
   actions.appendChild(saveDraft);
   const submit = el('button', 'btn-primary', 'Submit');
   submit.id = 'submit-btn';
+  submit.hidden = !canSubmit();
   submit.addEventListener('click', submitHandler);
   actions.appendChild(submit);
-  if (FORM.editingId) {
+  if (FORM.editingId && !FORM.trade) {
     const del = el('button', 'btn-danger', 'Discard draft');
     del.addEventListener('click', discardHandler);
     actions.appendChild(del);
@@ -520,6 +561,13 @@ async function runValidate() {
     const eapsField = document.getElementById('eaps-field');
     if (eapsField) eapsField.style.display = FORM.eapsNeeded ? '' : 'none';
     body.innerHTML = '';
+    // The cap hit lands on the acquiring team, which this check can't see. The
+    // trade's own page checks it there, and so does the server on submit.
+    if (FORM.kind === 'extend_and_trade') {
+      data.checks = (data.checks || []).filter(c => c.check !== 'extension_cap_position');
+      data.legal = data.checks.every(c => c.passed || c.level !== 'error');
+      data.checks.push({ passed: true, level: 'info', message: 'Cap room is checked on the team that gets the player, on the trade’s page.' });
+    }
     const legal = data.legal;
     body.appendChild(withIcon(el('div', 'banner ' + (legal ? 'info' : 'bad'), legal ? 'Legal as currently built' : 'Not legal yet — resolve the errors below'), legal ? 'check' : 'x'));
     (data.checks || []).forEach(c => {
@@ -555,7 +603,7 @@ async function saveDraftHandler() {
     } else {
       const created = await api('/poext/proposals', { method: 'POST', body: payload });
       FORM.editingId = created.id;
-      toast('Draft saved.');
+      toast(FORM.kind === 'extend_and_trade' ? 'Draft saved. Now build the trade on it.' : 'Draft saved.');
     }
     await reload();
   } catch (e) { toast(e.message, true); }

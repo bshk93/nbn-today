@@ -153,6 +153,9 @@
       .tb-passed .tb-issue { padding: 0.15rem var(--space-4); font-size: var(--text-xs); color: var(--text-muted); }
       .tb-passed .tb-issue .ui-icon { color: var(--success); margin-top: 0.1rem; }
 
+      .tb-ext { padding: var(--space-4) var(--space-4) 0; font-size: var(--text-sm); color: var(--text-secondary); }
+      .tb-ext label { display: flex; gap: var(--space-2); align-items: flex-start; cursor: pointer; }
+      .tb-ext label + label { margin-top: var(--space-2); }
       .tb-actions { position: relative; display: flex; gap: var(--space-2); padding: var(--space-4); }
       .tb-actions .ui-btn--primary, .tb-actions #tb-img-btn { flex: 1; justify-content: center; }
       .tb-actions #tb-trc-btn:not([hidden]) ~ #tb-img-btn { flex: 0 0 auto; }
@@ -247,6 +250,7 @@
           <h2>The Deal</h2>
           <div id="tb-deal-sides"></div>
           <div id="tb-deal-verdict"></div>
+          <div class="tb-ext" id="tb-ext" hidden></div>
           <div class="tb-actions" id="tb-actions">
             <button type="button" class="ui-btn ui-btn--primary" id="tb-trc-btn" hidden>${ICON('send')} Submit to TRC</button>
             <button type="button" class="ui-btn" id="tb-img-btn" disabled title="Copy a picture of this trade to paste into Discord">${ICON('image')} Copy image</button>
@@ -1300,6 +1304,8 @@
         trc.hidden = !party;
         trc.disabled = checkState !== 'done';
       }
+      abbrs.filter(ab => roles.includes('admin') || roles.includes(ab.toLowerCase())).forEach(loadExtDrafts);
+      renderExt();
       const ready = checkState === 'done' && !!lastResult;
       document.getElementById('tb-export-btn').disabled = !ready;
       document.getElementById('tb-sheet-btn').disabled = !ready;
@@ -1393,6 +1399,43 @@
       }
     }
 
+    // ── Extend-and-trade (§ 6.2) ─────────────────────────────────────────────
+
+    // A team's extend-and-trade drafts that no trade uses yet, by team. A trade
+    // sending one of those players can be made to depend on him agreeing.
+    const extDrafts = {};
+    let extOff = new Set();   // proposal ids the member unticked
+
+    function loadExtDrafts(ab) {
+      if (extDrafts[ab]) return;
+      extDrafts[ab] = [];
+      const token = localStorage.getItem('nbn_token');
+      if (!token) return;
+      fetch(`/api/poext/proposals?team=${ab}&status=draft`, { headers: { Authorization: `Bearer ${token}` } })
+        .then(r => (r.ok ? r.json() : []))
+        .then(ps => { extDrafts[ab] = ps.filter(p => p.kind === 'extend_and_trade' && !p.trade); renderExt(); })
+        .catch(() => { delete extDrafts[ab]; });
+    }
+
+    // One extension to a trade, so ticking one unticks the rest.
+    function extOffers() {
+      return teamSlots.flatMap(id => (slotTeam[id] ? (extDrafts[slotTeam[id]] || []).filter(p => selections[id].players.has(p.player)) : []));
+    }
+    function chosenExt() { return extOffers().find(p => !extOff.has(p.id)) || null; }
+
+    function renderExt() {
+      const box = document.getElementById('tb-ext');
+      const offers = extOffers(), chosen = chosenExt();
+      box.hidden = !offers.length;
+      box.innerHTML = offers.map(p => `<label><input type="checkbox" data-ext="${esc(p.id)}"${p === chosen ? ' checked' : ''}>
+        <span>Only if ${esc(nbnPlayerName(allBios[p.player]?.name || p.player))} agrees to this extension: ${esc(summarizeContract(p.contract))}</span></label>`).join('');
+      box.querySelectorAll('[data-ext]').forEach(cb => cb.addEventListener('change', () => {
+        extOff = new Set(offers.map(p => p.id));
+        if (cb.checked) extOff.delete(cb.dataset.ext);
+        changed();
+      }));
+    }
+
     function onSubmitClick() {
       if (!lastResult) return;
       const { data, tradeBody } = lastResult;
@@ -1408,7 +1451,8 @@
         const ok = confirm(`This trade fails legality checks and could not be applied as-is:\n\n${failedMsgs}\n\nSubmit to TRC anyway? The committee can still review and decide whether to finalize it.`);
         if (!ok) return;
       }
-      submitToTRC(tradeBody);
+      const ext = chosenExt();
+      submitToTRC(ext ? { ...tradeBody, extension_proposal_id: ext.id } : tradeBody);
     }
 
     // ── Spreadsheet export (unchanged) ───────────────────────────────────────
@@ -2043,7 +2087,9 @@
           return;
         }
         const req = await res.json();
-        setExportStatus(`Submitted to TRC. <a href="${req && req.id ? `/trades/view/?id=${encodeURIComponent(req.id)}` : '/committees/trc/'}">Track it</a>`);
+        setExportStatus(`Submitted to TRC. <a href="${req && req.id ? `/trades/view/?id=${encodeURIComponent(req.id)}` : '/committees/trc/'}">Track it</a>`
+          + (req && req.extension ? ' · Submit the extension once every team consents.' : ''));
+        if (req && req.extension) { const drafts = extDrafts[req.extension.team]; if (drafts) extDrafts[req.extension.team] = drafts.filter(p => p.id !== req.extension.proposal_id); }
         btn.dataset.submitted = '1';
         btn.innerHTML = `${ICON('check')} Submitted`;
         submitted = true;
