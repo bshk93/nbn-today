@@ -43,6 +43,7 @@ These reflect the current contract state and are updated whenever a transaction 
 | `contracts` | array | One entry per signing since the write path started recording them (`team`, `date`, `signing_method`, `bird_rights_type`, `salaries`, `guaranteed`, `guarantee_dates`, `guarantee_schedule`, `cap_holds`, `txn_id`). Only on ~170 of ~720 contracted players, so it is history, not the source of truth. The top-level fields are what every validator reads, and the two can disagree |
 | `guarantee_schedule` | `{"YY-YY": [{amount, date?}]}` | Guarantee tranches within a season: an amount with no date is guaranteed now, one with a date becomes guaranteed on it |
 | `bird_tiers` | `{"YY-YY": "QVFA" \| "EQVFA" \| "Non-QVFA"}` | The Bird tier a player carries into that offseason (§ 3.8) |
+| `declined_rookie_option` | `{season, team, date, amount, claimed_by?}` | Written when a rookie-scale team option is declined, since the hold replaces the option salary. Caps Year 1 of a new deal with a team that held the contract (§ 3.1). Reversing the decline drops it; a release moves it to the waiver snapshot |
 | `cap_hold_notes` | `{"YY-YY": string}` | Free text explaining a placeholder hold amount, e.g. one priced before that season's EAPS was set |
 | `retired` | bool | Retired players are skipped by free agency and POEXT |
 | `notes` | string | Free text from the league sheet (`"Extended 11/6/25"`) |

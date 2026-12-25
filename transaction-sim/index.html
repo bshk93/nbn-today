@@ -266,7 +266,7 @@
           <select id="ext-kind">
             <option value="veteran">Veteran</option>
             <option value="rookie_scale">Rookie scale</option>
-            <option value="extend_and_trade">Extend-and-trade (conditional trade, 5% raises)</option>
+            <option value="extend_and_trade">Extend-and-trade (conditional trade, 4 seasons, 5% raises)</option>
           </select>
         </div>
       </div>
@@ -387,8 +387,10 @@
     <ul>
       <li><strong>Not at the minimum</strong> — same § 3.12 minimum-salary floor a signing checks.</li>
       <li><strong>At least 2 guaranteed years.</strong></li>
-      <li><strong>Year 1 ≤ 140%</strong> of the player's prior salary (or of EAPS — unset for every season on file today, so that branch warns rather than blocks).</li>
-      <li><strong>Raises ≤ 8%</strong> of Year 1, or <strong>5%</strong> for an extend-and-trade.</li>
+      <li><strong>Year 1 ≤ 140%</strong> of the player's prior salary or of EAPS, whichever is greater.</li>
+      <li><strong>Raises ≤ 8%</strong> of Year 1.</li>
+      <li><strong>Extend-and-trades</strong>, and veteran extensions within six months of the team trading for the player: Year 1 ≤ <strong>120%</strong>, raises ≤ <strong>5%</strong>, and no more than <strong>4 seasons</strong> counting the current one.</li>
+      <li><strong>No extension</strong> if the player's rookie-scale option was declined.</li>
     </ul>
 
     <h4>Cap position (§ 6.2 rule 5)</h4>
@@ -400,6 +402,7 @@
 </div>
 
 <script src="/league-time.js"></script>
+<script src="/contract.js"></script>
 <script>
 // Trades moved to /trade (the Trade Builder). A trade link made for this page,
 // ?teams=OKC,BOS or the older ?a=OKC&b=BOS, opens the same teams there.
@@ -441,8 +444,6 @@ function seasonAfter(s) {
   const [a, b] = s.split('-').map(Number);
   return `${String((a + 1) % 100).padStart(2, '0')}-${String((b + 1) % 100).padStart(2, '0')}`;
 }
-
-const _FA_HOLD_TYPES = ['UFA', 'RFA'];
 
 // ── Signing / offer-sheet mode ────────────────────────────────────────────────
 // Contract terms, funding method and Bird tier are all sent verbatim to
@@ -570,7 +571,7 @@ function isSignable(slug, bio) {
   // is the opposite: their team holds the rights, and re-signing them is
   // exactly what a signing is for (§ 3.10).
   const hold = (bio.cap_holds || {})[curYr()];
-  if (teamMap[slug] && !_FA_HOLD_TYPES.includes(hold)) return false;
+  if (teamMap[slug] && !isFaHold(hold)) return false;
   return true;
 }
 
@@ -953,7 +954,7 @@ async function onExtPlayerPicked() {
   try {
     const res = await fetch('/api/validate/extension', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ player: slug, team, contract: { type: 'player', salaries: {}, cap_holds: {} } }),
+      body: JSON.stringify({ player: slug, team, kind: document.getElementById('ext-kind').value, contract: { type: 'player', salaries: {}, cap_holds: {} } }),
     });
     if (!res.ok) { existingRow.hidden = true; updateCheckBtn(); return; }
     const data = await res.json();
@@ -971,9 +972,7 @@ async function onExtPlayerPicked() {
       document.getElementById('ext-existing-text').textContent =
         `${ec.start || '?'}–${ec.end || '?'} · final guaranteed year ${ec.final_guaranteed_year || '?'} `
         + `· new money should start ${extState.firstSeason || '?'} (basis: ${ec.basis})`
-        + (f.rookie_scale ? ' · rookie-scale: no 140% ceiling, only the § 3.11 maximum'
-           : f.max_year1_ceiling ? ` · Year 1 ceiling ${fmtM(f.max_year1_ceiling)} (140% of ${f.max_year1_basis === 'eaps' ? 'EAPS' : 'prior salary'})` : '')
-        + (f.max_salary && f.max_salary.amount ? ` · max ${fmtM(f.max_salary.amount)} (${f.max_salary.label})` : '');
+        + ` · ${extensionLimitsText(f, fmtM)}`;
     } else {
       existingRow.hidden = false;
       document.getElementById('ext-existing-text').textContent =
@@ -1005,7 +1004,8 @@ function setupExtensionForm() {
     updateCheckBtn();
   });
   document.getElementById('ext-eaps').addEventListener('change', e => { extState.eaps = e.target.value; updateCheckBtn(); });
-  ['ext-kind', 'ext-bird', 'ext-attest'].forEach(id => document.getElementById(id).addEventListener('change', updateCheckBtn));
+  ['ext-bird', 'ext-attest'].forEach(id => document.getElementById(id).addEventListener('change', updateCheckBtn));
+  document.getElementById('ext-kind').addEventListener('change', onExtPlayerPicked);   // the limits depend on it
   document.querySelectorAll('[data-ext-preset]').forEach(b => b.addEventListener('click', () => applyExtPreset(b.dataset.extPreset)));
   buildExtSalaryInputs();
 }
@@ -1099,7 +1099,8 @@ function renderExtensionResults(data) {
       ${row('First extended season', et.first_season || '—')}
       ${row('New years', Object.keys(et.salaries || {}).length)}
       ${row('Year 1 ceiling', f.rookie_scale ? 'none — rookie scale (§ 3.11 max only)'
-        : f.max_year1_ceiling ? `${fmtM(f.max_year1_ceiling)} (140% of ${f.max_year1_basis === 'eaps' ? 'EAPS' : 'prior salary'})` : '—')}
+        : f.max_year1_ceiling ? `${fmtM(f.max_year1_ceiling)} (${f.max_year1_pct || 140}% of ${f.max_year1_basis === 'eaps' ? 'EAPS' : 'prior salary'})` : '—')}
+      ${f.trade_limits ? row('Extend-and-trade limits', `${Math.round(f.trade_limits.raise_pct * 100)}% raises, ends by ${f.trade_limits.last_season}`) : ''}
       ${holdRow}
     </div>`;
 

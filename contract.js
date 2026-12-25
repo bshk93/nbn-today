@@ -136,11 +136,28 @@ function summarizeContract(contract, season) {
   return total ? `${yrs}, ${compactContractMoney(total)}` : yrs;
 }
 
+// What limits an extension (§ 6.2), from a /api/validate/extension fact sheet.
+// The percentage is 140, or 120 under the extend-and-trade limits, so read it
+// off the sheet rather than writing it on a page. `money` formats an amount.
+function extensionLimitsText(sheet, money) {
+  const f = sheet || {};
+  const parts = [];
+  if (f.rookie_scale) parts.push('Rookie scale: no Year 1 ceiling, only the § 3.11 maximum');
+  else if (f.max_year1_ceiling) {
+    parts.push(`Year 1 ceiling ${money(f.max_year1_ceiling)} (${f.max_year1_pct || 140}% of ${f.max_year1_basis === 'eaps' ? 'EAPS' : 'prior salary'})`);
+  }
+  const t = f.trade_limits;
+  if (t) parts.push(`${t.why}: ${Math.round(t.raise_pct * 100)}% raises, and it can't run past ${t.last_season}`);
+  if (f.max_salary && f.max_salary.amount) parts.push(`Maximum ${money(f.max_salary.amount)} (${f.max_salary.label})`);
+  return parts.join(' · ');
+}
+
 // Node (the Python-mirror test harness and any future build script) rather than
 // a browser. Guarded so the browser path stays a plain classic script.
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     CONTRACT_HOLD_TYPES, CONTRACT_TAGS, isFaHold,
     parseContractMoney, compactContractMoney, parseCapHoldMap, summarizeContract,
+    extensionLimitsText,
   };
 }

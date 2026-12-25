@@ -337,7 +337,7 @@ function renderForm() {
   const kindField = el('div', 'field narrow');
   kindField.appendChild(el('label', null, 'Kind (§ 6.2/6.3)'));
   const kindSel = el('select');
-  [['veteran', 'Veteran'], ['rookie_scale', 'Rookie scale'], ['extend_and_trade', 'Extend-and-trade (conditional trade, 5% raises)']]
+  [['veteran', 'Veteran'], ['rookie_scale', 'Rookie scale'], ['extend_and_trade', 'Extend-and-trade (conditional trade, 4 seasons, 5% raises)']]
     .forEach(([v, t]) => { const o = el('option', null, t); o.value = v; if (v === FORM.kind) o.selected = true; kindSel.appendChild(o); });
   kindSel.disabled = !!FORM.trade;
   kindSel.addEventListener('change', () => { FORM.kind = kindSel.value; renderForm(); scheduleValidate(); });
@@ -385,7 +385,7 @@ function renderForm() {
     box.appendChild(el('div', 'banner info', 'Save this as a draft, then build the trade on it. You can submit it once every team consents. If the player says no, there is no trade.'));
   }
 
-  if (FORM.existingNote) box.appendChild(el('div', 'banner info', FORM.existingNote));
+  if (FORM.existingNote) box.appendChild(el('div', 'banner info existing-note', FORM.existingNote));
 
   const salWrap = el('div', 'salary-years');
   let season = FORM.firstSeason || CURRENT_SEASON;
@@ -513,7 +513,7 @@ function buildContract() {
 async function fetchFactSheetAndRevalidate() {
   try {
     const data = await api('/validate/extension', {
-      method: 'POST', body: { player: FORM.player, team: FORM.team, contract: { type: 'player', salaries: {}, cap_holds: {} } },
+      method: 'POST', body: { player: FORM.player, team: FORM.team, kind: FORM.kind, contract: { type: 'player', salaries: {}, cap_holds: {} } },
     });
     const f = data.fact_sheet || {};
     const ec = f.existing_contract || {};
@@ -523,15 +523,29 @@ async function fetchFactSheetAndRevalidate() {
     if (f.rookie_scale && FORM.kind === 'veteran') FORM.kind = 'rookie_scale';
     if (f.rookie_scale === false && FORM.kind === 'rookie_scale') FORM.kind = 'veteran';
     FORM.attestNeeded = ec.basis === 'unknown';
+    FORM.limitsNote = limitsNote(f);
     FORM.existingNote = (ec.start || ec.end)
       ? `Existing contract ${ec.start || '?'}–${ec.end || '?'} · final guaranteed year ${ec.final_guaranteed_year || '?'} (basis: ${ec.basis}) · new money should start ${FORM.firstSeason || '?'}` +
-        (f.rookie_scale ? ' · rookie-scale: no 140% ceiling, only the § 3.11 maximum'
-         : f.max_year1_ceiling ? ` · Year 1 ceiling ${fmtM(f.max_year1_ceiling)} (140% of ${f.max_year1_basis === 'eaps' ? 'EAPS' : 'prior salary'})` : '') +
-        (f.max_salary && f.max_salary.amount ? ` · max ${fmtM(f.max_salary.amount)} (${f.max_salary.label})` : '')
+        limitsNote(f)
       : 'No acquisition record on file — state below when the team believes the deal began.';
     renderForm();
   } catch (e) { /* fall through, live validate below still runs */ }
   scheduleValidate();
+}
+
+function limitsNote(f) {
+  const text = extensionLimitsText(f, fmtM);
+  return text ? ` · ${text}` : '';
+}
+
+// The limits depend on the extension type, which can change after the first fetch.
+function refreshLimitsNote(f) {
+  const text = limitsNote(f), old = FORM.limitsNote;
+  if (!old || text === old || !FORM.existingNote) return;
+  FORM.existingNote = FORM.existingNote.replace(old, () => text);
+  FORM.limitsNote = text;
+  const note = document.querySelector('.existing-note');
+  if (note) note.textContent = FORM.existingNote;
 }
 
 let validateTimer = null;
@@ -556,6 +570,7 @@ async function runValidate() {
     if (seq !== validateSeq) return;
     const data = await res.json();
     if (!res.ok) { body.innerHTML = ''; body.appendChild(el('div', 'banner bad', data.detail || 'Validation error')); return; }
+    refreshLimitsNote(data.fact_sheet);
     const th = data.fact_sheet && data.fact_sheet.trailing_hold;
     FORM.eapsNeeded = !!(th && th.needs_eaps);
     const eapsField = document.getElementById('eaps-field');

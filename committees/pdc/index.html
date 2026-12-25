@@ -869,7 +869,9 @@
     if (sheet) {
       put('Prior salary', sheet.prior_salary != null ? money(sheet.prior_salary) : null);
       put('Year 1 ceiling', sheet.max_year1_ceiling != null ? money(sheet.max_year1_ceiling) : null,
-        sheet.max_year1_basis || '§ 6.2: 140% of prior salary');
+        `§ 6.2: ${sheet.max_year1_pct || 140}% of ${sheet.max_year1_basis === 'eaps' ? 'EAPS' : 'prior salary'}`);
+      put('Extend-and-trade limits', sheet.trade_limits
+        ? `${Math.round(sheet.trade_limits.raise_pct * 100)}% raises, ends by ${sheet.trade_limits.last_season}` : null, sheet.trade_limits && sheet.trade_limits.why);
       const mx = sheet.max_salary || {};
       put('Max salary', mx.amount != null ? money(mx.amount) + (mx.label ? ` (${mx.label})` : '')
         + (mx.cap_basis && mx.cap_basis !== 'real' ? ` · ${mx.cap_basis} cap` : '') : null, mx.why || '');

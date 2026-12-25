@@ -554,8 +554,10 @@ measured in that season, not the current one. Getting that wrong is what made
 | `extension_service` (rule 3: 2 years with the team, or Bird via trade) | `_bird_tenure` | error on a definite basis, warn on `trade_floor`/unknown — the § 3.8 asymmetry, reused unchanged |
 | `extension_not_minimum` (rule 4) | `min_salary_scale[fes]` | **runs today** — the scale is populated through 29-30 |
 | `extension_min_length` (rule 6: ≥2 guaranteed years) | the proposal alone | always runs |
-| `extension_max_year1` (rule 7: ≤140% of prior salary or of EAPS) | bios prior salary; `eaps[fes]` | prior-salary branch runs; **EAPS branch warns** — `eaps` is 0 or null in every season on file |
-| `extension_raises` (rule 8: ≤8%, or 5% for extend-and-trade) | the proposal + `kind` | always runs; `_check_contract_raises` needs an explicit pct rather than its current `bird_pct` bool |
+| `extension_max_length` (≤4 seasons from the one it is signed in, under the extend-and-trade limits) | `kind`, or the ledger for a trade in the last six months | always runs |
+| `extension_no_rookie_option` (no extending a deal whose rookie option was declined) | bios `declined_rookie_option` | passes when there is no record |
+| `extension_max_year1` (rule 7: ≤140% of prior salary or of EAPS, 120% under the extend-and-trade limits) | bios prior salary; `eaps[fes]` | prior-salary branch runs; **EAPS branch warns** — `eaps` is 0 or null in every season on file |
+| `extension_raises` (rule 8: ≤8%, or 5% under the extend-and-trade limits) | the proposal + `kind` | always runs; `_check_contract_raises` needs an explicit pct rather than its current `bird_pct` bool |
 | `extension_start_season` (rule 10) | `guaranteed`/`cap_holds` convention | error naming both seasons on mismatch — silently accepting puts money in the wrong league year |
 | `extension_cap_position` (rule 5) | team salary (fes) + thresholds (fes) + apron lock (fes) | **cannot evaluate** (D5). Thresholds are zero and the apron lock is structurally undefined for a future season (§ 2.2) |
 | `extension_window` (§ 6.3) | proposal date + bucket | error for expiring veterans (June 30 is a real date); warn for the other two, which need a season-start date the system doesn't have |
