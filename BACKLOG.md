@@ -359,22 +359,18 @@ proposal from Team A for a player headed to Team B. Until then a team marks
 a proposal "extend-and-trade" itself (`ExtensionDetails.kind`), which only
 tightens the raise limit, and the trade goes through TRC separately.
 
-### [P2] Two holds after minimum deals to write live, and later minimum scales
-Both need a yes before `repair_fa_holds.py --apply` (nbn-api) writes them:
-- `prosper-omax` (DAL) 28-29: `$1` should be $2,694,363. It isn't a rookie-scale
-  hold, as this item used to say. BOS declined his option, and NYK signed him on
-  2026-04-12 to a climbing minimum deal before trading him to DAL.
-- `donaldson-tre` (ORL) 30-31: $5,544,494 is 190% of his last salary, but he is
-  on a minimum deal. It stays unpriced until 30-31 has a minimum scale.
-
-§ 3.10's 250%/300% row for a player off a full rookie-scale deal is still not
-computed from salaries. Nobody rostered needs it: the 2025 and 2026 classes take
-their holds from `rookie-scale.json`, and older classes have stored figures.
-
-Still open with the committee: the 27-28+ minimum scales are projections on a
+### [P3] Minimum scales from 27-28 on are projections
+The 27-28+ minimum scales are projections on a
 **simple** 5%-of-base escalator (×1.05, ×1.10, ×1.15), not compounding.
 Immaterial at three years out, real by year five. Replace with published NBA
 figures when they exist.
+
+`donaldson-tre` (ORL) has no 30-31 hold figure until that season has a minimum
+scale. Run `repair_fa_holds.py` (nbn-api) once it does.
+
+§ 3.10's 250%/300% row for a player off a full rookie-scale deal isn't computed
+from salaries. Nobody rostered needs it: the 2025 and 2026 classes take their
+holds from `rookie-scale.json`, and older classes have stored figures.
 
 ### [P2] No cap on re-signing a player whose rookie-scale option was declined
 In the NBA, a team that declines a first-round pick's 3rd- or 4th-year
