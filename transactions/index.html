@@ -2766,7 +2766,7 @@ function collectSignValidationBody() {
     if (type === 'sign_pick') return { url: '/api/validate/sign_pick', body: { player, contract } };
     const team = document.getElementById('f-team').value;
     if (!team) return null;
-    return { url: '/api/validate/sign', body: { player, team, contract } };
+    return { url: '/api/validate/sign?office=1', body: { player, team, contract } };
   }
 
   // Only the incumbent may extend (§ 6.2 — no rival bid), so the team is
@@ -2829,7 +2829,7 @@ function collectSignValidationBody() {
   const releases = selectedReleases();
   if (releases.length) base.releases = releases;
   return type === 'sign'
-    ? { url: '/api/validate/sign', body: { ...base, team } }
+    ? { url: '/api/validate/sign?office=1', body: { ...base, team } }
     : { url: '/api/validate/offer_sheet', body: { ...base, offering_team: team } };
 }
 

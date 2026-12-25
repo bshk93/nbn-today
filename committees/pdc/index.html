@@ -980,14 +980,25 @@
       const votes = review.votes || {};
       const rows = Object.entries(votes);
       const balls = v => (v && v.balls) || {};
+      // A ballot from someone taken off the sub-committee doesn't count, and one
+      // cast on earlier terms blocks finalizing until that member votes again.
+      const counted = rows.filter(([, v]) => !v.removed);
+      const staleNames = counted.filter(([, v]) => v.stale).map(([name]) => name);
+      const returned = p.status === 'returned' && !review.final;
+      if (returned) {
+        csec.appendChild(el('div', 'note',
+          'The proposal is back with the team. Voting reopens when they resubmit it.'));
+      }
       if (rows.length) {
         const vt = el('div'); vt.style.marginTop = '0.5rem';
         rows.forEach(([name, v]) => {
           vt.appendChild(el('div', 'note', `${name}: ${balls(v).accept || 0} accept / ${balls(v).reject || 0} reject`
-            + (v.conflict ? ` (conflict: ${v.conflict})` : '') + (v.note ? ` — "${v.note}"` : '')));
+            + (v.conflict ? ` (conflict: ${v.conflict})` : '') + (v.note ? ` — "${v.note}"` : '')
+            + (v.removed ? ' (off the sub-committee, doesn’t count)'
+               : v.stale ? ' (cast on earlier terms, needs a new vote)' : '')));
         });
         const tot = { accept: 0, reject: 0 };
-        rows.forEach(([, v]) => { tot.accept += balls(v).accept || 0; tot.reject += balls(v).reject || 0; });
+        counted.forEach(([, v]) => { tot.accept += balls(v).accept || 0; tot.reject += balls(v).reject || 0; });
         const cast = tot.accept + tot.reject;
         if (cast && !review.final) {
           const share = tot.accept / cast;
@@ -999,7 +1010,7 @@
         csec.appendChild(vt);
       }
       const assignedSet = new Set(review.assigned);
-      if (assignedSet.has(ME.name) && !review.final) {
+      if (assignedSet.has(ME.name) && !review.final && !returned) {
         const mine = balls(votes[ME.name]);
         const wrap = el('div'); wrap.style.marginTop = '0.5rem';
         const row = el('div', 'modal-actions'); row.style.justifyContent = 'flex-start'; row.style.alignItems = 'center';
@@ -1021,7 +1032,11 @@
         wrap.appendChild(el('div', 'note', 'Split 1,000 balls. More than 850 on one side decides it outright.'));
         csec.appendChild(wrap);
       }
-      if (IS_POEXT_HEAD && !review.final && rows.length) {
+      if (IS_POEXT_HEAD && !review.final && !returned && staleNames.length) {
+        csec.appendChild(el('div', 'note',
+          'Can’t finalize yet: ' + staleNames.join(', ') + ' voted on earlier terms and must vote again.'));
+      }
+      if (IS_POEXT_HEAD && !review.final && !returned && counted.length && !staleNames.length) {
         const fbar = el('div', 'modal-actions'); fbar.style.justifyContent = 'flex-start'; fbar.style.marginTop = '0.5rem';
         const fin = el('button', 'btn-primary', 'Finalize (ballot decides)');
         fin.addEventListener('click', () => poextFinalize(slug));
@@ -1903,9 +1918,13 @@
       adv.addEventListener('click', () => advanceModal(slug, review));
       bar.appendChild(adv);
     }
-    const fin = el('button', live > 1 ? 'btn-ghost' : 'btn-primary', 'Finalize without a ballot…');
-    fin.addEventListener('click', () => agentFinalizeModal(slug, review));
-    bar.appendChild(fin);
+    // With more than one live offer only the head may skip the ballot; the API
+    // refuses an agent.
+    if (live < 2 || IS_HEAD) {
+      const fin = el('button', live > 1 ? 'btn-ghost' : 'btn-primary', 'Finalize without a ballot…');
+      fin.addEventListener('click', () => agentFinalizeModal(slug, review));
+      bar.appendChild(fin);
+    }
     const rel = el('button', 'btn-ghost', 'Release…');
     rel.addEventListener('click', () => releaseModal(slug));
     bar.appendChild(rel);

@@ -151,7 +151,9 @@ through versions) and drops the first. It was rewritten when this shipped.
    happen first, so FA may not get a real test before it's used.
 3. **Private after finalize, unless the PDC head publishes it.** `fac_head` /
    `poext_head` (and admin) can publish a closed thread; it is then readable
-   by anyone. Hidden messages stay hidden when published.
+   by anyone. Hidden messages stay hidden when published. A voided bid can't be
+   published while the player's other bids are still being decided, and
+   unlocking or restoring a decision makes its thread private again.
 
 ## Not done
 

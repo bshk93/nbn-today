@@ -283,6 +283,12 @@ third. No new endpoint needed beyond what D6's ballot already requires — FA's
 `remand` + `void`/`restore` reuse verbatim, unchanged, and there is no third
 committee action to add.
 
+**Changed terms need new votes (2026-12-25).** A ballot stores the proposal
+`version` it was cast on. While the proposal is `returned` to the team, voting
+and finalizing are refused. Once it is resubmitted, every earlier ballot is
+stale, its member gets an inbox note, and finalize is refused until they vote
+again. A ballot from someone taken off the sub-committee doesn't count.
+
 The counter itself must be **stored, not recomputed** from the remand/ballot
 history that later edits could move; shown to the team **before** submit, not
 discovered after; and exhaustion is a real status that `_is_live` excludes and

@@ -212,6 +212,12 @@ Nothing checked that before the split.
 Three legacy combined entries carry their own `outcome` and were applied on
 submission. They read as already-resolved everywhere and are not migrated.
 
+An offer sheet needs a declared `signing_method` (2026-12-25), and funding is
+checked again on `not_matched`. The office can't enter another team's RFA as a
+plain `sign` (`rfa_outside_signing`). `/api/validate/sign` only runs that check
+with `?office=1`: the FA offer form and the PDC page score a rival's legal bid
+on an RFA through the same endpoint, and must not pass it.
+
 ## Rules that turn on at opening night (the season calendar)
 
 Until 2026-09-30 nothing in the system knew when the regular season started,

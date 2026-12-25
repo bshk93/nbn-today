@@ -723,7 +723,7 @@ async function runSignCheck() {
   const seq = ++validateSeq;
   setStatus('Evaluating…', 'evaluating');
   try {
-    const res = await fetch(`/api/validate/${isOffer ? 'offer_sheet' : 'sign'}`, {
+    const res = await fetch(`/api/validate/${isOffer ? 'offer_sheet' : 'sign?office=1'}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),

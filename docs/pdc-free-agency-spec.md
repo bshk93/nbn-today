@@ -1747,7 +1747,7 @@ Settled 2026-08-12, adding the agent stage (§ 4.7).
 | D21 | Agent conflict of interest | The **one** hard block in a spec that otherwise warns (D10): an agent may not claim a player their team is bidding on, and a claim bars **their whole team** from bidding on him **permanently**, surviving release and reopen |
 | D22 | Dropping an offer from the slate | It is a **void** — no new status. Reason required, shown to the team, `void.by` names the agent (§ 4.3b widened) |
 | D23 | Who may remand | **Reverses D14.** The claiming agent, plus head/admin. Assigned sub-committee members no longer may |
-| D24 | Uncontested players | The agent may **finalize** one they hold and haven't advanced, rather than balloting a single option. `final.path` records which route was taken |
+| D24 | Uncontested players | The agent may **finalize** one they hold and haven't advanced, rather than balloting a single option. `final.path` records which route was taken. Since 2026-12-25 the API refuses this from an agent while more than one offer is live (409); the head still can |
 | D25 | Undoing an advance | Head-only `return-to-agent`, reason required. Ballots kept and flagged `returned_since`, extending D17's rule a third time |
 | D26 | Agents and ballots | Agents see no ballots on any player, ever, and `fac`/`agent` are held by disjoint people **by convention, not by check** (§ 2) |
 | D27 | Negotiation | Happens in Discord. The site models what it *changes* — remand, revision, versions, diff — and adds no message thread and no counter-offer object (§ 4.7) |
