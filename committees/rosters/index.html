@@ -1679,6 +1679,8 @@
     roster_over_offseason_max:'Over the offseason ceiling',
     roster_trim_owed:         'Owing a trim before opening night',
     two_way_over_max:         'Over the two-way limit',
+    two_way_games_over:       'Two-way player over 50 games (§ 2.2)',
+    two_way_games_used:       'Two-way player at 50 games (§ 2.2)',
     draft_rights_unsigned:    'Pick unsigned past the deadline (§ 7.1)',
     draft_rights_stash_review:'§ 7.1 stash to reconfirm',
   };
@@ -1691,7 +1693,8 @@
   // wrong. /free-agency is where they are tracked.
   const CONDITION_ORDER = [
     'hard_cap_exceeded', 'roster_below_min', 'empty_roster_charge',
-    'roster_over_max', 'roster_over_offseason_max', 'two_way_over_max', 'roster_trim_owed',
+    'roster_over_max', 'roster_over_offseason_max', 'two_way_over_max',
+    'two_way_games_over', 'two_way_games_used', 'roster_trim_owed',
     'draft_rights_unsigned', 'draft_rights_stash_review',
   ];
 
@@ -1750,6 +1753,7 @@
       teamSalaryExHolds: entry.salary_ex_holds,
       standardCount: rosterExHolds,
       twoWayCount: entry.two_way,
+      twoWayGames: entry.two_way_games,
       inSeason: entry.in_season,
       // Straight off the cap-history row — see the note at the top of this
       // script. Left undefined on an older row that predates the field, which
@@ -1789,7 +1793,7 @@
       // reading of the rule: if one is ever renamed the number loses its
       // colour and the chip beside it still states the breach.
       rosterTone: tone(warnings, ['roster_below_min', 'roster_over_max', 'roster_over_offseason_max', 'roster_trim_owed']),
-      twoWayTone: tone(warnings, ['two_way_over_max']),
+      twoWayTone: tone(warnings, ['two_way_over_max', 'two_way_games_over', 'two_way_games_used']),
       capNote: capRow ? capRow.note : '',
       capTone: capRow ? capRow.tone : 'unknown',
     };

@@ -149,6 +149,17 @@ group('§ 2.2 — three two-way slots');
       .warnings.some(w => w.code === 'roster_below_min'));
 }
 
+group('§ 2.2: 50 games a season on a two-way');
+{
+  const at = games => CH.standing({ ...base, standardCount: 14, twoWayCount: 1, teamSalaryFull: 150e6,
+                                    teamSalaryExHolds: 150e6, twoWayGames: [{ name: 'A B', games }] });
+  check('49 is fine', at(49).warnings.length === 0);
+  check('50 is a caution', codes(at(50)).join() === 'two_way_games_used' && at(50).warnings[0].severity === 'caution');
+  check('51 is a violation', codes(at(51)).join() === 'two_way_games_over' && at(51).warnings[0].severity === 'violation');
+  check('no list says nothing', codes(CH.standing({ ...base, twoWayCount: 1, teamSalaryFull: 150e6,
+                                                    teamSalaryExHolds: 150e6 })).length === 0);
+}
+
 group('§ 2.1: over 15 is a trim owed out of season and a breach in it');
 {
   const at = (n, inSeason) => CH.standing({ ...base, standardCount: n, teamSalaryFull: 150e6,

@@ -2734,6 +2734,14 @@ function twoWayGamesBadge(slug, prefix = '') {
   return tag;
 }
 
+// The roster's two-way players and their games, as cap-health.js takes them.
+function twoWayGamesFor(rosterRows, biosData) {
+  return rosterRows
+    .filter(r => r.SLUG && (r.TYPE || (biosData[r.SLUG] || {}).type) === 'two-way')
+    .map(r => ({ name: displayNameFromBio((biosData[r.SLUG] || {}).name || '') || r.SLUG,
+                 games: TWO_WAY_GAMES[r.SLUG] || 0 }));
+}
+
 function computeEmptyRosterCharge(rosterRows, biosData, capLevels, season) {
   const standardCount = rosterRows.filter(row => {
     const bio = biosData[row.SLUG] || {};
@@ -2900,6 +2908,7 @@ function renderCapHealth(opts) {
     teamSalaryExHolds: opts.teamSalaryExHolds,
     standardCount: counts.standard,
     twoWayCount: counts.twoWay,
+    twoWayGames: twoWayGamesFor(opts.rosterRows, opts.biosData),
     inSeason: IN_SEASON,
     erc: opts.erc,
     draftRights: draftRightsFor(opts.rosterRows, opts.biosData),
@@ -9920,6 +9929,7 @@ function setupWhatIfMode(realRosterRows, biosData, capLevels, currentOvr, realDe
     const { warnings } = CapHealth.standing({
       season, capLevels, teamState, teamSalaryFull, teamSalaryExHolds,
       standardCount: counts.standard, twoWayCount: counts.twoWay, inSeason: IN_SEASON,
+      twoWayGames: twoWayGamesFor(rows, mergedBios),
       erc: computeEmptyRosterCharge(rows, mergedBios, capLevels, season),
       fmt: fmtDollars,
     });

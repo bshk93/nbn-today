@@ -37,6 +37,7 @@
   const ROSTER_MAX_OFFSEASON = 20;
   const ROSTER_CHARGE_MIN = 12;
   const TWO_WAY_MAX = 3;
+  const TWO_WAY_GAME_LIMIT = 50;     // § 2.2, regular-season games per player per season
 
   // § 7.1 signing deadlines, as month-day in the pick's own draft year.
   const SIGN_DEADLINE = { 1: '08-31', 2: '09-06' };
@@ -63,6 +64,8 @@
   //   teamSalaryFull             — Team Salary including free-agent holds (§ 3.2 basis)
   //   teamSalaryExHolds          — Team Salary excluding them (§ 1.3/1.4 basis)
   //   standardCount, twoWayCount — roster counts, standard slots and G-League slots
+  //   twoWayGames                — optional [{ name, games }], each two-way player's games
+  //                                this season, for § 2.2's 50-game limit
   //   erc                        — { deficiency, charge } from computeEmptyRosterCharge
   //   draftRights                — optional [{ name, draft_year, draft_round, stash, hold }],
   //                                the team's unsigned picks (see draftRightsWarnings).
@@ -183,10 +186,27 @@
     const limits = rosterLimits(standard, twoWay, opts.erc, fmt, opts.inSeason);
     rows.push(limits.row);
     limits.warnings.forEach(w => warnings.push(w));
+    twoWayGamesWarnings(opts.twoWayGames).forEach(w => warnings.push(w));
     draftRightsWarnings(opts.draftRights, opts.season, opts.today)
       .forEach(w => warnings.push(w));
 
     return { rows, warnings };
+  }
+
+  // § 2.2: a two-way may play 50 regular-season games. Nothing can stop the
+  // 51st being played, so this is where it gets noticed. The count climbing
+  // toward 50 is ordinary and isn't raised here; the team page's badge shows it.
+  function twoWayGamesWarnings(list) {
+    return (list || []).filter(p => p.games >= TWO_WAY_GAME_LIMIT).map(p => {
+      const over = p.games > TWO_WAY_GAME_LIMIT;
+      return over
+        ? { code: 'two_way_games_over', severity: 'violation',
+            text: `${p.name} has played ${p.games} games on a two-way; § 2.2 allows ${TWO_WAY_GAME_LIMIT}`,
+            short: `${p.name}: ${p.games} two-way games (max ${TWO_WAY_GAME_LIMIT})` }
+        : { code: 'two_way_games_used', severity: 'caution',
+            text: `${p.name} has used all ${TWO_WAY_GAME_LIMIT} two-way games (§ 2.2) and needs a standard contract to play again`,
+            short: `${p.name}: all ${TWO_WAY_GAME_LIMIT} two-way games used` };
+    });
   }
 
   // Unsigned draft rights, § 7.1 / § 7.4. A pick has to be signed by its
