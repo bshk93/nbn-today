@@ -124,6 +124,24 @@
     .attr-badge-chip { display: inline-flex; align-items: center; gap: 0.3rem; background: var(--bg-card); border-radius: var(--radius-sm); padding: 0.15rem 0.55rem 0.15rem 0.42rem; font-size: var(--text-xs); color: var(--text-secondary); }
     .attr-badge-dot { width: 0.45rem; height: 0.45rem; border-radius: 50%; flex-shrink: 0; }
     .attr-source { font-size: var(--text-xs); color: var(--text-dim); margin-top: 0.6rem; }
+
+    /* Two nine-column season tables don't fit side by side below this. */
+    @media (max-width: 1100px) {
+      .cmp-body { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
+    }
+    /* Phones: accolades stack too. The cards and the ratings stay side by side,
+       since reading across is the point; the bars make way. */
+    @media (max-width: 720px) {
+      .cmp-header { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); align-items: stretch; margin-bottom: 1.5rem; }
+      .cmp-vs { display: none; }
+      .cmp-card, .cmp-card-b { flex-direction: column; align-items: flex-start; text-align: left; padding: var(--space-3); gap: var(--space-2); }
+      .awards-grid { grid-template-columns: minmax(0, 1fr); }
+      .stat-table th, .stat-table td { padding-left: 0.25rem; padding-right: 0.25rem; }
+      .stat-table th { letter-spacing: 0; }
+      .attrs-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
+      .attr-track { display: none; }
+      .attr-label { width: auto; flex: 1; min-width: 0; }
+    }
   </style>
   <script src="/names.js"></script>
 </head>
@@ -425,7 +443,7 @@
     const h3 = document.createElement('h3'); h3.textContent = displayName(bio.name); col.appendChild(h3);
 
     const wrap = document.createElement('div');
-    wrap.style.cssText = 'background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;';
+    wrap.style.cssText = 'background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);overflow-x:auto;';
     const table = document.createElement('table');
     table.className = 'stat-table';
 
@@ -480,8 +498,11 @@
     div.className = 'awards-section';
     const h3 = document.createElement('h3'); h3.textContent = 'Accolades'; div.appendChild(h3);
     const grid = document.createElement('div'); grid.className = 'awards-grid'; div.appendChild(grid);
-    [sA, sB].forEach(slug => {
+    [[sA, pA], [sB, pB]].forEach(([slug, bio]) => {
       const col = document.createElement('div');
+      const name = document.createElement('div'); name.className = 'attr-col-name'; name.textContent = displayName(bio.name);
+      name.style.marginBottom = '0.4rem';
+      col.appendChild(name);
       const awards = allAwards.filter(r => r.SLUG === slug);
       const counts = {};
       awards.forEach(r => { counts[r.AWARD] = (counts[r.AWARD] || 0) + 1; });

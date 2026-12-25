@@ -40,6 +40,10 @@ an index rebuild holding two copies. Next suspects: the game-highs index
 rebuild (28 MB kept, more while building), `get_boxscore_games` (31 MB), the
 Tonight card renderer. Delete this item if it holds under ~350 MB for a week.
 
+**Checked 2026-12-25:** over about a day of logs, RAM plus swap sat at 330 to
+440 MB with no steady climb. Restarts cut the runs short, so it isn't a week's
+proof yet, and it is above the 350 MB line.
+
 ### [P1] The leaked GitHub PAT still needs rotating — it is off disk, not revoked
 `/srv/shiny/nothing-but-stats/.git/config` had `origin` set to
 `https://ghp_…@github.com/bshk93/nothing-but-stats` — a personal access token
@@ -324,22 +328,6 @@ Left from the 2026-10-02 work (`docs/qualifying-offers.md`):
   validator catches it when the team tries to extend (`qo_rfa_eligible`), so it
   can't make a wrong RFA, but the tag itself is misleading until then.
 
-### [P3] Two "current books" checks still read salary without the § 2.1a charge
-Signings, offer sheets, offer-sheet decisions, waiver claims and the
-simulator's fact sheet all project through one helper since 2026-10-06,
-`_signing_books` in `nbn-api/routers/transactions.py`. It adds the real Empty
-Roster Charge for the slots still empty after the move, to cap room as well as
-the hard cap and aprons. They used to be five copies of the same lines. Change
-that math there, never at a caller.
-
-What's left is two checks that judge the team's books *before* the move, off
-the raw ex-holds figure with no charge: `_check_bae_eligibility` (§ 3.4) and
-the § 1.5.2 buyout-signing apron test, in both `_validate_sign` and the waiver
-claim. For a team below 12 they read the team as up to ~$4M lighter than its
-real books. They need the current charge (`_real_empty_roster_charge` at today's
-count), not the post-move one. The extension check projects a future season,
-where today's roster count says nothing, so it is left alone on purpose.
-
 ### [P2] Committee lottery draws happen off the site
 The constitution (Article V) decides FAC and PO-Ext questions by lottery:
 members split balls, and unless one PO-Ext option clears 85% the result is a
@@ -371,18 +359,17 @@ proposal from Team A for a player headed to Team B. Until then a team marks
 a proposal "extend-and-trade" itself (`ExtensionDetails.kind`), which only
 tightens the raise limit, and the trade goes through TRC separately.
 
-### [P2] § 3.10's rookie-scale hold row isn't built — Prosper's 28-29 hold is still $1
-The 250%/300% hold for a player off the final year of a rookie-scale deal has
-no implementation, so `_autofill_fa_hold_amounts` would price it as a Bird
-percentage. `repair_fa_holds.py` (nbn-api, 2026-09-24) lists the one known case
-for a human rather than guessing: `prosper-omax` (DAL), whose 28-29 hold is the
-sheet's `$1` stand-in, tagged UFA where a rookie-scale end is usually RFA.
+### [P2] Two holds after minimum deals to write live, and later minimum scales
+Both need a yes before `repair_fa_holds.py --apply` (nbn-api) writes them:
+- `prosper-omax` (DAL) 28-29: `$1` should be $2,694,363. It isn't a rookie-scale
+  hold, as this item used to say. BOS declined his option, and NYK signed him on
+  2026-04-12 to a climbing minimum deal before trading him to DAL.
+- `donaldson-tre` (ORL) 30-31: $5,544,494 is 190% of his last salary, but he is
+  on a minimum deal. It stays unpriced until 30-31 has a minimum scale.
 
-The minimum-contract row of the same table *is* built as of 2026-09-24
-(`_minimum_contract_hold`). Before that every minimum deal's hold went through
-the Bird percentage; that run repriced 52 of them and added 24 trailing holds
-the 2026 FA wave had gone in without. `_check_trailing_hold` now warns on a
-sign, offer sheet or extension with no hold after its last year.
+§ 3.10's 250%/300% row for a player off a full rookie-scale deal is still not
+computed from salaries. Nobody rostered needs it: the 2025 and 2026 classes take
+their holds from `rookie-scale.json`, and older classes have stored figures.
 
 Still open with the committee: the 27-28+ minimum scales are projections on a
 **simple** 5%-of-base escalator (×1.05, ×1.10, ×1.15), not compounding.
@@ -616,12 +603,6 @@ separate sidebar sections for now so they read as different things
 
 ---
 
-### [P2] Commit the timers that exist only on the server
-`nbn-box-health`, `nbn-fa-holds`, `nbn-playoff-odds` and `nbs-snapshot` (and
-whatever schedules `perry_daily.py`) are referenced by code and docs but have no
-unit file in `nbn-api`, unlike the other eight. A lost box loses their
-schedules. `systemctl cat` each on pallet and commit them beside the rest.
-
 ### [P2] Run `migrate_dead_type.py`, then drop the `"dead"` read paths
 27 bios still carry the legacy `type: "dead"`, and eleven pages plus
 `nbn-api/routers/news.py` still treat it as roster-exempt. On pallet,
@@ -636,10 +617,6 @@ transactions module (42 names), so moving it would leave those tests reading
 live data. Finishing means tests stub loaders where they are defined (or a
 fixture does), one test file at a time; `tests/test_txn_package.py` then allows
 more to move.
-
-### [P3] `/compare` scrolls sideways on a phone
-At 390px the page is 823px wide (on live as well). Probably the side-by-side
-attribute grid; it needs to stack.
 
 ### [P3] CI can't run the JS-vs-Python mirror tests in nbn-api
 `test_js_mirrors.py` and `test_contract_shorthand.py` need the nbn-today
