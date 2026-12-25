@@ -89,40 +89,19 @@ The weekly Drive tarball deliberately does **not** carry any of this: the
 credential files are excluded and `members.json` goes in redacted, tokens
 blanked and tenures kept.
 
-### [P1] Cap books: 10 blank holds, 8 unchecked holds and 2 league questions
-**Reviewed 2026-12-22, all 227 rows, against the ledger and the edit log
-rather than the sheet.** The sheet stopped being updated around August 14.
-Since then the ledger has 84 signings, 34 releases and 11 trades, and every
-dollar of every team's Guaranteed Salary gap traces to named players, nearly
-all from those moves. Don't re-triage the rows one by one; the count only grows.
-All 30 first-round 2026 contracts were also checked and match the rookie scale.
-
-The daily sheet comparison is off since 2026-12-22 (`build/poopoo.py --sheet`
-runs it), and the five wrong figures it did turn up are corrected, each with
-its reason in the edit log.
-
-**Still to fix or check:**
-
-- **Ten blank free-agent holds:** Bridges, Cunningham, Daniels, Porter Jr.,
-  Reid, C. Thomas and Brunson (30-31); Duren, Sharpe and Kessler (31-32).
-  `_autofill_fa_hold_amounts` prices them, but each needs an above/below-EAPS
-  answer and the max-salary cap. `nbn-api/repair_fa_holds.py` is the tool.
-- **Bird tier not checked** on these stored holds, where a bulk recompute got
-  a different percentage: Cole Anthony ATL, Aaron Gordon DET, Holiday SAC,
-  Herro SAS, Gilgeous-Alexander OKC, Morant DAL, Jaxson Hayes MIA, Yang Hansen
-  UTA. The recompute had no future max-salary cap, so some are noise.
-- **Minimum salaries a dry run would also change:** `reprice_minimum_salaries.py`
-  proposes new figures for Lonnie Walker, Hukporti, Bouyea, Malique Lewis,
-  Chaney Johnson and Reath, on years of service. Not looked into; don't apply
-  it before checking each player's service count.
+### [P2] Cap books: 2 league questions and 8 wrong ledger entries
+The books themselves were reviewed 2026-12-22 and the holds fixed 2026-12-25.
+Don't re-triage the sheet's rows: it stopped being updated around August 14,
+and the gap only grows (`build/poopoo.py --sheet` runs the comparison).
 
 **Needs an answer from the league:**
 
-- **ATL's hard cap.** The sheet says First Apron, the site says Second (TMLE,
-  Sasser). Nothing in the ledger triggers the First Apron, but the sheet's ATL
-  salary sits exactly on it ($209,015,000), as if Sasser's $5,265,097 was sized
-  to fit. If the sheet is right, the 8-20 Sheppard signing put them over. Ask
-  the ATL GM.
+- **ATL's hard cap, and Sasser's deal.** The sheet says First Apron, the site
+  says Second (TMLE, Sasser). Nothing in the ledger triggers the First Apron,
+  but the sheet's ATL salary sits exactly on it ($209,015,000), as if Sasser's
+  $5,265,097 was sized to fit. If the sheet is right, the 8-20 Sheppard signing
+  put them over. Sasser's deal is also 3 years on the Taxpayer MLE, whose limit
+  is 2. Ask the ATL GM.
 - **Can a minimum deal run 3 or 4 years without using an exception?** The
   rulebook sets no limit. The sheet charges ORL's MLE for Tre Donaldson's
   4-year minimum, and the NBA stops at 2 years. Tshiebwe's deal was the same.
@@ -130,6 +109,10 @@ its reason in the edit log.
 **Ledger only, books are right:** the seven July 9 `sign_pick` entries file
 Year 1 under 25-26, one season early, and Oso Ighodaro's 8-11 signing says
 $6.5M where his real (and the sheet's) figure is $5,062,632.
+
+**Don't apply `reprice_minimum_salaries.py`'s remaining rows** (Trent, Walker,
+Hukporti, Bouyea, Lewis, Reath). Each was checked 2026-12-25 and is right as
+stored: priced right when signed, a $0 two-way, or released.
 
 ### [P1] Picks conveyance — 6 open questions, 2 site fixes awaiting a ruling
 Traced 2026-10-29 (every 2027+ pick's chain, through the ledger, the Discord
@@ -156,34 +139,30 @@ A ruling is applied from the card's **Set bands** (rosters role) or with
 The rest is in as of 2026-12-23. Details in
 `nbn-api/docs/discord-transaction-backfill.md` § "Session 5".
 
-### [P1] 27-28/28-29/29-30 still need a committee-entered cap estimate
-Split out 2026-08-24 from the now-closed extension entry. Originally filed as
-"fix is data, not code, get the committee to enter real 27-28+ figures" — that
-premise was wrong: the league doesn't announce a season's real cap until that
-season, so there was never a real number to enter, and the item would have sat
-here permanently.
+### [P2] Replace the cap estimates with real figures, and set EAPS
+27-28 to 30-31 are our own estimates since 2026-12-25: 26-27's cap, aprons and
+hard cap grown 6.7% a year, marked `is_estimate` on `/cap-settings`. Exceptions
+and EAPS are still 0 for those seasons, and 30-31 has no minimum scale.
 
-2026-09-23: `CapLevel.is_estimate` now exists (`nbn-api` `routers/misc.py`),
-and `extension_cap_position` / `extension_max_year1` score against an
-estimated cap instead of refusing outright — see the `/cap-settings` checkbox.
-**What's actually left is committee action, not code**: go into `/cap-settings`
-for 27-28/28-29/29-30, enter a projected cap/apron1/apron2/hard_cap (grown off
-26-27's real numbers is a reasonable starting point), and check the box. When
-the real 27-28 number is announced next season, re-save with the box
-unchecked — that flags every extension priced against the estimate for review
-via the `flagged_extensions` field the PUT now returns.
-
-| Season | cap | apron1 | apron2 | min scale |
+| Season | cap | apron1 | apron2 | hard cap |
 |---|---|---|---|---|
-| 25-26 | $154,647,000 | $195,945,000 | $207,824,000 | 11 rows |
-| 26-27 | $164,961,000 | $209,015,000 | $221,686,000 | 11 rows |
-| 27-28 | **$0** | **$0** | **$0** | 11 rows |
-| 28-29 | **$0** | **$0** | **$0** | 11 rows |
-| 29-30 | **$0** | **$0** | **$0** | 11 rows |
+| 26-27 (real) | $164,961,000 | $209,015,000 | $221,686,000 | $252,390,330 |
+| 27-28 | $176,013,387 | $223,019,005 | $236,538,962 | $269,300,482 |
+| 28-29 | $187,806,284 | $237,961,278 | $252,387,072 | $287,343,614 |
+| 29-30 | $200,389,305 | $253,904,684 | $269,297,006 | $306,595,637 |
+| 30-31 | $213,815,388 | $270,916,298 | $287,339,906 | $327,137,544 |
 
-Re-checked 2026-10-06: all three are still $0 and none is marked as an
-estimate. **26-27's EAPS is also still 0**, though 26-27 is now the current
-season. 26-27 does have a hard cap now ($252,390,330).
+When a season's real cap is announced, save it with the estimate box unchecked:
+
+- The PUT returns `flagged_extensions`, the deals priced against the estimate.
+- **Nothing flags the holds.** Five sit at the player's estimated maximum and
+  need repricing: Gilgeous-Alexander and Herro (27-28, 30%), Morant (28-29,
+  30%), Cunningham (30-31, 30%) and Brunson (30-31, 35%). Porter Jr.'s 30-31
+  hold (150%, $74,175,000) is just under his maximum, so a lower cap cuts it.
+
+**EAPS is 0 for every season from 26-27 on**, so § 3.10's 150%/190% choice is a
+judgment on each hold. The close one is Cam Thomas 30-31: $29,700,000 stored
+(above EAPS), $37,620,000 if he is below it.
 
 ### [P1] 2024 rookie scale has the § 3.10 hold multiplier inverted — not loaded
 Found 2026-08-11 while populating `rookie-scale.json` (which had never held
@@ -333,16 +312,8 @@ of when the deal began, and the eligibility check runs off that at warn severity
   rookie contract from `draft_year`: on 2026-08-25 that would have invented 23
   contracts that don't exist.
 
-### [P2] § 3.9's Bird-tier signing ceilings aren't enforced, so the QO ceiling isn't either
-Qualifying offers landed 2026-10-02 (`docs/qualifying-offers.md`), but one
-piece of § 3.9 still has nothing to plug into. The Non-QVFA ceiling is "the
-greatest of 120% of the final-year salary, 120% of the applicable minimum, or
-(for RFAs) the qualifying offer amount", and no Bird-tier first-year ceiling is
-checked at all — `_check_bird_rights_tenure` checks the *tier*, not the
-amount. The QO amount now exists (`bio["qualifying_offers"][season]["amount"]`),
-so the RFA branch is a lookup once the ceiling check itself is built.
-
-Two smaller residuals from the same work:
+### [P3] Qualifying offers: starter criteria and the RFA tag at signing
+Left from the 2026-10-02 work (`docs/qualifying-offers.md`):
 
 - **Starter criteria aren't modeled.** The NBA moves a rookie-scale QO up or
   down by whether the player met the starter criteria (games started / minutes
