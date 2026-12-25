@@ -168,49 +168,20 @@ When a season's real cap is announced, save it with the estimate box unchecked:
 judgment on each hold. The close one is Cam Thomas 30-31: $29,700,000 stored
 (above EAPS), $37,620,000 if he is below it.
 
-### [P1] 2024 rookie scale has the § 3.10 hold multiplier inverted — not loaded
-Found 2026-08-11 while populating `rookie-scale.json` (which had never held
-anything; 2025 and 2026 are now loaded and verified to the dollar against every
-signed contract in those classes).
+### [P2] The league sheet's 2024 rookie tab still has the § 3.10 hold multipliers backwards
+The site's 28-29 holds for the 2024 first round were corrected 2026-12-25
+(16 players): 250% of the 27-28 salary for picks 1-2, 300% for the rest, the
+same split as 2025 and 2026. What is left:
 
-A first-rounder's deal rolls into an RFA cap hold worth **250% or 300% of the
-Year 4 salary** (§ 3.10's rookie carve-out), and which one turns on whether
-Year 4 sits above or below that season's EAPS. § 3.10's direction is consistent
-everywhere: the **higher** multiplier belongs to the **lower** salary (150%
-above EAPS, 190% at-or-below).
-
-| Draft | Top picks | Rest | Implied boundary |
-|---|---|---|---|
-| 2026 | 2.5× (1–2) | 3.0× (3–30) | $16.5M–$18.3M |
-| 2025 | 2.5× (1–2) | 3.0× (3–30) | $15.4M–$17.2M |
-| 2024 | **3.0×** | **2.5×** | **~$7.5M** |
-
-2024 is backwards on both counts — the most expensive deals take the biggest
-multiplier, and the implied EAPS is half the neighbouring years'. **The sheet
-and the site also disagree on where the line falls**: the sheet splits at picks
-9/10, the bios at 11/12, because McCain (#10) and Carter (#11) were re-entered
-by hand at some point using the corrected convention.
-
-Affects **only the 28-29 cap holds** for the 2024 first round — Years 1–4 match
-the sheet exactly for all 30 picks and are not in question. Correcting the
-direction moves 11 players' holds down (−$61.7M, biggest Sarr/WAS −$8.7M) and
-19 up (+$56.4M), netting −$5.3M. Most exposed: WAS (1, 4), SAC (2, 5, 25),
-CHA (3, 7, 15), DAL (9, 16, 19).
-
-**Decided 2026-08-11: correct 2024 to match 2025/2026 — but blocked on the
-sheet being resolved first**, since that's where the figures are maintained and
-fixing only the site would just re-open the same divergence from the other end.
-Someone also has to choose where the boundary belongs, because 28-29 has no
-EAPS on file (`cap-levels.json` has it at 0 — same gap as the minimum-scale
-item above; setting a real 28-29 EAPS would make the split compute itself and
-would also retire the `eaps_assumption` placeholder `/transactions` has to ask
-about).
-
-`build/load_rookie_scale.py` refuses to write any year that fails its § 3.10
-direction check or its cross-check against signed contracts, so 2024 stays out
-until this is settled and re-running it will pick the year up automatically
-once the sheet is fixed. Nothing to change in code. Re-checked 2026-10-06:
-`rookie-scale.json` still holds only 2025 and 2026.
+- **The sheet.** Its 2024 tab gives the top picks 300% and the rest 250%, so
+  the cap-sheet reconciliation will differ on these holds. We only have its
+  published read-only link; someone with edit access has to fix it.
+- **`rookie-scale.json` has no 2024.** `build/load_rookie_scale.py` refuses a
+  year that fails its direction check. Re-run it with `--apply` once the sheet
+  is fixed; nothing to change in code.
+- **Sheppard (#2, SAC) is a placeholder** at 250% ($39,029,495), with a note on
+  his bio. His 27-28 salary is $15.6M and that season's EAPS isn't set; if it
+  lands at or above that, his hold is 300% ($46,835,394).
 
 ### [P3] Two `photo_url` oddities left — an inline data URI and a dead imgur link
 Split out 2026-08-29 when the nine `"NA"` bios that this entry was about were
