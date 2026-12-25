@@ -1685,6 +1685,8 @@
       const validationSheet = { name: 'Validation', cols: [12, 34, 110], rows: vRows, merges: [], freeze: 4 };
 
       const money = n => (n == null ? 'not set' : '$' + n.toLocaleString());
+      // § 4.2's middle-tier amount; the tier cutoffs are where its three formulas meet.
+      const matchAmt = fs.salary_match_amount;
       const rRows = [
         [{ v: `NBN salary-matching rules — ${season}`, s: S.NOTE_HEAD }],
         [{ v: 'Generated from the league rulebook (nbn.today/rulebook) and the live cap levels. Article/section numbers refer to the rulebook.', s: S.NOTE }],
@@ -1700,9 +1702,9 @@
         [{ v: 'Bi-Annual Exception', s: S.TEXT }, { v: money(cl.bae_amount), s: S.TEXT }],
         [],
         [{ v: 'Below the First Apron — tiered matching (§ 4.2)', s: S.COL_HEAD }, { v: 'Max incoming', s: S.COL_HEAD }],
-        [{ v: 'Outgoing $0 – $8,527,000', s: S.TEXT }, { v: '200% of outgoing + $250,000', s: S.TEXT }],
-        [{ v: 'Outgoing $8,527,001 – $29,000,000', s: S.TEXT }, { v: 'Outgoing + $8,527,000', s: S.TEXT }],
-        [{ v: 'Outgoing above $29,000,000', s: S.TEXT }, { v: '125% of outgoing + $250,000', s: S.TEXT }],
+        [{ v: `Outgoing up to ${money(matchAmt - 250000)}`, s: S.TEXT }, { v: '200% of outgoing + $250,000', s: S.TEXT }],
+        [{ v: `Outgoing above that, up to ${money(4 * (matchAmt - 250000))}`, s: S.TEXT }, { v: `Outgoing + ${money(matchAmt)}`, s: S.TEXT }],
+        [{ v: `Outgoing above ${money(4 * (matchAmt - 250000))}`, s: S.TEXT }, { v: '125% of outgoing + $250,000', s: S.TEXT }],
         [],
         [{ v: 'At or above the First Apron (§ 4.3)', s: S.TEXT }, { v: 'Outgoing + $250,000; no tiered matching', s: S.TEXT }],
         [{ v: 'At or above the Second Apron (§ 4.4)', s: S.TEXT }, { v: 'Outgoing + $250,000, and salaries may not be aggregated', s: S.TEXT }],
