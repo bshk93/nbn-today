@@ -213,7 +213,10 @@ paying it. So switching them back on pays unlocks from then on, not a backlog.
 
 - **`routers/wallet.py` is the only code that changes a balance.** Every
   movement is `wallet.post()`, which applies several lines all-or-nothing and
-  refuses an overdraw (402) or a paused kind (423).
+  refuses an overdraw (402) or a paused kind (423). When the NB¥ belongs to a
+  record (a bet, a market, a position, an arena, a bought stream) it is
+  `wallet.commit()`, which saves both as one step so a crash can't pay twice
+  (`nbn-api/docs/members-and-money.md`).
 - **`nbyen-ledger.jsonl` is the record.** It's append-only, one line per
   movement, each with a `kind` and usually a `ref` (`bet:…`, `stream:…`,
   `donation:…`, `twitch:…`). `member-balances.json` is a cache of it, and

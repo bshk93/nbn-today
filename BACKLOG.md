@@ -526,26 +526,6 @@ What is left:
   write from a test page is a real write, so it needs a decision, not just effort.
 - **About 70 thin pages uncovered**: static prose (`/constitution`, `/legal`,
   `/join`) and the 30 team shells that all run one `team.js` (one is covered).
-### [P3] Client-side errors are invisible
-Entered 2026-08-16, split 2026-08-25 when the `/api/health` half was done.
-
-114 pages each carry their own inline boot, and a member who hits a broken one
-has no way to tell anyone and no way for us to find out. The PDC
-uncaught-rejection item (fixed 2026-08-25) was one instance of a general
-condition, not the condition itself.
-
-`nav.js` already loads on every page, so a `window.onerror` +
-`unhandledrejection` shim posting to a small `/api/clientlog` would cover all
-114 at once. **Not started deliberately** — it needs three answers first, and
-without them it is an unbounded write path any visitor can drive: where the
-log is stored, how long it is kept, and what rate limit it carries.
-Complements the frontend-test item above rather than duplicating it: tests
-catch what we thought to check, this catches what members actually hit.
-
-**The liveness half is done** — `GET /api/health` shipped 2026-08-25, public
-and unauthenticated, 503 when the data directory is unreachable
-(`nbn-api/tests/test_health.py`).
-
 ### [P3] The last local copies of the shared helpers
 `nbn-data.js` (2026-11-16) carries `NBN.esc`, `NBN.parseCSV` and `NBN.TEAMS`,
 and `names.js` the player-name rule. Pages moved onto them: 50 escapers, 12
