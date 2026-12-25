@@ -1107,7 +1107,7 @@ function renderExtensionResults(data) {
     <div class="result-col">
       <div class="result-team">${f.team} — cap position (${et.first_season || '?'})</div>
       ${f.cap_position_evaluable
-        ? row('Team salary', f.team_salary_first_extended_season != null ? fmtM(f.team_salary_first_extended_season) : '—')
+        ? row('Team salary, everyone else', f.team_salary_first_extended_season != null ? fmtM(f.team_salary_first_extended_season) : '—')
           + row('Cap', f.cap_first_extended_season ? fmtM(f.cap_first_extended_season) : '—')
           + row('Hard cap', f.hard_cap_first_extended_season ? fmtM(f.hard_cap_first_extended_season) : '—')
           + (f.cap_position_evaluable === 'estimated'

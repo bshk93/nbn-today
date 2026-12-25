@@ -774,6 +774,11 @@ So a sub-committee is transparent to itself and opaque to everyone outside it.
 Ballots carry `updated_at`, so a member can tell a considered ballot from one
 cast a minute ago in response to theirs.
 
+A member the head takes off the sub-committee takes their ballot with them: it
+leaves the board, the review count and what finalize adds up
+(`_counted_ballots`). It stays in the file, so putting them back restores it. A
+locked round keeps the voters it was locked with.
+
 **Agents see no ballots at all, on any player, including one they claimed and
 advanced** (§ 4.7). The table above is already restrictive and this keeps it
 that way: the agent's judgment is spent on the slate, and watching how it is

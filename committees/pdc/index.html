@@ -871,7 +871,7 @@
     if (sheet && sheet.extended_term && sheet.extended_term.first_season) {
       const yr = sheet.extended_term.first_season;
       const est = sheet.cap_position_evaluable === 'estimated' ? ' (estimate)' : '';
-      put(`Team salary ${yr}`, sheet.team_salary_first_extended_season != null ? money(sheet.team_salary_first_extended_season) : null);
+      put(`Team salary ${yr}, everyone else`, sheet.team_salary_first_extended_season != null ? money(sheet.team_salary_first_extended_season) : null);
       put(`Cap ${yr}`, sheet.cap_first_extended_season ? money(sheet.cap_first_extended_season) + est : null);
       put(`Hard cap ${yr}`, sheet.hard_cap_first_extended_season ? money(sheet.hard_cap_first_extended_season) + est : null);
     }
