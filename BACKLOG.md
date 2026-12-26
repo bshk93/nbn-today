@@ -396,7 +396,7 @@ day it landed.
 
 Closing this properly means the checks carrying their own § and their own
 "what's still manual" note at the emit site, so the whole manifest falls out of
-the code. That is a 217-site edit for a badge (216 `CheckResult(` sites in `transactions.py` plus one in `waivers.py`, counted 2026-10-06), which is why it wasn't done now.
+the code. That is a 217-site edit for a badge (216 `CheckResult(` sites in the transaction validators plus one in `waivers.py`, counted 2026-10-06), which is why it wasn't done now.
 
 Three badges sit outside the generated set on purpose — the § 1.5 buyout
 bullet, the "Hard Cap Grace Period" sub-heading and § 3.1's "UFA / RFA
@@ -527,14 +527,6 @@ separate sidebar sections for now so they read as different things
 `venv/bin/python migrate_dead_type.py` reports each (roster, deadcap row,
 remaining salaries); `--apply` clears only the ones on no roster. Rostered ones
 are for the rosters committee. Once none are left, delete the read paths.
-
-### [P3] Finish splitting `routers/transactions.py`
-2026-11-16 moved the models and the pure rules to `routers/txn/` (11,541 to
-8,485 lines). The rest reaches a loader that tests replace by assigning to the
-transactions module (42 names), so moving it would leave those tests reading
-live data. Finishing means tests stub loaders where they are defined (or a
-fixture does), one test file at a time; `tests/test_txn_package.py` then allows
-more to move.
 
 ### [P3] CI can't run the JS-vs-Python mirror tests in nbn-api
 `test_js_mirrors.py` and `test_contract_shorthand.py` need the nbn-today

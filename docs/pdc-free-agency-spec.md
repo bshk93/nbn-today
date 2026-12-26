@@ -54,7 +54,7 @@ would box them in.
 | Thing | Where | Why it matters here |
 |---|---|---|
 | Owner self-serve moves (renounce, trade block) | `teams/team.js` → `makeRosterMoveActions` / `openMovesMenu`; `POST /api/self/renounce` | The offer form's entry point is the same ⋯-menu pattern, and `self_renounce` is the exact template for an owner-authenticated write: team derived not supplied, no `force`, server-stamped date |
-| Signing legality | `_validate_sign` + `_signing_fact_sheet` (`nbn-api/routers/transactions.py`), exposed at `POST /api/validate/sign` | The offer *is* a `SignDetails`. Legality is not reimplemented — it is this call |
+| Signing legality | `_validate_sign` + `_signing_fact_sheet` (`nbn-api/routers/txn/signing.py`), exposed at `POST /api/validate/sign` | The offer *is* a `SignDetails`. Legality is not reimplemented — it is this call |
 | Offer sheets (§ 3.15) | `_apply_offer_sheet` / `_open_offer_sheets` / `_pending_offer_hold` | Prior art for "a pending thing that is enumerable, costs cap room, and is loud". FA offers are **not** offer sheets — see § 5.3 |
 | Discord posting | `routers/discord_notify.py` — paced queue, freshness gate, burst cap, no-op without env channel | New channels reuse this module's transport, not a new `httpx.post` |
 | FA pool derivation | `free-agency/index.html` (cap-hold scan over `player-bios.json`) | Today this lives only in page JS. The FAC needs the same list server-side (§ 3.1) |

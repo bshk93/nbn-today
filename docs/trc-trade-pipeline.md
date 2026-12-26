@@ -55,7 +55,7 @@ count, not a share of the committee.
    can't be finalized until it has 3 again (ruled 2026-12-24).
 
 4. **A ballot judges fairness, not legality** — legality is already fully
-   covered by `_validate_trade` (`nbn-api/routers/transactions.py`), computed
+   covered by `_validate_trade` (`nbn-api/routers/txn/trades.py`), computed
    live on every read and re-checked at finalize, so there's nothing for a
    human vote to duplicate there. A ballot requires a non-empty note for
    exactly this reason: "looks fine" isn't a legality check, it's a judgment
@@ -81,7 +81,7 @@ count, not a share of the committee.
    traded elsewhere still came back "legal" from `/api/validate/trade`. Fixed
    by extracting that check into `_trade_leg_ownership_problems(details,
    bios, team_map, pick_index, conveyance_store) -> list[str]`
-   (`nbn-api/routers/transactions.py`) — `_apply_trade` calls it and raises
+   (`nbn-api/routers/txn/picks.py`) — `_apply_trade` calls it and raises
    on the first entry (behavior-preserving, pinned by
    `test_exception_absorption_split.py` / `test_cap_room_contagion.py` /
    `test_tpe_and_hardcap.py`), and TRC's own live-check calls the same
@@ -205,8 +205,8 @@ doesn't list.
 
 `nbn-api/routers/transactions.py`:
 
-- `_trade_leg_ownership_problems(...)` — extracted from `_apply_trade`, see
-  decision 6 above.
+- `_trade_leg_ownership_problems(...)` (now in `txn/picks.py`) — extracted from
+  `_apply_trade`, see decision 6 above.
 - `apply_trade(details, txn_date, info, *, description="", force=False,
   relay_to_roster_log=False) -> dict` — extracted from `create_transaction`'s
   trade branch: validate, apply, ledger-append, announce. `create_transaction`

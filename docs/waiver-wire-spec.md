@@ -9,7 +9,7 @@ the design record, following the same pattern as
 
 Today, `release` (§ 5.1) is instant: the player comes off the roster and the
 dead cap obligation is computed and applied in the same request
-(`_apply_release` in `nbn-api/routers/transactions.py`). The rulebook already
+(`_apply_release` in `nbn-api/routers/txn/releases.py`). The rulebook already
 *describes* a waiver claim ("If a released player is claimed off waivers, the
 claiming team assumes the full remaining contract") but nothing implements a
 claim window, a priority rule, or a claim itself — that sentence has never had
@@ -45,12 +45,12 @@ for a claim to acquire.
 
 | Thing | Where | Why it matters here |
 |---|---|---|
-| Dead cap computation, stretch provision | `_apply_release` (`transactions.py:701`) | Unchanged — still the formula for what a releasing team owes if the player goes unclaimed |
+| Dead cap computation, stretch provision | `_apply_release` (`txn/releases.py`) | Unchanged — still the formula for what a releasing team owes if the player goes unclaimed |
 | Snapshot + reverse pattern | `_apply_renounce` / `rescind_renounce` (`_snapshot` on the txn, restored by the undo button) | Exact template for "an action mutated roster/bio state, and it needs to be cleanly undone by a later event." A waiver claim reversing a release is the same shape |
 | Two-transaction split for a pending decision | `offer_sheet` / `offer_sheet_decision`, `_open_offer_sheets()` deriving the live list from the ledger with no second store | Template for `release` (opens the window) / `waiver_claim` (a bid) / the resolution — enumerable from the ledger, nothing to drift |
 | Sweep-on-read expiry, no scheduler | `_sweep_ffa_expiry` (`free_agency.py:391`) | § 4.1 has no cron anywhere in this codebase; waiver expiry follows the same "whichever read observes it first, resolves it, under lock" shape |
 | Funding/eligibility validator reused by both fact-sheet and submit path | `_validate_sign` / `_signing_fact_sheet`, `_signee_existing_hold`, `_resolve_mle_bucket`, `_compute_team_salary*` | A claim's fact sheet must come from the same helpers, per the standing rule that a fact sheet never does its own cap math |
-| The exact NTMLE/First-Apron gate this spec's § 2 answer extends to claims | `_buyout_salary_above_ntmle` (`transactions.py:3325`) — already scans `release` transactions for a terminated salary above NTMLE, independent of what the *next* transaction is | Reusable as-is; just needs a call site in the claim validator, not a new implementation |
+| The exact NTMLE/First-Apron gate this spec's § 2 answer extends to claims | `_buyout_salary_above_ntmle` (`txn/caps.py`) — already scans `release` transactions for a terminated salary above NTMLE, independent of what the *next* transaction is | Reusable as-is; just needs a call site in the claim validator, not a new implementation |
 | Discord paced-queue transport, burst caps, freshness gate | `discord_transport.py`, `discord_notify.py`, `fa_notify.py` | New posts reuse this, never a new `httpx.post` |
 | **The `#waivers` Discord channel already exists and is already relayed** | `roster_log_relay.py` `SOURCES`: `{"name": "waivers", "id": "1116542114382217316", "humans_only": False}` | See § 6 — this means "propagate in the discord as needed" is close to free |
 

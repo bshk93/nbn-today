@@ -87,7 +87,7 @@ you end up with the backwards cap figures `extensions.md` § 1 documents.
 
 | Layer | Where | Reuse verdict |
 |---|---|---|
-| **L1 — rules / validator** | `transactions.py`: `_validate_sign`, `_signing_fact_sheet`, `POST /api/validate/sign` | **Reuse the helpers, never the validator.** `_compute_team_salary`, `_check_contract_raises`, `_min_salary_floor`, `_bird_tenure`, `_autofill_fa_hold_amounts` are all season-parameterised or contract-shaped and transfer directly. `_validate_sign` itself is framed around replacing a current-season figure and cannot be. |
+| **L1 — rules / validator** | `txn/signing.py`: `_validate_sign`, `_signing_fact_sheet`; `transactions.py`: `POST /api/validate/sign` | **Reuse the helpers, never the validator.** `_compute_team_salary`, `_check_contract_raises`, `_min_salary_floor`, `_bird_tenure`, `_autofill_fa_hold_amounts` are all season-parameterised or contract-shaped and transfer directly. `_validate_sign` itself is framed around replacing a current-season figure and cannot be. |
 | **L2 — deliberation** | `free_agency.py`: the offer object, `LIVE_STATUSES`/`_is_live`, remand/void/restore, `versions`, sub-committee assignment, the 1,000-ball ballot, finalize | **The genuinely reusable asset.** Most of it is about *how a committee handles a proposal*, which is identical for an extension. |
 | **L3 — surfaces** | `/free-agency` team form, `/pdc` dashboard, `fa_notify` two-channel feed | **Copy the patterns, build new pages.** The `#poext` stub already exists (§ 6). |
 

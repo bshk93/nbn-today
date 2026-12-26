@@ -91,7 +91,7 @@ These are fetched from nbn-api at runtime, not from flat files in the repo.
 | `GET /api/players/{slug}/gamelog` | player profiles | `allstats-{YY-YY}.csv` in NBS_DATA_DIR |
 | `GET /api/deadcap/{team}` | `teams/{ABB}/index.html` | `{abbr}-deadcap.csv` in NBS_DATA_DIR (`team-state.json` holds hard cap and MLE use, not dead cap) |
 | `GET /api/members/public` | `members/index.html` | `members.json` in NBS_DATA_DIR |
-| `POST /api/validate/trade-fit` | `trade/index.html` (Send back, the Fits filter) | Not a stored file: per incoming salary, the least outgoing salary a team must send, searched against the trade check's own helpers (`_trade_fit` in `nbn-api/routers/transactions.py`) |
+| `POST /api/validate/trade-fit` | `trade/index.html` (Send back, the Fits filter) | Not a stored file: per incoming salary, the least outgoing salary a team must send, searched against the trade check's own helpers (`_trade_fit` in `nbn-api/routers/txn/trades.py`) |
 | `GET /api/trade-locks` | `trade-builder.js` (`/trade`) | Not a stored file: the transaction ledger, through the § 4.5 helpers the trade check uses (`nbn-api/routers/trade_locks.py`) |
 | `GET /api/trade-exceptions` / `GET /api/trade-exceptions/{team}` | `teams/{ABB}/index.html`, `trade-builder.js` | `trade-exceptions.json` in NBS_DATA_DIR |
 | `GET /api/player-of-week` | `awards/weekly/index.html`, player profiles (`?slug=`, the badges) | Not a stored file: Players of the Week and Month (East and West) worked out from the same in-memory index as `/api/game-highs` (`nbn-api/routers/player_of_week.py`). The daily 11:00 timer posts each newly final week and month to #leaguetalk once (`player-of-week-posted.json`) |

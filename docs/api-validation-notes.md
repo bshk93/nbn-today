@@ -1,7 +1,7 @@
 # Transaction validation — how the rules are modeled
 
 Detail split out of `CLAUDE.md` on 2026-08-24. These are the checks in
-`nbn-api/routers/transactions.py` and the mistakes each one exists to stop.
+`nbn-api/routers/txn/` and the mistakes each one exists to stop.
 Read the relevant part before changing a validator, a fact sheet, or the
 contract a `/api/validate/*` endpoint returns.
 

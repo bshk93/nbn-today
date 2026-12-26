@@ -321,7 +321,7 @@ Where to start for a change. Each row names the files and symbols to open; **the
 | Write an NBN Today article (or anything that needs league history) | `lore`, `sagas` |
 | Change power rankings — the ballot, the consensus math, blurbs | `nbn-api/routers/news_rankings.py`, `tests/test_news_rankings.py`, `nbn-api/routers/news.py` |
 | Change futures markets (the Futures tab on `/bet`: buying/selling outcome shares, the market maker, settlement) | `nbn-api/routers/markets.py`, `tests/test_markets.py`, `bet/futures.js` |
-| Change qualifying offers (§ 3.1: extend/withdraw from the Moves menu, the amount, the July 1 lapse, a QO winning the PDC ballot) | `_validate_qualifying_offer`, `_apply_accept_qo` in `nbn-api/routers/transactions.py`, `teams/team.js`, `docs/qualifying-offers.md` |
+| Change qualifying offers (§ 3.1: extend/withdraw from the Moves menu, the amount, the July 1 lapse, a QO winning the PDC ballot) | `_validate_qualifying_offer`, `_apply_accept_qo` in `nbn-api/routers/txn/free_agents.py`, `teams/team.js`, `docs/qualifying-offers.md` |
 | Change the team-facing FA offer form (⋯ menu, contract editor, submit confirm) | `free-agency/index.html`, `docs/fa-offers-pipeline.md` |
 | Move or retire a page (keep old links working) | `TABLE` in `redirects.js`, `404.html`, `tests/redirects.test.js` |
 | Add a page to the site nav (sidebar + Ctrl+K search), or change the sidebar | `NAV_SECTIONS` in `nav.js`, `hub.js`, `build/make_nav_icons.py` |
