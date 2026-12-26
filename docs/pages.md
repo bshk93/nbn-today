@@ -221,9 +221,17 @@ Custom rendering is done inside `COLS.forEach` / `renderCell` callbacks. The `ch
 
 RTG/DIFF columns get heat-map coloring via inline `td.style` (hue 0–120 mapped to min–max of the column).
 
-## NBNTV Classics blurbs
+## NBNTV Classics
 
-`nbntv-classics/index.html` stores blurbs as a plain JS object (`BLURBS`) keyed by `"{DATE}_{player-slug}"` (e.g. `"2021-06-20_curry-stephen"`). This key is stable across rank changes. Empty string means the blurb hasn't been written yet.
+One page, four views: the Performances list, the Series list (`#series`), one performance (`?game={DATE}_{slug}&team=ABB`) and one series (`?series={SEASON}_{T1}_{T2}`, T1/T2 as in the margins CSV). `?board=`, `?season=`, `?team=` and `?show=` filter the lists.
+
+- Everything but the series list itself comes from `GET /api/game-highs?type=po&stat=GMSC&limit=500` (the parameter is `type`, not `gametype`). 500 rows is a cap: a season + team slice holds that team's every playoff line, and a season slice holds at least one row from every game, but the all-time slice stops around a 27 Game Score. So the Game 7s board merges the per-season slices instead.
+- The series list reads `playoff-series-margins.csv`. `playoff-classics.csv` is no longer fetched by the page; the `/nbntv-classics` skill still reads it.
+- `VIDEOS` and `BLURBS` stay in the page because the skill edits them there. Write-ups are written by people; an empty one shows nothing.
+
+### Blurbs
+
+`nbntv-classics/index.html` stores blurbs as a plain JS object (`BLURBS`) keyed by `"{DATE}_{player-slug}"` (e.g. `"2021-06-20_curry-stephen"`). This key is stable across rank changes. Empty string means the blurb hasn't been written yet. The slug is the player's real slug.
 
 ## Team page layout
 

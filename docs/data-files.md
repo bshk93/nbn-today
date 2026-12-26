@@ -43,7 +43,7 @@ Runs automatically after each box score commit, or manually. Source data: `allst
 | `standings/standings-history.csv` | `standings/index.html`, `stats/team-records/index.html` | All-time season records for all teams (one row per team per season) |
 | `standings/playoff-brackets.csv` | `standings/index.html` | Every playoff series: teams, wins, seeds, winner |
 | `nbntv-classics/playoff-series-margins.csv` | `nbntv-classics/index.html` | Average margin per completed playoff series |
-| `nbntv-classics/playoff-classics.csv` | `nbntv-classics/index.html` | Top 10 playoff performances by Game Score |
+| `nbntv-classics/playoff-classics.csv` | the `/nbntv-classics` skill (the page reads `/api/game-highs`) | Top 10 playoff performances by Game Score |
 | `players/player_seasons.csv` | `players/index.html`, `trade/index.html` (this season's per-game line, summed over a player's teams) | Per-player, per-season regular season totals + bio snapshot |
 | `players/player_seasons_playoffs.csv` | `players/index.html` | Same for playoffs |
 | `players/player_awards.csv` | `players/index.html` | One row per award per player per season |

@@ -91,7 +91,7 @@ SCHEMA = {
     ),
     "nbntv-classics/playoff-classics.csv": (
         ["RANK", "SEASON", "DATE", "PLAYER", "TEAM", "OPP", "GMSC"],
-        1, "nbntv-classics/index.html",
+        1, ".claude/commands/nbntv-classics.md",
     ),
     "players/player_seasons.csv": (
         PLAYER_SEASON_COLS + ["RINGS"], 1, "players/index.html",

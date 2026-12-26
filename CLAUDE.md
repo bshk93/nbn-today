@@ -266,6 +266,7 @@ Where to start for a change. Each row names the files and symbols to open; **the
 | Change the career leaders page (categories, per-game/percentage floors, filters) | `stats/totals/index.html`, `redirects.js` |
 | Change the IRL tab on `/nbnfl` or a team page (real-world game logs and injury news for the roster), or add a roster or sport | `irl-feed.js`, `nbnfl/index.html`, `teams/team.js` |
 | Add/edit a NBNTV blurb | `BLURBS` in `nbntv-classics/index.html` |
+| Change NBNTV Classics (the performance and series boards, their detail pages) | `BOARDS`, `SERIES_BOARDS`, `gamePage`, `seriesPage` in `nbntv-classics/index.html`, `docs/pages.md` § NBNTV Classics |
 | Change a page's Open Graph tags (the card Discord shows for a pasted link) | `PAGES` in `build/og_tags.py`, `build/og_cards.py`, `/news/view/` |
 | Change the calendar page (public, read-only game list + fixture/vesting events) | `calendar/index.html`, `redirects.js`, `docs/pages.md` |
 | Change the streamer dashboard (My games, game claims, the stream flag, the day mark-done control, the Planner, the Coaching Settings entry queue, or the Roster Moves queue of transactions to make in 2K) | `committees/stream/index.html`, `nbn-api/routers/roster_entry.py`, `nbn-api/routers/stream_planner.py` |
