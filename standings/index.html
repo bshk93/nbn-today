@@ -242,6 +242,13 @@
       overflow: hidden;
     }
 
+    /* A finished series opens its NBNTV Classics page; the team links sit on top. */
+    .series-card.linked { position: relative; }
+    .series-card.linked:hover { border-color: var(--link); }
+    .series-link { position: absolute; inset: 0; }
+    .series-link:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+    .series-card.linked .team-name a { position: relative; z-index: 1; }
+
     .series-card-pending {
       border-color: var(--bg-card);
       border-style: dashed;
@@ -1053,6 +1060,16 @@
         row.appendChild(winsSpan);
         card.appendChild(row);
       });
+
+      if (Math.max(+series.T1_W, +series.T2_W) >= 4) {
+        const a = document.createElement('a');
+        a.className = 'series-link';
+        a.href = `/nbntv-classics/?series=${series.SEASON}_${series.T1}_${series.T2}`;
+        a.title = 'Series stats';
+        a.setAttribute('aria-label', `${series.T1} and ${series.T2} series stats`);
+        card.classList.add('linked');
+        card.appendChild(a);
+      }
 
       return card;
     }

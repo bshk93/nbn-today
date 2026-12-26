@@ -223,9 +223,12 @@ RTG/DIFF columns get heat-map coloring via inline `td.style` (hue 0–120 mapped
 
 ## NBNTV Classics
 
-One page, four views: the Performances list, the Series list (`#series`), one performance (`?game={DATE}_{slug}&team=ABB`) and one series (`?series={SEASON}_{T1}_{T2}`, T1/T2 as in the margins CSV). `?board=`, `?season=`, `?team=` and `?show=` filter the lists.
+One page, six views: the Performances list, the Series list (`#series`), the Playoff runs list (`#runs`), one performance (`?game={DATE}_{slug}&team=ABB`), one series (`?series={SEASON}_{T1}_{T2}`, either team first) and one player's postseason (`?run={SEASON}_{slug}`). `?board=`, `?season=`, `?team=` and `?show=` filter the lists.
 
 - Everything but the series list itself comes from `GET /api/game-highs?type=po&stat=GMSC&limit=500` (the parameter is `type`, not `gametype`). 500 rows is a cap: a season + team slice holds that team's every playoff line, and a season slice holds at least one row from every game, but the all-time slice stops around a 27 Game Score. So the Game 7s board merges the per-season slices instead.
+- Playoff runs are `player_seasons_playoffs.csv` rows (totals, `GMSC` included, so divide by `G`). The averaged boards need `MIN_RUN` games. A run page's bars come from the season + team slice above.
+- Other pages link in: the bracket on `/standings`, the PO badges and playoff game log rows on `/players/`, playoff games on `/boxscores/`, and `/recap/`. Link a series only once a team has 4 wins: `playoff-series-margins.csv` holds finished series only, so an unfinished one has no page.
+- A pasted link to a game, series or run gets its own Discord card from `GET /api/og/classics` (`nbn-api/routers/og.py`), through the unfurler route in nginx.
 - The series list reads `playoff-series-margins.csv`. `playoff-classics.csv` is no longer fetched by the page; the `/nbntv-classics` skill still reads it.
 - `VIDEOS` and `BLURBS` stay in the page because the skill edits them there. Write-ups are written by people; an empty one shows nothing.
 

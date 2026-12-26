@@ -1562,8 +1562,10 @@
         if (col.key === 'SEASON' && !isCareer && isPlayoffRow(row)) {
           // "24-25 PO": the season, and a badge for its playoffs.
           td.textContent = String(text).replace(' Playoffs', '');
-          const b = document.createElement('span');
+          // The badge opens that postseason on NBNTV Classics.
+          const b = document.createElement(row.SLUG ? 'a' : 'span');
           b.className = 'po-badge'; b.textContent = 'PO'; b.title = 'Playoffs';
+          if (row.SLUG) b.href = `/nbntv-classics/?run=${td.textContent}_${encodeURIComponent(row.SLUG)}`;
           td.appendChild(b);
         } else if (col.key === 'TEAM' && /^[A-Z]{3}$/.test(text)) {
           // The team's mark and abbreviation, linked, as the roster tables set it.
@@ -3758,7 +3760,11 @@
             if (r.wl) {
               const score = r.team_pts || r.opp_pts
                 ? ` ${r.team_pts}–${r.opp_pts}` : '';
-              td.textContent = r.wl + score;
+              // A playoff game has its own page on NBNTV Classics.
+              const out = r.gametype === 'PLAYOFF' ? td.appendChild(document.createElement('a')) : td;
+              if (out !== td) out.href = `/nbntv-classics/?game=${r.date}_${encodeURIComponent(slug)}&team=${r.team}`;
+              out.textContent = r.wl + score;
+              if (out !== td) out.style.color = 'inherit';
               td.style.color = r.wl === 'W' ? 'var(--market-positive)' : r.wl === 'L' ? 'var(--danger)' : '';
             }
             return td;

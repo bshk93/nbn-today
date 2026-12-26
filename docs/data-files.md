@@ -42,10 +42,10 @@ Runs automatically after each box score commit, or manually. Source data: `allst
 | `data/{abbr}-players.csv` | `teams/{ABB}/index.html` | All-time per-player career stat lines for one team |
 | `standings/standings-history.csv` | `standings/index.html`, `stats/team-records/index.html` | All-time season records for all teams (one row per team per season) |
 | `standings/playoff-brackets.csv` | `standings/index.html` | Every playoff series: teams, wins, seeds, winner |
-| `nbntv-classics/playoff-series-margins.csv` | `nbntv-classics/index.html` | Average margin per completed playoff series |
+| `nbntv-classics/playoff-series-margins.csv` | `nbntv-classics/index.html`, `boxscores/index.html` | Average margin per completed playoff series |
 | `nbntv-classics/playoff-classics.csv` | the `/nbntv-classics` skill (the page reads `/api/game-highs`) | Top 10 playoff performances by Game Score |
 | `players/player_seasons.csv` | `players/index.html`, `trade/index.html` (this season's per-game line, summed over a player's teams) | Per-player, per-season regular season totals + bio snapshot |
-| `players/player_seasons_playoffs.csv` | `players/index.html` | Same for playoffs |
+| `players/player_seasons_playoffs.csv` | `players/index.html`, `nbntv-classics/index.html` (playoff runs) | Same for playoffs |
 | `players/player_awards.csv` | `players/index.html` | One row per award per player per season |
 | `data/game-highs-{p,r,a,s,b,3pm}.csv` | nothing (since 2026-10-02) | Top 50 single games per stat. Still written and served, but no page reads them and they are no longer schema-checked: `/stats/highs` reads `GET /api/game-highs`, which ranks the same rows the same way |
 | `data/franchise-records.csv` | `teams/team.js` (All-Time tab) | Top 5 single games **per team** per stat (P/R/A/S/B/3PM/GMSC) — one combined file for all 30 teams. Unlike `game-highs-*`, which is league-wide, every franchise appears here |

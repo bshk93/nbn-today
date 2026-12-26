@@ -93,6 +93,8 @@ const PAGES = [
   { path: '/nbntv-classics/#series',  selector: '.sr-card .mg-g',  min: 40, what: 'the series list with its margin bars' },
   { path: '/nbntv-classics/?game=2021-06-20_curry-stephen&team=GSW', selector: '.dt-table tbody tr', min: 12, what: 'a performance with both box scores' },
   { path: '/nbntv-classics/?series=24-25_ATL_BKN', selector: '.dt-table tbody tr', min: 14, what: 'a series with its games and leaders' },
+  { path: '/nbntv-classics/#runs',    selector: '.classic-entry',  min: 10, what: 'the playoff runs list' },
+  { path: '/nbntv-classics/?run=25-26_durant-kevin', selector: '.dt-table tbody tr', min: 7, what: 'a player\'s postseason with his team' },
   { path: '/finances/',              selector: '#tbody tr.row',   min: 30, what: 'a share price per franchise (Market tab)' },
   { path: '/finances/?team=PHX#books', selector: '#ledger tbody tr', min: 10, what: 'one team\'s books' },
   { path: '/trade/#market',           selector: '.th-table tbody tr', min: 5, what: 'the trade hub market' },

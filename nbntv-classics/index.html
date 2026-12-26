@@ -195,9 +195,11 @@
   <div class="tab-row ui-tabs" role="tablist">
     <button class="tab-btn ui-tab active" data-tab="performances">Performances</button>
     <button class="tab-btn ui-tab" data-tab="series">Series</button>
+    <button class="tab-btn ui-tab" data-tab="runs">Playoff runs</button>
   </div>
   <div class="tab-panel active" id="tab-performances"><div id="status">Loading…</div></div>
   <div class="tab-panel" id="tab-series"></div>
+  <div class="tab-panel" id="tab-runs"></div>
   </div>
   <div id="detail" hidden></div>
 </div>
@@ -274,6 +276,30 @@
     return seriesP;
   }
 
+  // One row per player per postseason, totals. No round or game on it: those
+  // come from the series file and the team's slice.
+  const csvs = new Map();
+  function csv(url) {
+    if (!csvs.has(url)) {
+      const p = fetch(url).then(r => { if (!r.ok) throw new Error(url + ' ' + r.status); return r.text(); }).then(NBN.parseCSV);
+      p.catch(() => csvs.delete(url));
+      csvs.set(url, p);
+    }
+    return csvs.get(url);
+  }
+  const allRuns = async () => {
+    const [rows, series] = await Promise.all([csv('/players/player_seasons_playoffs.csv'), allSeries()]);
+    return rows.filter(r => +r.G > 0).map(r => {
+      const n = k => +r[k] || 0, g = +r.G, season = r.SEASON.replace(' Playoffs', '');
+      const mine = series.filter(s => s.season === season && (s.t1 === r.TEAM || s.t2 === r.TEAM));
+      const last = mine.sort((a, b) => b.round - a.round)[0];
+      return { slug: r.SLUG, player: r.PLAYER, team: r.TEAM, season, g, last, won: !!last && last.winner === r.TEAM && last.round === 4,
+        P: n('PTS') / g, R: n('REB') / g, A: n('AST') / g, S: n('STL') / g, B: n('BLK') / g, GMSC: n('GMSC') / g,
+        fg: pct(n('FGM'), n('FGA')), tp: pct(n('3PM'), n('3PA')), ts: ts({ P: n('PTS'), FGA: n('FGA'), FTA: n('FTA') }),
+        sum: { P: n('PTS'), R: n('REB'), A: n('AST'), S: n('STL'), B: n('BLK'), '3PM': n('3PM'), GMSC: n('GMSC') } };
+    });
+  };
+
   // ── Helpers ──────────────────────────────────────────────────────────────────
 
   const byId = id => document.getElementById(id);
@@ -287,6 +313,7 @@
   const keyOf = r => r.date + '_' + r.slug;
   const gameUrl = r => `?game=${encodeURIComponent(keyOf(r))}&team=${r.team}`;
   const seriesUrl = s => `?series=${s.season}_${s.t1}_${s.t2}`;
+  const runUrl = (season, slug) => `?run=${season}_${encodeURIComponent(slug)}`;
   const playerLink = r => `<a href="/players/?p=${encodeURIComponent(r.slug)}">${esc(nbnPlayerName(r.player))}</a>`;
   const ordinal = n => n + (['th', 'st', 'nd', 'rd'][(n % 100 >> 3) ^ 1 && n % 10] || 'th');
   const ts = l => l.FGA + l.FTA ? 100 * l.P / (2 * (l.FGA + 0.44 * l.FTA)) : null;
@@ -320,7 +347,7 @@
   }
 
   // ── Routing ──────────────────────────────────────────────────────────────────
-  // ?game= and ?series= open a detail page and #series picks the tab. Those are
+  // ?game=, ?series= and ?run= open a detail page; #series and #runs pick the tab. Those are
   // history entries, so Back returns to the list where it was left. The filters
   // only replace the URL.
 
@@ -340,17 +367,19 @@
   });
   addEventListener('popstate', e => draw().then(() => scrollTo(0, (e.state && e.state.y) || 0)));
 
+  const LISTS = { performances: performanceList, series: seriesList, runs: runList };
+
   async function draw() {
     const mine = ++drawing;
     const q = params();
-    const detail = q.has('game') || q.has('series');
-    const series = location.hash === '#series';
+    const detail = q.has('game') || q.has('series') || q.has('run');
+    const tab = LISTS[location.hash.slice(1)] ? location.hash.slice(1) : 'performances';
     byId('list').hidden = detail;
     byId('detail').hidden = !detail;
-    const box = detail ? byId('detail') : byId(series ? 'tab-series' : 'tab-performances');
+    const box = detail ? byId('detail') : byId('tab-' + tab);
     if (!detail) {
       document.querySelectorAll('.tab-btn').forEach(b => {
-        const on = b.dataset.tab === (series ? 'series' : 'performances');
+        const on = b.dataset.tab === tab;
         b.classList.toggle('active', on);
         b.setAttribute('aria-selected', on);
         byId('tab-' + b.dataset.tab).classList.toggle('active', on);
@@ -361,7 +390,8 @@
     try {
       if (q.has('game')) [html, title] = await gamePage(q.get('game'), q.get('team') || '');
       else if (q.has('series')) [html, title] = await seriesPage(q.get('series'));
-      else html = series ? await seriesList(q) : await performanceList(q);
+      else if (q.has('run')) [html, title] = await runPage(q.get('run'));
+      else html = await LISTS[tab](q);
     } catch (err) {
       console.error(err);
       html = '<div id="status">Failed to load data.</div>';
@@ -373,7 +403,7 @@
   }
 
   document.querySelectorAll('.tab-btn').forEach(btn => btn.addEventListener('click', () => {
-    const url = btn.dataset.tab === 'series' ? location.pathname + '#series' : location.pathname;
+    const url = location.pathname + (btn.dataset.tab === 'performances' ? '' : '#' + btn.dataset.tab);
     if (new URL(url, location.href).href === location.href) return;
     history.pushState(null, '', url);
     draw();
@@ -419,19 +449,23 @@
     loss:   { name: 'In defeat', note: 'The best games by a player whose team lost.', test: r => r.wl === 'L' },
   };
 
-  function poster(r, i) {
-    const l = r.line;
+  function card(i, { team, slug, href, big, unit, name, stats, context }) {
     const size = i === 0 ? ' cl-poster--1' : i < 3 ? ' cl-poster--2' : '';
-    return `<a class="classic-entry cl-poster${size}" data-go data-mine-off data-team="${r.team}" href="${gameUrl(r)}">
-      <div class="cl-art">${logo(r.team, true)} class="cl-mark">
-        <div class="cl-fig"><small>No. ${i + 1}</small><b><span>${l.P}</span><i>PTS</i></b></div>${face(r.slug)}</div>
-      <div class="cl-info"><div class="cl-name">${esc(nbnPlayerName(r.player))}</div>
-        <div class="cl-stats">${statBits(l).map(([v, k]) => `<span class="ui-statline"><b>${v}</b><small>${k}</small></span>`).join('')}
-          <span class="ui-statline"><b>${l.GMSC.toFixed(1)}</b><small>game score</small></span></div>
-        <div class="cl-ctx">${logo(r.team)}><b>${r.team} ${r.team_pts}, ${r.opp} ${r.opp_pts}</b>${logo(r.opp)}>
-          <span>${ROUNDS[r.round] || 'Playoffs'}, Game ${r.game}</span><span>${fmtDate(r.date)}</span>
-          ${VIDEOS[keyOf(r)] ? NBN.tvBug({ stream: true }, { small: true }) : ''}</div></div></a>`;
+    return `<a class="classic-entry cl-poster${size}" data-go data-mine-off data-team="${team}" href="${href}">
+      <div class="cl-art">${logo(team, true)} class="cl-mark">
+        <div class="cl-fig"><small>No. ${i + 1}</small><b><span>${big}</span><i>${unit}</i></b></div>${face(slug)}</div>
+      <div class="cl-info"><div class="cl-name">${esc(nbnPlayerName(name))}</div>
+        <div class="cl-stats">${stats.map(([v, k]) => `<span class="ui-statline"><b>${v}</b><small>${k}</small></span>`).join('')}</div>
+        <div class="cl-ctx">${context}</div></div></a>`;
   }
+
+  const poster = (r, i) => card(i, {
+    team: r.team, slug: r.slug, href: gameUrl(r), big: r.line.P, unit: 'PTS', name: r.player,
+    stats: [...statBits(r.line), [r.line.GMSC.toFixed(1), 'game score']],
+    context: `${logo(r.team)}><b>${r.team} ${r.team_pts}, ${r.opp} ${r.opp_pts}</b>${logo(r.opp)}>
+      <span>${ROUNDS[r.round] || 'Playoffs'}, Game ${r.game}</span><span>${fmtDate(r.date)}</span>
+      ${VIDEOS[keyOf(r)] ? NBN.tvBug({ stream: true }, { small: true }) : ''}`,
+  });
 
   async function performanceList(q) {
     const board = BOARDS[q.get('board')] ? q.get('board') : 'top';
@@ -500,6 +534,101 @@
           ${versus(s)}${marginBars(rows[s.season], s)}</a>`).join('')}</div>${moreBtn(n, list.length)}` : NONE);
   }
 
+  // ── Playoff runs ─────────────────────────────────────────────────────────────
+
+  const byScore = (a, b) => b.GMSC - a.GMSC;
+  const MIN_RUN = 8;   // games: a second-round exit at the least
+  const RUN_BOARDS = {
+    best:   { name: 'Best',        note: `A player's whole postseason, by average Game Score. At least ${MIN_RUN} games.`, test: r => r.g >= MIN_RUN, sort: byScore },
+    points: { name: 'Scoring',     note: `Most points a game in one postseason. At least ${MIN_RUN} games.`, test: r => r.g >= MIN_RUN, sort: (a, b) => b.P - a.P },
+    total:  { name: 'Most points', note: 'Most total points in one postseason.', test: () => true, sort: (a, b) => b.sum.P - a.sum.P, total: true },
+    title:  { name: 'Champions',   note: `Players on title teams, by average Game Score. At least ${MIN_RUN} games.`, test: r => r.won && r.g >= MIN_RUN, sort: byScore },
+    exits:  { name: 'Out early',   note: 'Players whose team lost in the first round, by average Game Score. At least 4 games.', test: r => r.last && r.last.round === 1 && r.g >= 4, sort: byScore },
+  };
+
+  function runEnd(r) {
+    if (!r.last) return '';
+    if (r.won) return 'NBN champions';
+    // Only finished series are on file, so a run still going has no ending yet.
+    if (r.last.winner === r.team) return `Through the ${ROUNDS[r.last.round]}`;
+    return `Lost in the ${ROUNDS[r.last.round]}`;
+  }
+  const games = n => `${n} game${n === 1 ? '' : 's'}`;
+
+  async function runList(q) {
+    const board = RUN_BOARDS[q.get('board')] ? q.get('board') : 'best', b = RUN_BOARDS[board];
+    const all = await allRuns();
+    const season = q.get('season'), team = q.get('team');
+    const list = all.filter(r => b.test(r) && (!season || r.season === season) && (!team || r.team === team)).sort(b.sort);
+    const n = shown(q);
+    const show = (r, i) => card(i, {
+      team: r.team, slug: r.slug, href: runUrl(r.season, r.slug), name: r.player,
+      big: b.total ? r.sum.P : r.P.toFixed(1), unit: b.total ? 'PTS' : 'PPG',
+      stats: [...(b.total ? [[r.P.toFixed(1), 'ppg']] : []), [r.R.toFixed(1), 'reb'], [r.A.toFixed(1), 'ast'],
+        [r.ts === null ? '–' : r.ts.toFixed(1) + '%', 'ts'], [r.GMSC.toFixed(1), 'game score']],
+      context: `${logo(r.team)}><b>${r.season} ${nick(r.team)}</b><span>${games(r.g)}</span><span>${runEnd(r)}</span>`,
+    });
+    return controls(RUN_BOARDS, board, [...new Set(all.map(r => r.season))].sort(), q)
+      + (list.length ? `<div class="cl-grid">${list.slice(0, n).map(show).join('')}</div>${moreBtn(n, list.length)}` : NONE);
+  }
+
+  async function runPage(key) {
+    const season = key.slice(0, 5), slug = key.slice(6);
+    const all = await allRuns();
+    const r = all.find(x => x.season === season && x.slug === slug);
+    if (!r) return ['<div id="status">No playoff run found at this link. <a href="/nbntv-classics/#runs">All playoff runs</a></div>', 'NBNTV Classics'];
+    const [club, series, seasons] = await Promise.all([rowsOf(season, r.team), allSeries(), csv('/players/player_seasons.csv').catch(() => [])]);
+    const own = club.filter(x => x.slug === slug).sort((a, b) => a.date < b.date ? -1 : 1);
+    const name = nbnPlayerName(r.player), top = Math.max(1, ...own.map(x => x.line.P));
+    const best = [...own].sort((a, b) => b.value - a.value)[0];
+
+    const ranked = all.filter(x => x.g >= MIN_RUN).sort(byScore), at = ranked.indexOf(r);
+    const facts = [['Game Score', r.GMSC.toFixed(1), at >= 0 ? `${ordinal(at + 1)} best of ${ranked.length} runs of ${MIN_RUN}+ games` : 'Average per game'],
+      ['True shooting', r.ts === null ? '–' : r.ts.toFixed(1) + '%', `${r.fg} FG, ${r.tp} 3P`],
+      ['Record', `${own.filter(x => x.wl === 'W').length}-${own.filter(x => x.wl === 'L').length}`, runEnd(r) || 'When playing']];
+    const reg = seasons.filter(x => x.SLUG === slug && x.SEASON === season), rg = sum(reg, x => +x.G);
+    if (rg) {
+      const avg = sum(reg, x => +x.PTS) / rg, d = r.P - avg;
+      facts.push(['Against the season', (d >= 0 ? '+' : '−') + Math.abs(d).toFixed(1), `${avg.toFixed(1)} points a game in the regular season`]);
+    }
+    if (best) facts.push(['Best game', `${best.line.P} pts`, `<a data-go href="${gameUrl(best)}">${ROUNDS[best.round] || 'Playoffs'}, Game ${best.game}</a>`]);
+
+    // Places among every postseason, and the club's own when that says more.
+    const place = (pool, f) => 1 + pool.filter(x => f(x) > f(r)).length;
+    const marks = [['points', x => x.sum.P], ['rebounds', x => x.sum.R], ['assists', x => x.sum.A], ['steals', x => x.sum.S], ['blocks', x => x.sum.B], ['threes', x => x.sum['3PM']]].map(([what, f]) => {
+      if (!f(r)) return '';
+      const p = place(all, f), c = place(all.filter(x => x.team === r.team), f);
+      const nth = n => n === 1 ? 'Most' : `${ordinal(n)} most`;
+      return p <= 10 ? `<li><b>${nth(p)} ${what}</b> in any postseason (${f(r)})</li>`
+        : c <= 3 ? `<li><b>${nth(c)} ${what}</b> in a ${nick(r.team)} postseason (${f(r)})</li>` : '';
+    }).join('');
+
+    const rounds = gamesOf(own).reduce((m, g) => m.set(g.opp, [...(m.get(g.opp) || []), g]), new Map());
+    const strips = [...rounds].map(([opp, gs]) => {
+      const s = series.find(x => x.season === season && x.round === gs[0].round && [x.t1, x.t2].includes(opp));
+      const label = `${ROUNDS[gs[0].round] || 'Playoffs'}: ${s ? `${s.winner === r.team ? 'beat' : 'lost to'} the ${nick(opp)} ${Math.max(s.w1, s.w2)}-${Math.min(s.w1, s.w2)}` : nick(opp)}`;
+      const avg = k => (sum(gs, g => g.rows[0].line[k]) / gs.length).toFixed(1);
+      return `<section class="dt-sec"><h3 class="ui-section-title">${s ? `<a class="ui-title-link" data-go href="${seriesUrl(s)}">${label}</a>` : label}</h3>
+        <p class="cl-note">${avg('P')} pts, ${avg('R')} reb, ${avg('A')} ast in ${games(gs.length)}</p>
+        <div class="pg">${gs.map(g => pointBar(g.rows[0], top, g.rows[0] === best)).join('')}</div></section>`;
+    }).join('');
+
+    const others = all.filter(x => x.slug === slug && x !== r).sort((a, b) => a.season < b.season ? -1 : 1).map(x =>
+      `<li><a data-go href="${runUrl(x.season, slug)}"><b>${x.season} ${nick(x.team)}</b></a>: ${x.P.toFixed(1)} pts, ${x.R.toFixed(1)} reb, ${x.A.toFixed(1)} ast in ${games(x.g)}. ${runEnd(x)}</li>`).join('');
+
+    const html = `<div class="dt-hero" data-mine-off data-team="${r.team}">${logo(r.team, true)} class="cl-mark">
+        <div class="dt-main"><p>${season} playoffs, ${esc(TEAMS[r.team] || r.team)}</p>
+          <h2>${playerLink(r)}</h2>
+          <div class="dt-line"><span>${r.P.toFixed(1)}<small>ppg</small></span>${[['R', 'reb'], ['A', 'ast'], ['S', 'stl'], ['B', 'blk']].map(([k, w]) => `<span>${r[k].toFixed(1)}<small>${w}</small></span>`).join('')}</div>
+          <p>${[games(r.g), `${r.sum.P} points`, runEnd(r).replace(/^[LT]/, c => c.toLowerCase())].filter(Boolean).join(', ')}.</p></div>${face(slug)}</div>
+      <section class="dt-sec"><h3 class="ui-section-title">By the numbers</h3><div class="dt-facts">${facts.map(f => `<div class="dt-fact"><span class="ui-kicker">${f[0]}</span><b>${f[1]}</b><small>${f[2]}</small></div>`).join('')}</div></section>
+      <div class="dt-two">${strips}</div>
+      <div class="dt-two">${marks ? `<section class="dt-sec"><h3 class="ui-section-title">Where it ranks</h3><ul class="dt-list">${marks}</ul></section>` : ''}
+        ${others ? `<section class="dt-sec"><h3 class="ui-section-title">Other postseasons</h3><ul class="dt-list">${others}</ul></section>` : ''}</div>
+      ${leaders(r.team, averages(club), slug)}`;
+    return [backLink('#runs') + html, `${name}, ${season} playoffs`];
+  }
+
   // ── One performance ──────────────────────────────────────────────────────────
 
   const RECORDS = [['P', 'points'], ['R', 'rebounds'], ['A', 'assists'], ['S', 'steals'], ['B', 'blocks'], ['3PM', 'threes'],
@@ -534,6 +663,11 @@
     return lines.join('');
   }
 
+  // One game in a strip of them: points as a bar, the line underneath.
+  const pointBar = (x, top, now) => `<a data-go href="${gameUrl(x)}"${now ? ` class="now"${now === 'page' ? ' aria-current="true"' : ''}` : ''}>
+      <div class="pg-bar"><b>${x.line.P}</b><i style="height:${Math.round(78 * x.line.P / top)}%"></i></div>
+      <p>G${x.game} ${x.wl}</p><p>${x.line.R} reb</p><p>${x.line.A} ast</p><p>${x.line.FGM}-${x.line.FGA}</p></a>`;
+
   function boxTable(team, rows, star) {
     const cols = [['MIN', l => l.M], ['PTS', l => l.P], ['REB', l => l.R], ['AST', l => l.A], ['STL', l => l.S], ['BLK', l => l.B], ['TO', l => l.TO],
       ['FG', l => `${l.FGM}-${l.FGA}`], ['3P', l => `${l['3PM']}-${l['3PA']}`], ['FT', l => `${l.FTM}-${l.FTA}`], ['GmSc', l => l.GMSC.toFixed(1)]];
@@ -541,6 +675,11 @@
       <div class="ui-table-wrap"><table class="ui-table ui-table--dense dt-table"><thead><tr><th>Player</th>${cols.map(c => `<th class="right">${c[0]}</th>`).join('')}</tr></thead>
       <tbody>${[...rows].sort((a, b) => b.line.M - a.line.M).map(r => `<tr${r.slug === star ? ' class="star"' : ''}><td>${playerLink(r)}</td>${cols.map(c => `<td class="right">${c[1](r.line)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></section>`;
   }
+
+  // A team's top eight by average Game Score.
+  const leaders = (team, rows, star) => `<section class="dt-sec"><h3 class="ui-section-title dt-team">${logo(team)}>${esc(TEAMS[team])}</h3>
+    <div class="ui-table-wrap"><table class="ui-table ui-table--dense dt-table"><thead><tr><th>Player</th>${['G', 'PTS', 'REB', 'AST', 'STL', 'BLK', 'FG%', 'GmSc'].map(h => `<th class="right">${h}</th>`).join('')}</tr></thead><tbody>
+    ${rows.slice(0, 8).map(p => `<tr${p.slug === star ? ' class="star"' : ''}><td>${playerLink(p)}</td><td class="right">${p.g}</td>${['P', 'R', 'A', 'S', 'B'].map(k => `<td class="right">${p[k].toFixed(1)}</td>`).join('')}<td class="right">${p.fg}</td><td class="right">${p.GMSC.toFixed(1)}</td></tr>`).join('')}</tbody></table></div></section>`;
 
   // The series score when this game tipped, from the side of the player's team.
   function stakes(r, before) {
@@ -588,11 +727,11 @@
       return `<li>${ROUNDS[s.round]}: <a data-go href="${seriesUrl(s)}"><b>${won ? 'beat' : 'lost to'} the ${nick(o)} ${Math.max(s.w1, s.w2)}-${Math.min(s.w1, s.w2)}</b></a>${s.round === 4 && won ? ', NBN champions' : ''}</li>`;
     }).join('');
 
+    const runLine = own.length > 1 ? `<li><a data-go href="${runUrl(season, slug)}"><b>${esc(nbnPlayerName(r.player))}'s playoff run</b></a>: ${(sum(own, x => x.line.P) / own.length).toFixed(1)} points in ${own.length} games</li>` : '';
+
     const strip = own.filter(x => meeting.some(g => g.date === x.date));
     const top = Math.max(1, ...strip.map(x => x.line.P));
-    const bars = strip.map(x => `<a data-go href="${gameUrl(x)}"${x.date === date ? ' class="now" aria-current="true"' : ''}>
-      <div class="pg-bar"><b>${x.line.P}</b><i style="height:${Math.round(78 * x.line.P / top)}%"></i></div>
-      <p>G${x.game} ${x.wl}</p><p>${x.line.R} reb</p><p>${x.line.A} ast</p><p>${x.line.FGM}-${x.line.FGA}</p></a>`).join('');
+    const bars = strip.map(x => pointBar(x, top, x.date === date && 'page')).join('');
 
     const records = recordLines(r, placings(all.categories, r), placings(club.categories, r), log.filter(g => g.gametype === 'PLAYOFF'));
     const video = VIDEOS[key], blurb = BLURBS[key];
@@ -607,13 +746,13 @@
       ${blurb ? `<section class="dt-sec"><h3 class="ui-section-title">The story</h3><p class="dt-text">${esc(blurb)}</p></section>` : ''}
       <section class="dt-sec"><h3 class="ui-section-title">By the numbers</h3><div class="dt-facts">${facts.map(f => `<div class="dt-fact"><span class="ui-kicker">${f[0]}</span><b>${f[1]}</b><small>${f[2]}</small></div>`).join('')}</div></section>
       <div class="dt-two">${records ? `<section class="dt-sec"><h3 class="ui-section-title">Where it ranks</h3><ul class="dt-list">${records}</ul></section>` : ''}
-        ${path ? `<section class="dt-sec"><h3 class="ui-section-title">The ${poss(r.team)} run</h3><ul class="dt-list">${path}</ul></section>` : ''}</div>
+        ${path || runLine ? `<section class="dt-sec"><h3 class="ui-section-title">The ${poss(r.team)} run</h3><ul class="dt-list">${path}${runLine}</ul></section>` : ''}</div>
       <section class="dt-sec"><h3 class="ui-section-title">${here ? `<a class="ui-title-link" data-go href="${seriesUrl(here)}">The series against the ${nick(r.opp)}</a>` : `The series against the ${nick(r.opp)}`}</h3><div class="pg">${bars}</div></section>
       ${boxTable(r.team, teamRows, slug)}${boxTable(r.opp, oppRows)}`;
     return [backLink('') + html, `${name}, ${l.P} points, ${fmtDate(date)}`];
   }
 
-  const backLink = hash => `<p class="cl-back"><a data-go href="/nbntv-classics/${hash}">All ${hash ? 'series' : 'performances'}</a></p>`;
+  const backLink = hash => `<p class="cl-back"><a data-go href="/nbntv-classics/${hash}">All ${{ '#series': 'series', '#runs': 'playoff runs' }[hash] || 'performances'}</a></p>`;
 
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-video]');
@@ -627,7 +766,7 @@
   // ── One series ───────────────────────────────────────────────────────────────
 
   async function seriesPage(key) {
-    const [season, t1, t2] = key.split('_');
+    const [season, ...pair] = key.split('_'), [t1, t2] = pair.sort();   // T1 is always first by alphabet
     const all = await allSeries();
     const s = all.find(x => x.season === season && x.t1 === t1 && x.t2 === t2);
     if (!s) return ['<div id="status">No series found at this link. <a href="/nbntv-classics/#series">All series</a></div>', 'NBNTV Classics'];
@@ -664,10 +803,6 @@
       const x = f(a).toFixed(1), y = f(b).toFixed(1), xWins = low ? +x < +y : +x > +y, yWins = low ? +y < +x : +y > +x;
       return `<tr><td${xWins ? ' class="best"' : ''}>${x}</td><td>${name}</td><td${yWins ? ' class="best"' : ''}>${y}</td></tr>`;
     }).join('');
-
-    const leaders = (team, rows) => `<section class="dt-sec"><h3 class="ui-section-title dt-team">${logo(team)}>${esc(TEAMS[team])}</h3>
-      <div class="ui-table-wrap"><table class="ui-table ui-table--dense dt-table"><thead><tr><th>Player</th>${['G', 'PTS', 'REB', 'AST', 'STL', 'BLK', 'FG%', 'GmSc'].map(h => `<th class="right">${h}</th>`).join('')}</tr></thead><tbody>
-      ${rows.slice(0, 8).map(p => `<tr><td>${playerLink(p)}</td><td class="right">${p.g}</td>${['P', 'R', 'A', 'S', 'B'].map(k => `<td class="right">${p[k].toFixed(1)}</td>`).join('')}<td class="right">${p.fg}</td><td class="right">${p.GMSC.toFixed(1)}</td></tr>`).join('')}</tbody></table></div></section>`;
 
     const others = all.filter(x => x !== s && [x.t1, x.t2].includes(t1) && [x.t1, x.t2].includes(t2)).sort((x, y) => x.season < y.season ? -1 : 1)
       .map(x => `<li><a data-go href="${seriesUrl(x)}"><b>${x.season} ${ROUNDS[x.round]}</b></a>: ${nick(x.winner)} ${Math.max(x.w1, x.w2)}-${Math.min(x.w1, x.w2)}</li>`).join('');

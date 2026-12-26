@@ -235,6 +235,7 @@
         const games = await r.json();
         shots = new Map(shotList.map(it => [[it.home_team, it.away_team].sort().join('~'), it]));
         if (!games.length) { setMessage('No games on this date.'); return; }
+        if (games.some(g => g.gametype === 'PLAYOFF')) await loadDoneSeries();
         contentEl.innerHTML = `<div class="bx-day">
           <span class="bx-day-label">${dayLabel(date)}</span>
           <span class="bx-day-count">${games.length} game${games.length === 1 ? '' : 's'}</span>
@@ -290,11 +291,31 @@
     const played = players => (players || []).filter(p => (p.min || 0) > 0);
     const surname = p => nbnPlayerName(p.player).split(' ').slice(1).join(' ') || nbnPlayerName(p.player);
 
-    // "Durant 70 pts, 7 reb, 2 ast" — the side's top scorer.
-    function bestLine(players) {
+    // Finished playoff series, "25-26_ORL_PHX". Loaded with the first playoff day;
+    // a series still being played has no NBNTV Classics page to open.
+    let doneSeries = null;
+    async function loadDoneSeries() {
+      if (doneSeries) return;
+      const text = await fetch('/nbntv-classics/playoff-series-margins.csv').then(x => x.ok ? x.text() : '').catch(() => '');
+      doneSeries = new Set(NBN.parseCSV(text).map(r => `${r.SEASON}_${r.T1}_${r.T2}`));
+    }
+    function playoffBadge(g) {
+      const key = `${SEASON}_${[g.home_team, g.away_team].sort().join('_')}`;
+      const cls = 'class="ui-badge ui-badge--danger"';
+      return doneSeries?.has(key)
+        ? ` <a ${cls} href="/nbntv-classics/?series=${key}" onclick="event.stopPropagation()" title="The whole series">Playoffs</a>`
+        : ` <span ${cls}>Playoffs</span>`;
+    }
+
+    // "Durant 70 pts, 7 reb, 2 ast" — the side's top scorer. A playoff line opens
+    // its own NBNTV Classics page.
+    function bestLine(players, g, team) {
       const top = played(players).slice().sort((a, b) => (b.pts - a.pts) || (b.reb + b.ast - a.reb - a.ast))[0];
       if (!top) return '—';
-      return `<b>${esc(surname(top))}</b> ${top.pts} pts, ${top.reb} reb, ${top.ast} ast`;
+      const name = g.gametype === 'PLAYOFF' && top.slug
+        ? `<a href="/nbntv-classics/?game=${cur}_${encodeURIComponent(top.slug)}&team=${team}" onclick="event.stopPropagation()">${esc(surname(top))}</a>`
+        : esc(surname(top));
+      return `<b>${name}</b> ${top.pts} pts, ${top.reb} reb, ${top.ast} ast`;
     }
 
     // The Front Office Ledger's crowd (made up from real results; see /finances).
@@ -323,9 +344,9 @@
       hdr.innerHTML = `
         <div class="sb">${sbRow(g.away_team, g.away_score, !homeWin)}${sbRow(g.home_team, g.home_score, homeWin)}</div>
         <div class="gm-meta">
-          <div class="gm-status">Final${g.gametype === "PLAYOFF" ? ' <span class="ui-badge ui-badge--danger">Playoffs</span>' : g.gametype === "CUP" ? ' <span class="ui-badge">Cup Final</span>' : ''}<button type="button" class="gm-link" title="Share a link to this game">Share</button></div>
-          <div class="gm-lead"><span>${g.away_team}</span><span>${bestLine(g.away_players)}</span></div>
-          <div class="gm-lead"><span>${g.home_team}</span><span>${bestLine(g.home_players)}</span></div>
+          <div class="gm-status">Final${g.gametype === "PLAYOFF" ? playoffBadge(g) : g.gametype === "CUP" ? ' <span class="ui-badge">Cup Final</span>' : ''}<button type="button" class="gm-link" title="Share a link to this game">Share</button></div>
+          <div class="gm-lead"><span>${g.away_team}</span><span>${bestLine(g.away_players, g, g.away_team)}</span></div>
+          <div class="gm-lead"><span>${g.home_team}</span><span>${bestLine(g.home_players, g, g.home_team)}</span></div>
           ${attendanceLine(g)}
         </div>
         <span class="chevron">▼</span>`;

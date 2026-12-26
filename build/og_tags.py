@@ -14,11 +14,12 @@ shell serving many items:
     /news/view/?id=    /players/?p=    /proposals/view/?id=    /members/{name}
 
 so the entries below are placeholders and every item unfurled as the same card.
-nginx routes those four to nbn-api's routers/og.py when the User-Agent is a
+nginx routes those to nbn-api's routers/og.py when the User-Agent is a
 known unfurler ($nbn_unfurler in /etc/nginx/sites-enabled/nbn.today), which
 renders the real item's head; the entries below are what everything else sees,
 and are also what og.py serves back when there is no item to render (it reads
-the block out of the shell rather than restating it). A fifth per-item page
+the block out of the shell rather than restating it). /boxscores/?game=, /recap/
+and /nbntv-classics/?game=|series=|run= work the same way. Another per-item page
 would want the same treatment — see nbn-api/CLAUDE.md § Link previews.
 
 PAGES below is the source of truth for every page's description, so a new page

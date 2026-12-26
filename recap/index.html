@@ -261,7 +261,7 @@
         const L = top.line;
         const away = top.home ? top.opp : top.team, home = top.home ? top.team : top.opp;
         html += `<section class="rc-card"><h2>Game of the season</h2>
-          <a class="rc-row rc-hero" href="${boxHref({ date: top.date, away_team: away, home_team: home })}">
+          <a class="rc-row rc-hero" href="${top.playoff ? `/nbntv-classics/?game=${top.date}_${encodeURIComponent(top.slug)}&team=${team}` : boxHref({ date: top.date, away_team: away, home_team: home })}">
             <span class="rc-main"><b>${esc(nbnPlayerName(top.player))}</b>: ${L.P} pts, ${L.R} reb, ${L.A} ast
               <span class="rc-sub">${top.home ? 'vs' : '@'} ${esc(top.opp)} · ${shortDate(top.date)}${top.playoff ? ' · playoffs' : ''} · ${top.wl} ${top.team_pts}–${top.opp_pts} · Game Score ${f1(L.GMSC)}</span></span>
           </a></section>`;
@@ -289,8 +289,20 @@
 
       // Playoff leaders
       if (poMine.length) {
-        html += `<section class="rc-card"><h2>In the playoffs</h2>${poMine.slice(0, 3).map(r => `
-          <a class="rc-row" href="/players/?p=${encodeURIComponent(r.SLUG)}">
+        // Each series, linked to its NBNTV Classics page once somebody has won it.
+        const rounds = new Map();
+        po.forEach(g => {
+          const { opp, us, them } = side(g), s = rounds.get(opp) || { w: 0, l: 0 };
+          if (us > them) s.w++; else s.l++;
+          rounds.set(opp, s);
+        });
+        const seriesRows = [...rounds].map(([opp, s], i) => {
+          const over = Math.max(s.w, s.l) >= 4;
+          const row = `${logo(opp)}<span class="rc-main"><b>${['First round', 'Conference semifinals', 'Conference finals', 'Finals'][i] || 'Playoffs'}</b> ${esc(TEAM_LIST[opp] || opp)}</span><span class="rc-num">${s.w}–${s.l}</span>`;
+          return over ? `<a class="rc-row" href="/nbntv-classics/?series=${season}_${[team, opp].sort().join('_')}">${row}</a>` : `<div class="rc-row">${row}</div>`;
+        }).join('');
+        html += `<section class="rc-card"><h2>In the playoffs</h2>${seriesRows}${poMine.slice(0, 3).map(r => `
+          <a class="rc-row" href="/nbntv-classics/?run=${season}_${encodeURIComponent(r.SLUG)}">
             <span class="rc-main"><b>${esc(nbnPlayerName(r.PLAYER))}</b><span class="rc-sub">${r.G} games</span></span>
             <span class="rc-num">${f1(r.PTS / r.G)} / ${f1(r.REB / r.G)} / ${f1(r.AST / r.G)}</span>
           </a>`).join('')}</section>`;
