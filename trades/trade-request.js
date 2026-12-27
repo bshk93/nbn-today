@@ -385,7 +385,10 @@ function renderRequest(item, terminal, single) {
   const parties = item.parties.join(item.parties.length === 2 ? ' ⇄ ' : ' · ');
   const stale = !item.validation.legal;
   const canBallot = isTrc() && ['balloting', 'ready_to_finalize'].includes(item.status);
-  const canFinalize = isTrcHead() && item.status === 'ready_to_finalize';
+  // Any trc member can finalize once a head's vote is among the approvals, but
+  // only a head can override a failed check. The server makes the same checks.
+  const ready = item.status === 'ready_to_finalize';
+  const canFinalize = ready && (isTrcHead() || (isTrc() && item.head_approved && !stale));
   const canReject = isTrcHead() && !terminal;
   const ownedParties = item.parties.filter(onTeam);
   const canWithdraw = !terminal && (ownedParties.length > 0 || isTrcHead());
@@ -437,6 +440,9 @@ function renderRequest(item, terminal, single) {
   if (canFinalize && !extensionFails) actions.push(`<button type="button" class="primary" data-act="finalize" data-id="${item.id}" data-stale="${stale}" data-has-ownership-problems="${hasOwnershipProblems}" data-has-release-problems="${hasReleaseProblems}">Finalize${stale ? ' (illegal — override required)' : ''}</button>`);
   if (canReject) actions.push(`<button type="button" class="danger" data-act="reject" data-id="${item.id}">Reject</button>`);
   if (canWithdraw) actions.push(`<button type="button" data-act="withdraw" data-id="${item.id}">Withdraw</button>`);
+  if (ready && isTrc() && !canFinalize) body += `<p class="sub">${item.head_approved
+    ? 'Only the TRC head can finalize this while it fails a check.'
+    : 'The TRC head has to finalize this one, because they aren’t one of the approvals.'}</p>`;
   if (actions.length) body += `<div class="req-actions">${actions.join('')}</div>`;
 
   if (item.finalized) body += `<p class="sub">Finalized by ${esc(item.finalized.by)}${item.finalized.trade_number ? ` as Trade ${item.finalized.trade_number}` : ''} — <a href="/transactions#${esc(item.finalized.txn_id)}">view transaction</a></p>`;

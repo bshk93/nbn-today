@@ -53,6 +53,12 @@ count, not a share of the committee.
    approvals after it was ready, the vote reopens (`status` returns to
    `balloting`, history action `ballot_reopened`, the parties are told) and it
    can't be finalized until it has 3 again (ruled 2026-12-24).
+   **If a head's own vote is one of the approvals, any `trc` member can
+   finalize** (ruled 2026-12-27). Otherwise it takes `trc_head` or `admin`.
+   Rejecting, and overriding a failed check (decision 11), stay with the head.
+   Every request carries `head_approved`, worked out on read from the voters'
+   current literal roles and never stored, so an admin voting as a plain `trc`
+   member doesn't count as a head.
 
 4. **A ballot judges fairness, not legality** — legality is already fully
    covered by `_validate_trade` (`nbn-api/routers/txn/trades.py`), computed
@@ -63,7 +69,7 @@ count, not a share of the committee.
    ballot is a judgment call and not an administrative action, **`admin`
    does not satisfy `PUT /api/trade-requests/{id}/ballot`'s gate** — the one
    place in this codebase's role system where `admin` isn't waved through.
-   `admin` does satisfy `require_role("trc_head")` for reject/finalize, same
+   `admin` does satisfy `require_role("trc_head")` for reject, and finalize, same
    as every other head-power here.
 
 5. **No time-based expiry.** A request stays open until it's rejected,
@@ -213,7 +219,7 @@ doesn't list.
   now dispatches `body.type == "trade"` straight to this helper before its
   generic per-type block. TRC's finalize endpoint calls this helper directly
   (not `create_transaction`, and not a re-entrant HTTP call) — `info` is
-  whoever's actually executing the trade (the `trc_head` who clicked
+  whoever's actually executing the trade (the committee member who clicked
   Finalize), which correctly attributes the resulting ledger entry.
 
 `nbn-api/routers/trade_requests.py` — new router, new store
@@ -252,7 +258,7 @@ Endpoints — all under `/api/trade-requests`:
 | `POST /{id}/withdraw` | holds a role for a party team, or `trc_head` | `status: withdrawn` |
 | `PUT /{id}/ballot` | `has_role("trc")` — **not** `require_role`, no admin bypass | `{decision, note}`; flips to `ready_to_finalize` at 3 approvals, and back to `balloting` if a changed vote leaves fewer. An approve runs the ownership check; a reject doesn't |
 | `POST /{id}/reject` | `require_role("trc_head")` | `status: rejected` |
-| `POST /{id}/finalize` | `require_role("trc_head")` | re-checks live legality/ownership; ownership problems always 422, illegal-but-not-stale can be pushed through with `{force: true, override_reason}` (decision 11), then `apply_trade` |
+| `POST /{id}/finalize` | `trc_head`, or `trc` when `head_approved` (without `force`) | re-checks live legality/ownership; ownership problems always 422, illegal-but-not-stale can be pushed through with `{force: true, override_reason}` (decision 11), then `apply_trade` |
 
 ## Site
 
@@ -298,8 +304,7 @@ Endpoints — all under `/api/trade-requests`:
   `admin`, structural template `committees/stream/index.html`. Queue (open
   requests, sorted `ready_to_finalize` first) and History (terminal). Row
   detail: trade legs, live legality/ownership panel, consent chips, ballots,
-  and role-gated actions (ballot form for `trc`; reject/finalize for
-  `trc_head`; withdraw for a party or `trc_head`).
+  and role-gated actions (ballot form for `trc`; reject for `trc_head`; finalize for `trc_head`, or `trc` when `head_approved`; withdraw for a party or `trc_head`).
   **Since 2026-09-29 the page also admits team members**, because it is the
   only place consent can be given and the inbox notice links here. Before
   that, a party owner with no `trc` role hit the gate and could not consent

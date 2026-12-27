@@ -6197,7 +6197,7 @@ async function renderTradeRequestBanner(biosData) {
     }
     const approvals = Object.values(i.ballots || {}).filter(b => b.decision === 'approve').length;
     if (i.status === 'balloting') return `With the TRC for a vote · ${approvals}/3 approvals`;
-    return 'Approved by the TRC · waiting on the committee head to finalize';
+    return `Approved by the TRC · waiting on ${i.head_approved ? 'a committee member' : 'the committee head'} to finalize`;
   };
 
   el.style.display = '';

@@ -21,7 +21,7 @@
     { id: 'agent', title: 'PDC · Agents', roles: ['agent'],
       desc: 'Claims players and negotiates their offers down to a final set (§ 4.7).' },
     { id: 'trc', title: 'Trade Review Committee', roles: ['trc_head', 'trc'],
-      desc: 'Votes on trade requests. The head finalizes or rejects.' },
+      desc: 'Votes on trade requests. The head rejects or finalizes; any member can finalize one the head approved.' },
     { id: 'streamer', title: 'Streamers', roles: ['streamer'],
       desc: 'Claims games to stream and answers stream requests.' },
     { id: 'updates', title: 'Updates', roles: ['updates'],

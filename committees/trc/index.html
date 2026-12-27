@@ -72,7 +72,8 @@
           for it, and the team gets an inbox notice when a trade naming it is submitted. Team members see only their own trades. Three
           <b>trc</b> members must approve before it's ready; a vote needs a note because it's
           judging fairness, not legality (legality is checked live, automatically, the whole time a
-          request is open). Only <b>trc_head</b> can reject or finalize a request. Finalizing
+          request is open). Only <b>trc_head</b> can reject a request or override a failed check. If the
+          head's vote is one of the approvals, any <b>trc</b> member can finalize it; if not, the head has to. Finalizing
           executes the trade for real — rosters, picks and the transaction ledger update
           immediately, and it posts to #transactions — so there's no undo once you click it.
         </p>

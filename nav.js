@@ -1127,7 +1127,8 @@ function _enteredGames(season) {
 }
 
 // TRC — committees/trc renderRequest's `mine`: a ballot not yet cast (trc /
-// trc_head only; admin doesn't vote), a trade ready to finalize (the head), or
+// trc_head only; admin doesn't vote), a trade ready to finalize (the
+// head, or any trc member once a head's vote is among the approvals), or
 // a trade waiting on the consent of a team this member owns.
 function _trcWork(me) {
   const roles = new Set(me.roles || []);
@@ -1139,7 +1140,7 @@ function _trcWork(me) {
     if (['finalized', 'rejected', 'withdrawn'].includes(i.status)) return false;
     const consent = i.status === 'awaiting_consent'
       && (i.parties || []).some(p => owns.has(p) && !((i.consents || {})[p] || {}).consented);
-    const finalize = isHead && i.status === 'ready_to_finalize';
+    const finalize = (isHead || (isTrc && i.head_approved)) && i.status === 'ready_to_finalize';
     const ballot = isTrc && ['balloting', 'ready_to_finalize'].includes(i.status) && !(i.ballots || {})[me.name];
     return consent || finalize || ballot;
   }).length);
