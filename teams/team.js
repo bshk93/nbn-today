@@ -3496,17 +3496,18 @@ function buildRosterTable(rows, biosData, capLevels, currentOvr = {}, deadCapRow
     // a two-way player, and can put a player at a slot outside his listed
     // positions — both are the team's call in 2K, so both are shown as set.
     const rotationPool = augmented.filter(a => a.SLUG && !a._erc && (a._type === 'player' || a._type === 'two-way'));
-    const fromRotation = rotationFive(rotationPool, rotation);
-    const useRotation = !!fromRotation;
     // The auto five skips anyone Out; a saved rotation is the team's call.
-    const five = fromRotation || computeStartingFive(starterPool.filter(a => !isInjuredOut(a._injury)));
+    const healthy = starterPool.filter(a => !isInjuredOut(a._injury));
+    const fromRotation = rotationFive(rotationPool, rotation, healthy);
+    const useRotation = !!fromRotation;
+    const five = fromRotation || computeStartingFive(healthy);
     const started = new Set(five.filter(Boolean));
 
     const starterRows = five.map((p, i) => {
       const slot = DEPTH_SLOTS[i];
       if (p) return { ...p, _slot: slot, _group: 'starters' };
       return {
-        SLUG: '', OVR: '', _name: useRotation ? `No ${slot} set` : `No eligible ${slot}`, _pos: '—', _posList: [],
+        SLUG: '', OVR: '', _name: `No eligible ${slot}`, _pos: '—', _posList: [],
         _age: '', _type: 'player', _slot: slot, _group: 'starters', _emptySlot: true,
         _cap_holds: {}, _salaries: {}, _badges: [], _photo: '', _notes: '',
       };

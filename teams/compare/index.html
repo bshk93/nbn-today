@@ -148,7 +148,7 @@
                      OVR: (ovr || {})[s] || 0, dob: bios[s].dob }));
       const std = pool.filter(p => p.type === 'player');
       const top8 = [...std].sort((x, y) => y.OVR - x.OVR).slice(0, 8);
-      const five = rotationFive(pool, (rotations || {})[t]) || (std.length ? computeStartingFive(std) : []);
+      const five = rotationFive(pool, (rotations || {})[t], std) || (std.length ? computeStartingFive(std) : []);
       const today = new Date(nbnToday());
       const ages = std.map(p => p.dob && (today - new Date(p.dob)) / (365.25 * 864e5)).filter(Boolean);
 

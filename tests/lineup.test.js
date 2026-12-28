@@ -13,6 +13,7 @@
 //     changes nothing else (a C and a PF; a PG and a SG). Before this, the
 //     better one always took the earlier slot.
 //   - More total OVR still beats position fit.
+//   - A saved rotation's open slot goes to the best filler at that position.
 
 const fs = require('fs');
 const path = require('path');
@@ -21,7 +22,7 @@ const vm = require('vm');
 const g = { console };
 vm.createContext(g);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'teams', 'lineup.js'), 'utf8')
-  + '\nthis.computeStartingFive = computeStartingFive;', g);
+  + '\nthis.computeStartingFive = computeStartingFive; this.rotationFive = rotationFive;', g);
 
 let failed = 0;
 function check(label, got, want) {
@@ -60,6 +61,22 @@ check('more total OVR still beats position fit',
   five([p('pg', 80, ['PG', 'SG'], 'PG'), p('star', 95, ['PG', 'SG'], 'PG'), p('sg', 70, ['SG'], 'SG'),
         p('sf', 80, ['SF']), p('pf', 80, ['PF']), p('c', 80, ['C'])]),
   'star pg sf pf c');
+
+// UTA, 2026-12-28: the saved PG had been traded and the slot showed empty.
+const uta = [p('west', 81, ['PG', 'SG']), p('sf', 84, ['SF']), p('pf', 72, ['PF']), p('c', 73, ['C']),
+  p('pg2', 78, ['PG']), p('pg3', 76, ['PG'])];
+const rot = (rotation, players = uta, fillers = players) => {
+  const r = g.rotationFive(players, rotation, fillers);
+  return r && r.map(x => (x ? x.slug : '—')).join(' ');
+};
+check('a departed starter is replaced, the rest stay put',
+  rot({ PG: 'gone', SG: 'west', SF: 'sf', PF: 'pf', C: 'c' }), 'pg2 west sf pf c');
+check('a full rotation is left alone', rot({ PG: 'pg3', SG: 'west', SF: 'sf', PF: 'pf', C: 'c' }), 'pg3 west sf pf c');
+check('nobody eligible leaves the slot empty',
+  rot({ PG: 'pg2', SG: 'west', SF: 'sf', PF: 'pf', C: 'gone' }, uta.filter(x => x.slug !== 'c')), 'pg2 west sf pf —');
+check('a rotation naming no one is null', rot({ PG: 'gone' }), null);
+check('the filler is the original object',
+  g.rotationFive(uta, { SG: 'west' }, uta)[0] === uta[4], true);
 
 if (failed) { console.log(`\n${failed} failed`); process.exit(1); }
 console.log('\nall passed');
