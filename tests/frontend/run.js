@@ -144,6 +144,7 @@ const PAGES = [
   { path: '/',                        selector: '.dash-feed-row',  min: 5,  what: 'the merged league feed' },
   // The page list that used to sit below the dashboard is the site sidebar
   // now; the homepage is the one place every row of it must be reachable from.
+  { path: '/',                        selector: '#visitor-intro:not([hidden]) .ui-btn', min: 2, what: 'the welcome for a signed-out visitor: Join and Watch' },
   { path: '/',                        selector: '.sidebar .sb-row', min: 25, what: 'the site sidebar (hub sections fold League Office, About, Media and Games into one row each)' },
   // The rankings strip resolves the newest published edition across every
   // series and then fetches it — two chained calls, so it fails in ways the
