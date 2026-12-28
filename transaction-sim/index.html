@@ -44,11 +44,6 @@
     .check-status.err { color: var(--danger); }
 
     /* Transaction-type tabs */
-    .mode-tabs { display: flex; gap: 0.35rem; margin-bottom: 1.25rem; border-bottom: 1px solid var(--border); }
-    .mode-tab { background: none; border: none; border-bottom: 2px solid transparent; color: var(--text-muted); font-family: inherit; font-size: var(--text-sm); font-weight: 600; padding: 0.5rem 0.9rem; cursor: pointer; margin-bottom: -1px; }
-    .mode-tab:hover { color: var(--text-secondary); }
-    a.mode-tab { margin-left: auto; text-decoration: none; color: var(--link); }
-    .mode-tab.active { color: var(--text-primary); border-bottom-color: var(--accent); }
 
     /* Signing / offer-sheet form */
     .sign-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 1rem 1.25rem; margin-bottom: 0.75rem; }
@@ -126,11 +121,10 @@
       </div>
     </header>
 
-  <div class="mode-tabs" id="mode-tabs">
-    <button type="button" class="mode-tab active" data-mode="sign">FA Signing</button>
-    <button type="button" class="mode-tab" data-mode="offer_sheet">RFA Offer Sheet</button>
-    <button type="button" class="mode-tab" data-mode="extension">Extension</button>
-    <a class="mode-tab" href="/trade/">Trades: Trade Builder →</a>
+  <div class="ui-tabs" id="mode-tabs">
+    <button type="button" class="ui-tab mode-tab active" data-mode="sign">FA Signing</button>
+    <button type="button" class="ui-tab mode-tab" data-mode="offer_sheet">RFA Offer Sheet</button>
+    <button type="button" class="ui-tab mode-tab" data-mode="extension">Extension</button>
   </div>
 
 

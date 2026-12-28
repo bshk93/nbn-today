@@ -47,31 +47,6 @@
     .gate p { color: var(--text-muted); font-size: var(--text-base); line-height: 1.6; margin-bottom: 1rem; }
     .gate a { color: var(--link); font-size: var(--text-sm); }
 
-    /* ── tabs (same shape as teams/team.js) ──────────────────────────────── */
-    .tabs {
-      display: flex;
-      border-bottom: 1px solid var(--border);
-      margin-bottom: 1.5rem;
-      overflow-x: auto;
-      scrollbar-width: none;
-    }
-    .tabs::-webkit-scrollbar { display: none; }
-    .tab {
-      background: none;
-      border: none;
-      border-bottom: 2px solid transparent;
-      color: var(--text-muted);
-      cursor: pointer;
-      font-size: var(--text-base);
-      font-weight: 500;
-      padding: 0.6rem 1.25rem;
-      font-family: inherit;
-      transition: color 0.12s;
-      margin-bottom: -1px;
-      white-space: nowrap;
-    }
-    .tab:hover { color: var(--text-secondary); }
-    .tab.active { color: var(--text-primary); border-bottom-color: var(--accent); font-weight: 600; }
     .tab-panel.hidden { display: none; }
 
     .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; margin-bottom: 0.9rem; }
@@ -427,6 +402,7 @@
     .cd-cs .cs-cards-grid > div { break-inside: avoid; }
     @media (max-width: 560px) { .mine-teams { grid-template-columns: 1fr; } }
 
+    #pickem-lock[hidden] { display: none; }   /* its display:flex beat [hidden]: an empty box over the tabs */
     .tab-badge[hidden] { display: none; }
     .tab-badge {
       display: inline-block; min-width: 1.1rem; margin-left: 0.35rem; padding: 0 0.35rem;
@@ -604,12 +580,12 @@
 
     <div id="app" hidden>
       <div id="pickem-lock" hidden></div>
-      <div class="tabs">
-        <button class="tab active" data-tab="mine">My games<span class="tab-badge" id="mine-tab-badge" hidden></span></button>
-        <button class="tab" data-tab="claim">Claim Games</button>
-        <button class="tab" data-tab="coaching">Coaching Settings<span class="tab-badge" id="coaching-tab-badge" hidden></span></button>
-        <button class="tab" data-tab="moves">Roster Moves<span class="tab-badge" id="moves-tab-badge" hidden></span></button>
-        <button class="tab" data-tab="planner">Planner</button>
+      <div class="ui-tabs">
+        <button class="ui-tab tab active" data-tab="mine">My Games<span class="tab-badge" id="mine-tab-badge" hidden></span></button>
+        <button class="ui-tab tab" data-tab="claim">Claim Games</button>
+        <button class="ui-tab tab" data-tab="coaching">Coaching Settings<span class="tab-badge" id="coaching-tab-badge" hidden></span></button>
+        <button class="ui-tab tab" data-tab="moves">Roster Moves<span class="tab-badge" id="moves-tab-badge" hidden></span></button>
+        <button class="ui-tab tab" data-tab="planner">Planner</button>
       </div>
 
       <div class="tab-panel" id="tab-mine">

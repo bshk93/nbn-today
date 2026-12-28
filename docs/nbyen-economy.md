@@ -154,7 +154,7 @@ Added 2026-09-25. The Futures tab on `/bet`; code in
 - **Voiding a market** refunds each member what they put in, net of what they
   took out by selling. Fees are refunded too.
 - **Each market shows its own result**, and `GET /api/markets/house` sums them.
-  `/nbyen` has a "Futures traders, net" tile. Ledger kinds are `market_buy`,
+  `/nbyen` has a "Futures traders" figure on its Breakdown tab. Ledger kinds are `market_buy`,
   `market_sell`, `market_payout` and `market_refund`.
 - **Opening odds can come from power rankings.** "Fill with all 30 teams" on
   the new-market form weights each team from the latest published edition, by

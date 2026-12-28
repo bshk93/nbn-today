@@ -594,34 +594,7 @@
 
     /* ── Compliance tab ───────────────────────────────────────────── */
     
-                .asof { color: var(--text-dim); font-size: var(--text-xs); margin-top: 0.35rem; }
-
-    /* Summary tiles — one per condition anyone is actually in, plus a clean
-       count. Clicking one filters the table to exactly those teams. */
-    .tiles {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
-      gap: 0.6rem;
-      margin: 1.25rem 0;
-    }
-    .tile {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 0.7rem 0.85rem;
-      cursor: pointer;
-      text-align: left;
-      font-family: inherit;
-      color: var(--text-secondary);
-      transition: border-color 0.12s;
-    }
-    .tile:hover { border-color: var(--muted-border); }
-    .tile[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-panel-bg); }
-    .tile-count { font-size: var(--text-lg); font-weight: 700; line-height: 1.1; color: var(--text-primary); }
-    .tile-label { font-size: var(--text-xs); margin-top: 0.15rem; line-height: 1.3; }
-    .tile.violation .tile-count { color: var(--danger); }
-    .tile.caution .tile-count { color: var(--gold); }
-    .tile.ok .tile-count { color: var(--success); }
+                .asof { color: var(--text-dim); font-size: var(--text-xs); margin: 0.35rem 0 var(--space-3); }
 
         #panel-compliance table { width: 100%; border-collapse: collapse; }
     #panel-compliance tbody td {
@@ -712,7 +685,9 @@
     <div class="tab-panel" id="panel-compliance">
       <div class="asof" id="comp-asof"></div>
 
-      <div class="tiles" id="comp-tiles"></div>
+      <!-- One figure per condition anyone is in, plus a clean count. Clicking one
+           filters the table to exactly those teams. -->
+      <div class="ui-stats" id="comp-tiles"></div>
 
       <div class="ui-table-wrap">
         <div id="comp-status">Loading…</div>
@@ -1857,10 +1832,9 @@
     wrap.textContent = '';
     tiles.forEach(t => {
       const b = document.createElement('button');
-      b.className = 'tile ' + t.tone;
+      b.className = 'ui-stat ' + ({ violation: 'ui-stat--bad', caution: 'ui-stat--warn', ok: 'ui-stat--good' }[t.tone] || '');
       b.setAttribute('aria-pressed', String(filter === t.code));
-      b.innerHTML = `<div class="tile-count">${t.count}</div>`
-        + `<div class="tile-label">${esc(t.label)}</div>`;
+      b.innerHTML = `<b>${t.count}</b><span>${esc(t.label)}</span>`;
       b.addEventListener('click', () => {
         filter = filter === t.code ? null : t.code;
         render();

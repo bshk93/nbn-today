@@ -38,16 +38,10 @@
   <link rel="manifest" href="/site.webmanifest">
   <!-- /NBN:og -->
   <style>
-    .totals { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-bottom: var(--space-4); }
-    .total-tile { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: var(--space-3) var(--space-4); min-width: 9rem; }
-    .total-tile .lbl { font-size: var(--text-xs); color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.06em; }
-    .total-tile .val { font-size: var(--text-lg); font-weight: 700; color: var(--gold); font-variant-numeric: tabular-nums; }
-    .total-tile .sub { font-size: var(--text-xs); color: var(--text-muted); }
-
     .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-    .pos { color: var(--success); }
-    .neg { color: var(--danger); }
-    .bal { color: var(--gold); font-weight: 600; }
+    .pos, .ui-table .pos { color: var(--success); }
+    .neg, .ui-table .neg { color: var(--danger); }
+    .bal { color: var(--text-primary); font-weight: 600; }
     .dim { color: var(--text-muted); }
     .ts { color: var(--text-muted); font-size: var(--text-xs); white-space: nowrap; }
     .kind { font-size: var(--text-xs); color: var(--text-secondary); white-space: nowrap; }
@@ -105,7 +99,7 @@
   <p class="note">$10 = one stream = NB¥1,000. You earn it from donations,
     Twitch subs and winning bets, and spend it on bets, futures, Wall Street and buying a stream.</p>
 
-  <div class="totals" id="totals"></div>
+  <div class="ui-stats ui-stats--lead" id="totals"></div>
 
   <div class="ui-tabs" role="tablist">
     <button class="ui-tab active" data-tab="balances">Balances</button>
@@ -170,28 +164,38 @@ window.addEventListener('popstate', () => {
   setTab(member || location.hash === '#history' ? 'history' : location.hash === '#breakdown' ? 'breakdown' : 'balances', 'none');
 });
 
+const stat = (value, label, sub, tone) =>
+  `<div class="ui-stat${tone ? ' ui-stat--' + tone : ''}"><b>${value}</b><span>${label}</span>${sub ? `<small>${sub}</small>` : ''}</div>`;
+
+// How much there is, and where it sits. Where it came from is the Breakdown tab.
 function renderTotals() {
+  const held = GAMES.reduce((t, g) => t + (summary[g.key + '_total'] || 0), 0);
+  document.getElementById('totals').innerHTML =
+    stat(fmt(summary.total), 'In wallets', 'ready to spend')
+    + stat(fmt(held), 'Tied up', GAMES.filter(g => summary[g.key + '_total'])
+      .map(g => `${fmt(summary[g.key + '_total'])} in ${g.label.toLowerCase()}`).join(', '));
+}
+
+function flowsHtml() {
   const k = summary.by_kind;
-  const tile = (lbl, val, sub) =>
-    `<div class="total-tile"><div class="lbl">${lbl}</div><div class="val">${val}</div>${sub ? `<div class="sub">${sub}</div>` : ''}</div>`;
   // Per source, not per kind: an adjustment that undid a bad donation is
   // counted against Donations (routers/nbyen.py CORRECTS).
   const src = Object.fromEntries((summary.sources || []).map(s => [s.key, s.total]));
   const streams = -(src.streams ?? ((k.stream_purchase || 0) + (k.stream_refund || 0)));
-  const held = GAMES.reduce((t, g) => t + (summary[g.key + '_total'] || 0), 0);
   // A game's net is everything it moved plus what's still held in it, so an
   // open position isn't read as a loss. Same sum as each member's P&L.
-  const net = g => summary.balances.reduce((t, r) => t + (r.pnl?.[g] || 0), 0);
-  document.getElementById('totals').innerHTML =
-    tile('In wallets', fmt(summary.total)) +
-    (held ? tile('Held', fmt(held), GAMES.filter(g => summary[g.key + '_total'])
-      .map(g => `${g.label.toLowerCase()} ${fmt(summary[g.key + '_total'])}`).join(' · ')) : '') +
-    tile('From donations', fmt(src.donations ?? k.donation ?? 0), 'NB¥100 per $1') +
-    tile('From Twitch subs', fmt(src.twitch ?? k.twitch_sub ?? 0)) +
-    tile('Spent on streams', fmt(streams), `${Math.round(streams / 1000)} bought`) +
-    tile('Bettors, net', signed(net('bets')), 'open bets at their stake') +
-    tile('Futures traders, net', signed(net('futures')), 'open shares at current prices') +
-    tile('Wall Street traders, net', signed(net('stocks')), 'fees included');
+  const net = (g, label, sub) => {
+    const v = summary.balances.reduce((t, r) => t + (r.pnl?.[g] || 0), 0);
+    return stat(signed(v), label, sub, v > 0 ? 'good' : v < 0 ? 'bad' : '');
+  };
+  return `<h2 class="ui-section-title">League totals</h2><div class="ui-stats">`
+    + stat(fmt(src.donations ?? k.donation ?? 0), 'Donations', 'NB¥100 per $1')
+    + stat(fmt(src.twitch ?? k.twitch_sub ?? 0), 'Twitch subs')
+    + stat(fmt(streams), 'Spent on streams', `${Math.round(streams / 1000)} bought`)
+    + net('bets', 'Bettors', 'net, open bets at stake')
+    + net('futures', 'Futures traders', 'net, at current prices')
+    + net('stocks', 'Wall Street', 'net, fees included')
+    + '</div><h2 class="ui-section-title">By member</h2>';
 }
 
 function render() {
@@ -253,7 +257,7 @@ function renderBreakdown() {
   const kindTip = s => s.kinds.map(k => KIND_LABEL[k] || k).join(', ');
   const total = rows.reduce((t, r) => t + r.net_worth, 0);
   const content = document.getElementById('content');
-  content.innerHTML = `<div class="ui-table-wrap"><table class="ui-table">
+  content.innerHTML = flowsHtml() + `<div class="ui-table-wrap"><table class="ui-table">
     <thead><tr><th class="sticky sortable ${bdSort === 'name' ? 'sorted' : ''}" data-sort="name">Member</th>
       ${cols.map(s => th(s.key, esc(s.label), kindTip(s))).join('')}
       ${th('net_worth', 'Net worth')}</tr></thead>

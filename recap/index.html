@@ -47,34 +47,37 @@
       color: white;
     }
     .rc-band img { width: 88px; height: 88px; padding: 10px; border-radius: 50%; background: white; flex-shrink: 0; }
-    .rc-season { font-size: var(--text-sm); font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: rgba(255,255,255,0.8); }
-    .rc-name { font-family: var(--font-display); font-size: var(--text-2xl); font-weight: 700; line-height: 1.05; }
+    .rc-season { font-family: var(--font-display); font-size: var(--text-md); font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: rgba(255,255,255,0.8); }
+    .rc-name { font-family: var(--font-display); font-size: var(--text-2xl); font-weight: 700; line-height: 1.05; text-transform: uppercase; }
     .rc-name a { color: inherit; text-decoration: none; }
     .rc-result { margin-top: var(--space-1); font-size: var(--text-md); color: rgba(255,255,255,0.9); }
-    .rc-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: var(--space-3); margin-bottom: var(--space-5); }
-    .rc-tile { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: var(--space-3) var(--space-4); }
-    .rc-tile span { display: block; font-size: var(--text-xs); color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.06em; }
-    .rc-tile b { display: block; margin-top: 2px; font-family: var(--font-display); font-size: var(--text-lg); color: var(--text-primary); font-variant-numeric: tabular-nums; }
-    .rc-tile small { display: block; font-size: var(--text-xs); color: var(--text-muted); }
-    .rc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: var(--space-4); }
-    .rc-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: var(--space-4) var(--space-5); min-width: 0; }
-    .rc-card h2 { font-size: var(--text-md); font-weight: 600; color: var(--text-primary); margin-bottom: var(--space-3); }
-    .rc-row { display: flex; align-items: baseline; gap: var(--space-3); padding: var(--space-2) 0; border-top: 1px solid var(--border-subtle); color: var(--text-secondary); font-size: var(--text-sm); text-decoration: none; }
-    .rc-row:first-of-type { border-top: none; padding-top: 0; }
-    a.rc-row:hover .rc-main { color: var(--link); }
+    /* The season's one big moment, set as a headline. */
+    .rc-lead { margin-bottom: var(--space-6); }
+    .rc-lead h2 { margin-bottom: var(--space-1); }
+    .rc-lead a { display: block; color: inherit; text-decoration: none; }
+    .rc-lead-line { font-family: var(--font-display); font-size: var(--text-2xl); font-weight: 700; line-height: 1.05; text-transform: uppercase; color: var(--text-primary); }
+    .rc-lead a:hover .rc-lead-line { color: var(--link); }
+    .rc-lead p { margin-top: var(--space-2); max-width: 44rem; font-size: var(--text-md); line-height: 1.5; color: var(--text-secondary); }
+    .rc-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-6); align-items: start; margin-bottom: var(--space-6); }
+    .rc-list { border-top: 2px solid var(--text-primary); }
+    .rc-list + .rc-list { margin-top: var(--space-5); }
+    .rc-row { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) 0; border-bottom: 1px solid var(--border-subtle); color: var(--text-secondary); font-size: var(--text-base); text-decoration: none; }
+    a.rc-row:hover { background: var(--bg-hover); text-decoration: none; }
     .rc-main { flex: 1; min-width: 0; }
     .rc-main b { color: var(--text-primary); font-weight: 600; }
-    .rc-sub { display: block; font-size: var(--text-xs); color: var(--text-muted); }
-    .rc-num { font-variant-numeric: tabular-nums; color: var(--text-primary); font-weight: 600; white-space: nowrap; }
-    .rc-hero { font-size: var(--text-md); color: var(--text-primary); }
-    .rc-hero b { font-size: var(--text-lg); }
-    .rc-row img.rc-logo { width: 18px; height: 18px; object-fit: contain; align-self: center; }
-    .rc-empty { font-size: var(--text-sm); color: var(--text-muted); }
+    a.rc-row:hover .rc-main b { color: var(--link); }
+    .rc-sub { display: block; font-size: var(--text-sm); color: var(--text-muted); }
+    .rc-note { margin-top: var(--space-2); font-size: var(--text-xs); color: var(--text-muted); }
+    .rc-num { font-family: var(--font-display); font-size: var(--text-lg); font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; color: var(--text-primary); white-space: nowrap; }
+    .rc-line { display: grid; grid-template-columns: repeat(3, 2.75rem); text-align: right; }
+    .rc-head { padding: var(--space-1) 0; font-family: var(--font-display); font-size: var(--text-sm); font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-muted); }
+    .rc-row img.rc-logo { width: 22px; height: 22px; object-fit: contain; }
+    .rc-empty { padding: var(--space-3) 0; font-size: var(--text-sm); color: var(--text-muted); }
+    @media (max-width: 760px) { .rc-cols { grid-template-columns: 1fr; } }
     @media (max-width: 520px) {
-      .rc-grid { grid-template-columns: 1fr; }
       .rc-band { padding: var(--space-5) var(--space-4); gap: var(--space-4); }
       .rc-band img { width: 64px; height: 64px; }
-      .rc-name { font-size: var(--text-xl); }
+      .rc-name, .rc-lead-line { font-size: var(--text-xl); }
     }
   </style>
 </head>
@@ -246,50 +249,56 @@
         </div>
       </div>`;
 
-      const diff = +row.DIFF;
-      html += `<div class="rc-tiles">
-        <div class="rc-tile"><span>Record</span><b>${row.W}–${row.L}</b><small>${(+row.PCT).toFixed(3).replace(/^0/, '')}</small></div>
-        <div class="rc-tile"><span>Point diff</span><b>${diff >= 0 ? '+' : ''}${f1(diff)}</b><small>${f1(row.PPG)} for · ${f1(row.OPPG)} against</small></div>
-        <div class="rc-tile"><span>Longest win streak</span><b>${best}</b><small>${bestEnd ? `ended ${shortDate(bestEnd)}` : '—'}</small></div>
-        <div class="rc-tile"><span>Longest skid</span><b>${worst}</b><small>losses in a row</small></div>
-        ${po.length ? `<div class="rc-tile"><span>Playoffs</span><b>${po.filter(g => side(g).us > side(g).them).length}–${po.filter(g => side(g).us < side(g).them).length}</b><small>${esc(result)}</small></div>` : ''}
-      </div><div class="rc-grid">`;
-
-      // Best game
+      // The page reads top to bottom as the season went: the headline game,
+      // the numbers, the regular season, the playoffs, then awards and trades.
       const top = highs?.board?.rows?.[0];
       if (top) {
         const L = top.line;
         const away = top.home ? top.opp : top.team, home = top.home ? top.team : top.opp;
-        html += `<section class="rc-card"><h2>Game of the season</h2>
-          <a class="rc-row rc-hero" href="${top.playoff ? `/nbntv-classics/?game=${top.date}_${encodeURIComponent(top.slug)}&team=${team}` : boxHref({ date: top.date, away_team: away, home_team: home })}">
-            <span class="rc-main"><b>${esc(nbnPlayerName(top.player))}</b>: ${L.P} pts, ${L.R} reb, ${L.A} ast
-              <span class="rc-sub">${top.home ? 'vs' : '@'} ${esc(top.opp)} · ${shortDate(top.date)}${top.playoff ? ' · playoffs' : ''} · ${top.wl} ${top.team_pts}–${top.opp_pts} · Game Score ${f1(L.GMSC)}</span></span>
-          </a></section>`;
+        const href = top.playoff ? `/nbntv-classics/?game=${top.date}_${encodeURIComponent(top.slug)}&team=${team}`
+          : boxHref({ date: top.date, away_team: away, home_team: home });
+        html += `<section class="rc-lead">
+          <h2 class="ui-kicker">Game of the season</h2>
+          <a href="${href}"><div class="rc-lead-line">${esc(nbnPlayerName(top.player))}, ${L.P} points</div></a>
+          <p>${L.R} rebounds and ${L.A} assists ${top.home ? 'at home against' : 'away to'} the ${esc(TEAM_LIST[top.opp] || top.opp)} on ${shortDate(top.date)}${top.playoff ? ', in the playoffs' : ''}. ${esc(team)} ${top.wl === 'W' ? 'won' : 'lost'} ${top.team_pts}–${top.opp_pts}.</p>
+        </section>`;
       }
 
-      // Leaders
-      html += `<section class="rc-card"><h2>Who carried them</h2>${mine.slice(0, 4).map(r => `
-        <a class="rc-row" href="/players/?p=${encodeURIComponent(r.SLUG)}">
-          <span class="rc-main"><b>${esc(nbnPlayerName(r.PLAYER))}</b>
-            <span class="rc-sub">${r.G} games · ${f1(r.MIN / r.G)} min</span></span>
-          <span class="rc-num">${f1(r.PTS / r.G)} / ${f1(r.REB / r.G)} / ${f1(r.AST / r.G)}</span>
-        </a>`).join('') || '<div class="rc-empty">No games on file.</div>'}
-        ${mine.length ? '<span class="rc-sub" style="margin-top:var(--space-2)">pts / reb / ast per game, ranked by total Game Score</span>' : ''}</section>`;
+      const diff = +row.DIFF;
+      const stat = (value, label, sub) => `<div class="ui-stat"><b>${value}</b><span>${label}</span><small>${sub}</small></div>`;
+      html += `<div class="ui-stats">
+        ${stat(`${row.W}–${row.L}`, 'Record', (+row.PCT).toFixed(3).replace(/^0/, ''))}
+        ${stat(`${diff > 0 ? '+' : ''}${f1(diff)}`, 'Point diff', `${f1(row.PPG)} for, ${f1(row.OPPG)} against`)}
+        ${stat(best, 'Win streak', bestEnd ? `ended ${shortDate(bestEnd)}` : 'longest')}
+        ${stat(worst, 'Losing streak', 'longest')}
+        ${po.length ? stat(`${po.filter(g => side(g).us > side(g).them).length}–${po.filter(g => side(g).us < side(g).them).length}`, 'Playoffs', esc(result)) : ''}
+      </div>`;
 
-      // Results
+      const section = (title, body) => `<section><h2 class="ui-section-title">${title}</h2>${body}</section>`;
+      const list = rows => `<div class="rc-list">${rows}</div>`;
+      const lineHead = '<div class="rc-row rc-head"><span class="rc-main">Per game</span><span class="rc-line"><span>Pts</span><span>Reb</span><span>Ast</span></span></div>';
+      const line = r => `<span class="rc-num rc-line"><span>${f1(r.PTS / r.G)}</span><span>${f1(r.REB / r.G)}</span><span>${f1(r.AST / r.G)}</span></span>`;
+
+      // Regular season: results beside the players who led it
       const gameRow = (label, g) => g ? `<a class="rc-row" href="${boxHref(g)}">${logo(g.opp)}
-          <span class="rc-main"><b>${label}</b> ${g.home ? 'vs' : '@'} ${esc(g.opp)}<span class="rc-sub">${shortDate(g.date)}</span></span>
+          <span class="rc-main"><b>${label}</b><span class="rc-sub">${g.home ? 'vs' : '@'} ${esc(g.opp)}, ${shortDate(g.date)}</span></span>
           <span class="rc-num">${g.us}–${g.them}</span></a>` : '';
       const oppRow = (label, e) => e ? `<a class="rc-row" href="/teams/${e[0]}/">${logo(e[0])}
-          <span class="rc-main"><b>${label}</b> ${esc(TEAM_LIST[e[0]] || e[0])}</span>
+          <span class="rc-main"><b>${label}</b><span class="rc-sub">${esc(TEAM_LIST[e[0]] || e[0])}</span></span>
           <span class="rc-num">${e[1].w}–${e[1].l}</span></a>` : '';
-      const resultsHtml = gameRow('Biggest win', bigWin) + gameRow('Toughest loss', badLoss)
-        + oppRow('Owned', owned) + (nemesis && nemesis !== owned ? oppRow('Nemesis', nemesis) : '');
-      if (resultsHtml) html += `<section class="rc-card"><h2>Results</h2>${resultsHtml}</section>`;
+      const resultsHtml = gameRow('Biggest win', bigWin) + gameRow('Worst loss', badLoss)
+        + oppRow('Best record against', owned) + (nemesis && nemesis !== owned ? oppRow('Worst record against', nemesis) : '');
+      html += `<div class="rc-cols">
+        ${resultsHtml ? section('Regular season', list(resultsHtml)) : ''}
+        ${section('Leaders', mine.length ? list(lineHead + mine.slice(0, 4).map(r => `
+          <a class="rc-row" href="/players/?p=${encodeURIComponent(r.SLUG)}">
+            <span class="rc-main"><b>${esc(nbnPlayerName(r.PLAYER))}</b><span class="rc-sub">${r.G} games, ${f1(r.MIN / r.G)} min</span></span>${line(r)}
+          </a>`).join('')) + '<p class="rc-note">Ordered by total Game Score.</p>' : list('<div class="rc-empty">No games on file.</div>'))}
+      </div>`;
 
-      // Playoff leaders
+      // Playoffs: the series beside the players. Each series links to its
+      // NBNTV Classics page once somebody has won it.
       if (poMine.length) {
-        // Each series, linked to its NBNTV Classics page once somebody has won it.
         const rounds = new Map();
         po.forEach(g => {
           const { opp, us, them } = side(g), s = rounds.get(opp) || { w: 0, l: 0 };
@@ -298,34 +307,34 @@
         });
         const seriesRows = [...rounds].map(([opp, s], i) => {
           const over = Math.max(s.w, s.l) >= 4;
-          const row = `${logo(opp)}<span class="rc-main"><b>${['First round', 'Conference semifinals', 'Conference finals', 'Finals'][i] || 'Playoffs'}</b> ${esc(TEAM_LIST[opp] || opp)}</span><span class="rc-num">${s.w}–${s.l}</span>`;
+          const row = `${logo(opp)}<span class="rc-main"><b>${['First round', 'Conference semifinals', 'Conference finals', 'Finals'][i] || 'Playoffs'}</b><span class="rc-sub">${esc(TEAM_LIST[opp] || opp)}</span></span><span class="rc-num">${s.w}–${s.l}</span>`;
           return over ? `<a class="rc-row" href="/nbntv-classics/?series=${season}_${[team, opp].sort().join('_')}">${row}</a>` : `<div class="rc-row">${row}</div>`;
         }).join('');
-        html += `<section class="rc-card"><h2>In the playoffs</h2>${seriesRows}${poMine.slice(0, 3).map(r => `
-          <a class="rc-row" href="/nbntv-classics/?run=${season}_${encodeURIComponent(r.SLUG)}">
-            <span class="rc-main"><b>${esc(nbnPlayerName(r.PLAYER))}</b><span class="rc-sub">${r.G} games</span></span>
-            <span class="rc-num">${f1(r.PTS / r.G)} / ${f1(r.REB / r.G)} / ${f1(r.AST / r.G)}</span>
-          </a>`).join('')}</section>`;
+        html += `<div class="rc-cols">
+          ${seriesRows ? section('Playoffs', list(seriesRows)) : ''}
+          ${section('Playoff leaders', list(lineHead + poMine.slice(0, 4).map(r => `
+            <a class="rc-row" href="/nbntv-classics/?run=${season}_${encodeURIComponent(r.SLUG)}">
+              <span class="rc-main"><b>${esc(nbnPlayerName(r.PLAYER))}</b><span class="rc-sub">${r.G} games</span></span>${line(r)}
+            </a>`).join('')))}
+        </div>`;
       }
 
-      // Awards
-      if (myAwards.length) {
-        const by = {};
-        myAwards.forEach(a => { (by[a.SLUG] = by[a.SLUG] || { name: a.PLAYER, list: [] }).list.push(a.AWARD); });
-        html += `<section class="rc-card"><h2>Honours</h2>${Object.entries(by).map(([slug, v]) => `
-          <a class="rc-row" href="/players/?p=${encodeURIComponent(slug)}">
-            <span class="rc-main"><b>${esc(nbnPlayerName(v.name))}</b><span class="rc-sub">${esc(v.list.join(' · '))}</span></span>
-          </a>`).join('')}</section>`;
-      }
-
-      // Trades
+      // Awards beside trades
+      const by = {};
+      myAwards.forEach(a => { (by[a.SLUG] = by[a.SLUG] || { name: a.PLAYER, list: [] }).list.push(a.AWARD); });
+      const awardRows = Object.entries(by).map(([slug, v]) => `
+        <a class="rc-row" href="/players/?p=${encodeURIComponent(slug)}">
+          <span class="rc-main"><b>${esc(nbnPlayerName(v.name))}</b><span class="rc-sub">${esc(v.list.join(', '))}</span></span>
+        </a>`).join('');
       const tradeRows = trades.map(t => {
         const h = FeedTypes.headline(t, ctx);
         return h ? `<a class="rc-row" href="/transactions"><span class="rc-main">${h.html}<span class="rc-sub">${shortDate(t.date)}, ${t.date.slice(0, 4)}</span></span></a>` : '';
-      }).filter(Boolean);
-      html += `<section class="rc-card"><h2>Trades</h2>${tradeRows.join('') || '<div class="rc-empty">No trades this league year.</div>'}</section>`;
+      }).join('');
+      html += `<div class="rc-cols">
+        ${awardRows ? section('Awards', list(awardRows)) : ''}
+        ${section('Trades', list(tradeRows || '<div class="rc-empty">No trades this league year.</div>'))}
+      </div>`;
 
-      html += '</div>';
       content.innerHTML = html;
     }
 

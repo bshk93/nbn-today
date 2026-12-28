@@ -129,6 +129,9 @@
 .ui-tab.active,
 .ui-tab[aria-selected="true"] { color: var(--text-primary); border-bottom-color: var(--accent); }
 
+/* How many are in a tab: "Submitted 5". */
+.ui-tab .tab-count { margin-left: 0.15rem; color: var(--text-muted); font-weight: 500; }
+
 /* ── Segmented control (views of the same data) ─────────────────────────── */
 /*   <div class="ui-segmented" role="group">
        <button class="active" aria-pressed="true">Rosters</button>
@@ -190,6 +193,12 @@
   color: var(--text-primary);
   margin-bottom: var(--space-3);
 }
+
+/* A section title with its links or its switch on the same line, and an
+   optional muted <small> inside the title ("Market map  Dec 27"). */
+.ui-section-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-4); margin-bottom: var(--space-3); }
+.ui-section-head .ui-section-title { margin-bottom: 0; }
+.ui-section-title small { margin-left: var(--space-2); font-family: var(--font-sans); font-size: var(--text-sm); font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--text-muted); }
 
 /* ── Linked heading ─────────────────────────────────────────────────────── */
 /* A heading that is also the way to its full page, instead of a "See all →"
@@ -255,6 +264,7 @@
   background: none; border: 0; border-top: 2px solid var(--text-primary); border-radius: 0;
   font: inherit; color: inherit; text-align: left; cursor: pointer;
 }
+a.ui-leader:hover { text-decoration: none; }
 .ui-leader[aria-pressed="true"] { border-top-color: var(--accent); }
 .ui-leader:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .ui-leader-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-2); margin-bottom: var(--space-1); }
@@ -283,6 +293,48 @@
   .ui-leader-head { flex-direction: column; gap: 0; }
 }
 
+/* ── Figures ────────────────────────────────────────────────────────────── */
+/* A row of headline numbers: the figure in the display face, its label under
+   it, an optional note. Ruled like a section, not boxed one by one. The one
+   way to show a set of figures; don't draw another stat tile.
+     <div class="ui-stats">
+       <div class="ui-stat"><b>58–24</b><span>Record</span><small>.707</small></div>
+     </div>
+   A tone (--good, --bad, --warn) only when the number is good or bad news.
+   A figure that filters is a <button class="ui-stat"> with aria-pressed.
+   ui-stats--lead: one or two figures that open a page.                      */
+.ui-stats {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr)); gap: 0 var(--space-5);
+  margin-bottom: var(--space-6); border-top: 2px solid var(--text-primary); border-bottom: 1px solid var(--border);
+}
+.ui-stat {
+  min-width: 0; padding: var(--space-3) 0; margin: 0;
+  background: none; border: 0; font: inherit; color: inherit; text-align: left;
+}
+.ui-stat > b {
+  display: block; font-family: var(--font-display); font-size: var(--text-xl); font-weight: 700; line-height: 1;
+  font-variant-numeric: tabular-nums; color: var(--text-primary);
+}
+.ui-stat > b small { margin-left: 0.2rem; font-size: var(--text-base); font-weight: 600; color: var(--text-muted); }
+.ui-stat > span {
+  display: block; margin-top: var(--space-1); font-family: var(--font-display); font-size: var(--text-sm); font-weight: 600;
+  letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-secondary);
+}
+.ui-stat > small { display: block; margin-top: 0.15rem; font-size: var(--text-xs); line-height: 1.4; color: var(--text-muted); }
+.ui-stat--good > b { color: var(--success); }
+.ui-stat--bad > b { color: var(--danger); }
+.ui-stat--warn > b { color: var(--gold); }
+button.ui-stat { cursor: pointer; }
+button.ui-stat:hover > span { color: var(--link); }
+button.ui-stat[aria-pressed="true"] { box-shadow: inset 0 -3px var(--accent); }
+button.ui-stat[aria-pressed="true"] > span { color: var(--text-primary); }
+.ui-stats--lead { grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); }
+.ui-stats--lead .ui-stat > b { font-size: var(--text-2xl); }
+@media (max-width: 480px) {
+  .ui-stats { grid-template-columns: repeat(auto-fit, minmax(6.25rem, 1fr)); gap: 0 var(--space-4); }
+  .ui-stats--lead { grid-template-columns: 1fr; }
+}
+
 /* ── Card ───────────────────────────────────────────────────────────────── */
 /* A surface, for things that are one object (a game, a player, a form).
    Not for every section: a section is a .ui-section-title and some space. */
@@ -301,9 +353,9 @@
   display: flex; flex-direction: column; gap: 0.6rem;
   background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius);
   padding: 1.75rem; color: inherit; text-decoration: none;
-  transition: background 0.15s, border-color 0.15s, transform 0.15s;
+  transition: background 0.15s, border-color 0.15s;
 }
-.ui-hub-card:hover { background: var(--bg-hover); border-color: var(--muted-border); transform: translateY(-2px); text-decoration: none; }
+.ui-hub-card:hover { background: var(--bg-hover); border-color: var(--muted-border); text-decoration: none; }
 .ui-hub-card[hidden] { display: none; }
 .ui-hub-icon .ni { width: 1.6rem; height: 1.6rem; }
 .ui-hub-title { font-size: var(--text-md); font-weight: 600; }

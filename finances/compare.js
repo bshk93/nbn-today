@@ -20,17 +20,12 @@
 (function () {
   const MAX = 8;
   const css = `
-  .cmp { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 0.85rem 1.1rem; margin-bottom: 1.5rem; }
-  .cmp-hdr { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.6rem; }
-  .cmp-title { font-size: var(--text-xs); color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.08em; font-weight: 600; }
-  .cmp-modes { display: flex; gap: 2px; background: var(--bg-page); border-radius: var(--radius-sm); padding: 2px; }
-  .cmp-modes button { background: none; border: none; color: var(--text-muted); padding: 0.2rem 0.55rem; border-radius: var(--radius-sm); cursor: pointer; font-size: var(--text-xs); font-weight: 600; }
-  .cmp-modes button.active { background: var(--border); color: var(--text-primary); }
+  .cmp { margin-bottom: var(--space-6); padding-top: var(--space-3); border-top: 2px solid var(--text-primary); }
   .cmp-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; margin-bottom: 0.5rem; }
   .cmp-chip { display: inline-flex; align-items: center; gap: 0.35rem; background: var(--bg-page); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 0.1rem 0.25rem 0.1rem 0.55rem; font-size: var(--text-sm); }
   .cmp-chip i { display: inline-block; width: 0.9rem; height: 0; border-top: 3px solid; }
   .cmp-chip .cmp-ix { font-weight: 700; }
-  .cmp-chip b { font-family: var(--font-mono); font-weight: 600; font-size: var(--text-xs); }
+  .cmp-chip b { font-variant-numeric: tabular-nums; font-weight: 600; font-size: var(--text-xs); }
   .cmp-chip button { background: none; border: none; color: var(--text-muted); cursor: pointer; padding: 0 0.25rem; font-size: var(--text-sm); line-height: 1; }
   .cmp-chip button:hover { color: var(--text-primary); }
   .cmp-chips select { height: 26px; font-size: var(--text-sm); }
@@ -153,9 +148,9 @@
           </select>`
         : '';
       el.innerHTML = `<div class="cmp" id="compare">
-        <div class="cmp-hdr">
-          <span class="cmp-title">Compare</span>
-          <div class="cmp-modes">
+        <div class="ui-section-head">
+          <h2 class="ui-section-title">Compare</h2>
+          <div class="ui-segmented">
             <button data-mode="pct" class="${mode === 'pct' ? 'active' : ''}" title="Change since opening night">% change</button>
             <button data-mode="yen" class="${mode === 'yen' ? 'active' : ''}" title="Share price">NB¥</button>
           </div>
