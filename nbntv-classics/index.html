@@ -65,12 +65,20 @@
       color: white; background: var(--team-primary); border-bottom: 5px solid var(--team-accent);
     }
     .cl-mark { position: absolute; right: 18%; top: 50%; width: 15rem; height: 15rem; object-fit: contain; transform: translateY(-50%); opacity: 0.16; }
-    .cl-fig { position: relative; font-family: var(--font-display); font-weight: 700; line-height: 0.85; padding-bottom: var(--space-3); }
+    .cl-fig { position: relative; z-index: 1; font-family: var(--font-display); font-weight: 700; line-height: 0.85; padding-bottom: var(--space-3); }
     .cl-fig > small { display: block; font-size: var(--text-sm); letter-spacing: 0.08em; text-transform: uppercase; line-height: 1; margin-bottom: var(--space-2); opacity: 0.85; }
     .cl-fig > b { font-size: var(--text-2xl); }
     .cl-fig > b > span { font-size: 1.9em; line-height: 0.8; font-variant-numeric: tabular-nums; }
     .cl-fig > b > i { font-size: 0.5em; font-style: normal; margin-left: 0.25em; letter-spacing: 0.04em; }
-    .cl-face { position: relative; flex: none; align-self: flex-end; width: 7.5rem; height: 7.5rem; object-fit: cover; object-position: top; background: white; }
+    .cl-fig.long > b > span { font-size: 1.5em; }   /* 46.5 or 1024: room for the face */
+    /* Head and neck only. The photo wears his real-life team's jersey, so the
+       bottom quarter hangs below the band and the mask fades the shoulders. */
+    .cl-face {
+      --h: 11.5rem; position: absolute; right: calc(var(--h) * -0.2); bottom: calc(var(--h) * -0.25);
+      height: var(--h); aspect-ratio: 600 / 436; object-fit: contain; object-position: bottom;
+      -webkit-mask-image: radial-gradient(ellipse 27% 56% at 50% 38%, black 72%, transparent), linear-gradient(black 64%, transparent 75%); -webkit-mask-composite: source-in;
+      mask-image: radial-gradient(ellipse 27% 56% at 50% 38%, black 72%, transparent), linear-gradient(black 64%, transparent 75%); mask-composite: intersect;
+    }
 
     .cl-info { padding: var(--space-3) var(--space-4) var(--space-4); min-width: 0; }
     .cl-name { font-family: var(--font-display); font-size: var(--text-lg); font-weight: 700; line-height: 1.1; text-transform: uppercase; color: var(--text-primary); }
@@ -81,13 +89,13 @@
 
     .cl-poster--1 .cl-art { min-height: 15rem; padding-left: var(--space-5); }
     .cl-poster--1 .cl-mark { width: 26rem; height: 26rem; right: 20%; }
-    .cl-poster--1 .cl-face { width: 13rem; height: 13rem; }
+    .cl-poster--1 .cl-face { --h: 18.5rem; right: -1rem; }
     .cl-poster--1 .cl-fig > b > span { font-size: 3.2em; }
     .cl-poster--1 .cl-fig > b > i { font-size: 0.8em; }
     .cl-poster--1 .cl-info { padding: var(--space-4) var(--space-5) var(--space-5); }
     .cl-poster--1 .cl-name { font-size: var(--text-xl); }
     .cl-poster--2 .cl-fig > b > span { font-size: 2.3em; }
-    .cl-poster--2 .cl-face { width: 8.5rem; height: 8.5rem; }
+    .cl-poster--2 .cl-face { right: -1rem; }
 
     /* ── Series cards ── */
     .sr-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
@@ -98,7 +106,9 @@
     .sr-vs { display: grid; grid-template-columns: 1fr 1fr; color: white; }
     .sr-side { position: relative; overflow: hidden; display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); padding: var(--space-3) var(--space-4); background: var(--team-primary); border-bottom: 5px solid var(--team-accent); }
     .sr-side:last-child { flex-direction: row-reverse; }
-    .sr-side img { width: 3.5rem; height: 3.5rem; padding: var(--space-1); object-fit: contain; background: white; }
+    .sr-side img { flex: none; width: 4rem; height: 4rem; object-fit: contain;
+      /* A white keyline, so a mark in its own team's colour still reads on the band. */
+      filter: drop-shadow(1px 0 0 white) drop-shadow(-1px 0 0 white) drop-shadow(0 1px 0 white) drop-shadow(0 -1px 0 white); }
     .sr-side .t { font-family: var(--font-display); font-size: var(--text-lg); font-weight: 700; line-height: 1; }
     .sr-side .t { margin-right: auto; }
     .sr-side:last-child .t { margin: 0 0 0 auto; text-align: right; }
@@ -120,7 +130,7 @@
     .cl-back { margin: 0 0 var(--space-4); font-size: var(--text-sm); }
     .dt-hero { position: relative; overflow: hidden; display: flex; align-items: flex-end; justify-content: space-between; gap: var(--space-4); margin-top: var(--space-4); padding: var(--space-5) 0 0 var(--space-5); min-height: 17rem; color: white; background: var(--team-primary); border-bottom: 5px solid var(--team-accent); }
     .dt-hero .cl-mark { width: 30rem; height: 30rem; }
-    .dt-hero .cl-face { width: 14rem; height: 14rem; }
+    .dt-hero .cl-face { --h: 21rem; position: relative; right: auto; bottom: auto; flex: none; margin: 0 -2rem calc(var(--h) * -0.25) calc(var(--h) * -0.3); }
     .dt-main { position: relative; padding-bottom: var(--space-5); min-width: 0; }
     .dt-main > p { margin: 0; font-size: var(--text-base); }
     .dt-main h2 { font-family: var(--font-display); font-size: var(--text-2xl); font-weight: 700; line-height: 1; text-transform: uppercase; margin: var(--space-2) 0 var(--space-3); }
@@ -164,13 +174,17 @@
       .cl-poster, .cl-poster--2 { grid-column: 1 / -1; }
       .sr-grid, .dt-two { grid-template-columns: minmax(0, 1fr); }
       .cl-poster--1 .cl-art { min-height: 11rem; padding-left: var(--space-4); }
-      .cl-poster--1 .cl-face { width: 8.5rem; height: 8.5rem; }
+      .cl-poster .cl-face { --h: 11.5rem; right: calc(var(--h) * -0.2); }
+      .cl-poster--1 .cl-face { --h: 13rem; }
       .cl-poster--1 .cl-fig > b > span { font-size: 2.3em; }
+      .cl-poster .cl-fig.long > b > span { font-size: 1.5em; }
+      .cl-poster .cl-fig.long > b > i { font-size: 0.5em; }
       .cl-poster--1 .cl-info { padding: var(--space-3) var(--space-4) var(--space-4); }
       .cl-poster--1 .cl-name { font-size: var(--text-lg); }
       .dt-hero { padding: var(--space-4) 0 0 var(--space-4); min-height: 0; }
-      .dt-hero .cl-face { position: absolute; right: 0; top: 0; width: 7rem; height: 7rem; }
-      .dt-main > p:first-child, .dt-main h2 { padding-right: 7.5rem; }
+      .dt-hero .cl-face { --h: 10rem; position: absolute; right: calc(var(--h) * -0.22); top: 0; margin: 0; }
+      .sr-side img { width: 2.75rem; height: 2.75rem; }
+      .dt-main > p:first-child, .dt-main h2 { padding-right: 8.5rem; }
       .dt-main { padding-right: var(--space-4); }
       .dt-main { padding-bottom: var(--space-4); }
       .dt-main h2 { font-size: var(--text-xl); }
@@ -206,6 +220,7 @@
 
 <script src="/nbn-data.js"></script>
 <script src="/names.js"></script>
+<script src="/nbntv-classics/faces.js"></script>
 <script>
 (function () {
 
@@ -308,7 +323,16 @@
   const nick = t => (TEAMS[t] || t).replace(/^(Portland|Golden State|New York|New Orleans|Los Angeles|LA|Oklahoma City|San Antonio|\S+) /, '');
   const poss = t => nick(t) + (nick(t).endsWith('s') ? "'" : "'s");
   const logo = (t, big) => `<img src="/logos/${big ? `logo-${t.toLowerCase()}.png` : `sm/logo-${t.toLowerCase()}.webp`}" alt="" loading="lazy"`;
-  const face = slug => `<img class="cl-face" src="/api/players/${encodeURIComponent(slug)}/headshot" alt="" onerror="this.remove()">`;
+  // A transparent cut-out: ESPN's, or the NBA's saved in faces/ (faces.js). A player without one
+  // gets no face. The site's own /headshot is 160px on white, too small here.
+  function face(slug, big) {
+    const f = FACES[slug];
+    if (!f) return '';
+    const id = f.slice(1), espn = `/i/headshots/nba/players/full/${id}.png`;
+    const src = f[0] === 'n' ? `/nbntv-classics/faces/${id}.webp`
+      : 'https://a.espncdn.com' + (big ? espn : `/combiner/i?img=${espn}&w=520&h=378`);
+    return `<img class="cl-face" src="${src}" alt="" loading="lazy" onerror="this.remove()">`;
+  }
   const fmtDate = d => new Date(d + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
   const keyOf = r => r.date + '_' + r.slug;
   const gameUrl = r => `?game=${encodeURIComponent(keyOf(r))}&team=${r.team}`;
@@ -453,7 +477,7 @@
     const size = i === 0 ? ' cl-poster--1' : i < 3 ? ' cl-poster--2' : '';
     return `<a class="classic-entry cl-poster${size}" data-go data-mine-off data-team="${team}" href="${href}">
       <div class="cl-art">${logo(team, true)} class="cl-mark">
-        <div class="cl-fig"><small>No. ${i + 1}</small><b><span>${big}</span><i>${unit}</i></b></div>${face(slug)}</div>
+        <div class="cl-fig${String(big).length > 3 ? ' long' : ''}"><small>No. ${i + 1}</small><b><span>${big}</span><i>${unit}</i></b></div>${face(slug, i === 0)}</div>
       <div class="cl-info"><div class="cl-name">${esc(nbnPlayerName(name))}</div>
         <div class="cl-stats">${stats.map(([v, k]) => `<span class="ui-statline"><b>${v}</b><small>${k}</small></span>`).join('')}</div>
         <div class="cl-ctx">${context}</div></div></a>`;
@@ -620,7 +644,7 @@
         <div class="dt-main"><p>${season} playoffs, ${esc(TEAMS[r.team] || r.team)}</p>
           <h2>${playerLink(r)}</h2>
           <div class="dt-line"><span>${r.P.toFixed(1)}<small>ppg</small></span>${[['R', 'reb'], ['A', 'ast'], ['S', 'stl'], ['B', 'blk']].map(([k, w]) => `<span>${r[k].toFixed(1)}<small>${w}</small></span>`).join('')}</div>
-          <p>${[games(r.g), `${r.sum.P} points`, runEnd(r).replace(/^[LT]/, c => c.toLowerCase())].filter(Boolean).join(', ')}.</p></div>${face(slug)}</div>
+          <p>${[games(r.g), `${r.sum.P} points`, runEnd(r).replace(/^[LT]/, c => c.toLowerCase())].filter(Boolean).join(', ')}.</p></div>${face(slug, true)}</div>
       <section class="dt-sec"><h3 class="ui-section-title">By the numbers</h3><div class="dt-facts">${facts.map(f => `<div class="dt-fact"><span class="ui-kicker">${f[0]}</span><b>${f[1]}</b><small>${f[2]}</small></div>`).join('')}</div></section>
       <div class="dt-two">${strips}</div>
       <div class="dt-two">${marks ? `<section class="dt-sec"><h3 class="ui-section-title">Where it ranks</h3><ul class="dt-list">${marks}</ul></section>` : ''}
@@ -741,7 +765,7 @@
           <h2>${playerLink(r)}</h2>
           <div class="dt-line"><span>${l.P}<small>pts</small></span>${statBits(l).map(([v, k]) => `<span>${v}<small>${k}</small></span>`).join('')}<span>${l.M}<small>min</small></span></div>
           <p><b><a href="/boxscores/?date=${date}&game=${r.home ? `${r.opp}-${r.team}` : `${r.team}-${r.opp}`}">${esc(TEAMS[r.team])} ${r.team_pts}, ${esc(TEAMS[r.opp])} ${r.opp_pts}</a>${ot ? ` (${ot > 1 ? ot : ''}OT)` : ''}</b></p>
-          <p>${fmtDate(date)}, ${r.home ? 'home' : 'away'}. ${stakes(r, meeting.filter(g => g.date < date))}</p></div>${face(slug)}</div>
+          <p>${fmtDate(date)}, ${r.home ? 'home' : 'away'}. ${stakes(r, meeting.filter(g => g.date < date))}</p></div>${face(slug, true)}</div>
       ${video ? `<section class="dt-sec"><button type="button" class="dt-video" data-video="${video}" aria-label="Play the game video"><img src="https://i.ytimg.com/vi/${video.split('?')[0]}/maxresdefault.jpg" alt="" onerror="this.onerror=null;this.src=this.src.replace('maxres','hq')"><span>Watch the game</span></button></section>` : ''}
       ${blurb ? `<section class="dt-sec"><h3 class="ui-section-title">The story</h3><p class="dt-text">${esc(blurb)}</p></section>` : ''}
       <section class="dt-sec"><h3 class="ui-section-title">By the numbers</h3><div class="dt-facts">${facts.map(f => `<div class="dt-fact"><span class="ui-kicker">${f[0]}</span><b>${f[1]}</b><small>${f[2]}</small></div>`).join('')}</div></section>

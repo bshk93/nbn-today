@@ -242,6 +242,7 @@ One page, six views: the Performances list, the Series list (`#series`), the Pla
 - Other pages link in: the bracket on `/standings`, the PO badges and playoff game log rows on `/players/`, playoff games on `/boxscores/`, and `/recap/`. Link a series only once a team has 4 wins: `playoff-series-margins.csv` holds finished series only, so an unfinished one has no page.
 - A pasted link to a game, series or run gets its own Discord card from `GET /api/og/classics` (`nbn-api/routers/og.py`), through the unfurler route in nginx.
 - The series list reads `playoff-series-margins.csv`. `playoff-classics.csv` is no longer fetched by the page; the `/nbntv-classics` skill still reads it.
+- Faces come from `nbntv-classics/faces.js` (slug → ESPN photo id, or an NBA one saved in `nbntv-classics/faces/`), not `/api/players/{slug}/headshot`, whose 160px photos on white are too small for the posters. `build/make_classics_faces.py` writes it; run it again when new players reach the playoffs. A player missing from it gets no face. The photos show real-life jerseys, so `.cl-face` crops to the head and neck and fades the shoulders; keep that if you resize it.
 - `VIDEOS` and `BLURBS` stay in the page because the skill edits them there. Write-ups are written by people; an empty one shows nothing.
 
 ### Blurbs
