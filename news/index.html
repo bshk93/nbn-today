@@ -229,9 +229,11 @@ const PHASE_META = {
 };
 
 // Everyone a published piece credits (a power ranking credits its voters and
-// blurb writers too), as "A", "A and B" or "A, B and C".
+// blurb writers too), as "A", "A and B" or "A, B and C". `byline` is how the
+// author's own name prints, when it is set ("Nelson (via Claude)").
 function bylineNames(a) {
-  const n = (a.credited && a.credited.length) ? a.credited : (a.author ? [a.author] : []);
+  const n = ((a.credited && a.credited.length) ? a.credited : (a.author ? [a.author] : []))
+    .map(x => (x === a.author && a.byline) || x);
   return n.length > 1 ? n.slice(0, -1).join(', ') + ' and ' + n[n.length - 1] : (n[0] || '');
 }
 
@@ -255,7 +257,7 @@ function renderRow(a, hrefBase, badgeKind) {
     <div class="row-body">
       <div class="row-title">${escHtml(a.title || '(untitled)')}</div>
       <div class="row-meta">
-        <span>${escHtml(a.author)}</span>
+        <span>${escHtml(a.byline || a.author)}</span>
         <span class="sep">•</span>
         <span>${rowMeta(a, badgeKind)}</span>
       </div>

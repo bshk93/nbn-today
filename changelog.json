@@ -1,4 +1,5 @@
 [
+  { "version": "0.27.68", "date": "2026-12-28", "changes": ["News: an article's byline can say how it was written, like \"Nelson (via Claude)\"."] },
   { "version": "0.27.67", "date": "2026-12-28", "changes": ["Trade Votes: the league's votes on past trades are in, and a ⚖️ reaction on an old post counts as a vote for Even."] },
   { "version": "0.27.66", "date": "2026-12-28", "changes": ["Trade Votes: pick a season to see its trades. The list is ready for the votes the league already cast by reacting to old #transactions posts with a team's logo."] },
   { "version": "0.27.65", "date": "2026-12-28", "changes": ["New Trade Votes page (/trades): see what each team got in a trade, vote on who won, and see how everyone voted. Voting runs for 7 days, here or from the buttons on the #transactions post."] },

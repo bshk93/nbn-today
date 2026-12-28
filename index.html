@@ -2091,7 +2091,8 @@
           date: String(a.published_at || a.created_at || '').slice(0, 10),
           type: 'news',
           text: a.title,
-          byline: (a.credited && a.credited.length > 1) ? a.credited.join(', ') : a.author,
+          byline: ((a.credited && a.credited.length > 1) ? a.credited : [a.author])
+            .map(x => (x === a.author && a.byline) || x).join(', '),
           href: `/news/view/?id=${encodeURIComponent(a.id)}`,
         })));
 

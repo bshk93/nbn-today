@@ -374,9 +374,10 @@ function computeFlags(a) {
 
 // Everyone a published piece credits (a power ranking credits its voters and
 // blurb writers too): "A", "A and B" or "A, B and C", each name in bold.
+// `byline` is how the author's own name prints, when it is set.
 function bylineHtml(a) {
   const n = (a.credited && a.credited.length) ? a.credited : [a.author];
-  const b = n.map(x => `<strong>${escHtml(x)}</strong>`);
+  const b = n.map(x => `<strong>${escHtml((x === a.author && a.byline) || x)}</strong>`);
   return b.length > 1 ? b.slice(0, -1).join(', ') + ' and ' + b[b.length - 1] : b[0];
 }
 
