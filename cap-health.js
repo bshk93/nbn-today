@@ -111,7 +111,9 @@
 
     rows.push({
       key: 'salary', label: 'Team Salary', amount: full,
+      // A two-way free agent's hold is $1, so a team can carry a few dollars of them.
       note: !holds ? 'no free-agent holds'
+        : holds > 0 && holds < 1000 ? 'only $1 free-agent holds'
         : (opts.draftRights || []).some(p => p.hold > 0) ? `${fmt(holds)} of that is cap holds, unsigned first-round picks included`
         : `${fmt(holds)} of that is free-agent holds`,
       tone: 'plain',

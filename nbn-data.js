@@ -77,6 +77,20 @@
       + '<i class="ui-icon ui-icon--tv" aria-hidden="true"></i>NBN<b>TV</b></span>';
   }
 
-  global.NBN = Object.freeze({ esc, parseLine, parseCSV, TEAMS, tvBug });
+  /** A transaction's note without the system's own ids. Notes the API writes
+   *  ("FA round ffa-940216 — offer N won the ballot") name rounds, offers
+   *  and ledger rows a reader can't look up. Display only: the stored note, and
+   *  the office's note editor, keep the original. */
+  function publicNote(note) {
+    const s = String(note ?? '').trim();
+    if (/^FA round ffa-\w+ — offer #\d+ won the ballot$/.test(s)) return 'Won the free-agent ballot';
+    let m = s.match(/^Released before trade [0-9a-f]{12,}(?: \((Trade \d+)\))?$/);
+    if (m) return `Released before ${m[1] || 'a trade'}`;
+    m = s.match(/^Released to make room for signing [0-9a-f]{12,}(?: (\(.*\)))?$/);
+    if (m) return 'Released to make room for a signing' + (m[1] && !m[1].startsWith('(FA round ') ? ' ' + m[1] : '');
+    return s.replace(/ \([0-9a-f]{12,}\)/g, '');
+  }
+
+  global.NBN = Object.freeze({ esc, parseLine, parseCSV, TEAMS, tvBug, publicNote });
   if (typeof module !== 'undefined') module.exports = global.NBN;
 })(typeof window !== 'undefined' ? window : globalThis);
