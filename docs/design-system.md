@@ -38,6 +38,11 @@ split is two clipped halves, not a gradient; the hatch and shimmer are
 `drop-shadow` filter); and every animation sits under
 `prefers-reduced-motion: no-preference`. Don't copy it onto other pages.
 
+It wears one of five looks each night (`docs/pages.md` § Tonight graphic).
+Three colours in them are objects rather than the site's: the court's wood
+(`burlywood`, `peru`), the ticket's paper (`antiquewhite`), and `gold`, which
+`--gold` can't stand in for because the light themes darken it for white pages.
+
 ## The rotation editor's drag (a second, small exception)
 
 Dragging a player in the Rotation editor (`setupTeamSettingsTab` in

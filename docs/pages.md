@@ -109,11 +109,21 @@ stays if the API fails.
   starting five), the storylines and the last night's three are all
   `nbn-api/routers/tonight.py`, the same answer the 11am Discord card
   (`routers/tonight_card.py`, `post_tonight.py`) is drawn from.
+- **Five looks, a different one each night.** `look` in the answer names the
+  night's design and `POSTERS` in `tonight-hero.js` draws it: `court`, `tape`,
+  `ticket`, `clash` or `sticker` (also what an answer with no look gets). The
+  API picks it (`tonight.look_for`: shuffled, all five in every five game
+  nights, never one back within three nights), and the Discord card wears the same
+  one. To add a look: a function in `POSTERS` with a `.th-num` and a `.th-vs`
+  (hidden if it has no VS; `setFinal` puts the score there), its CSS block, a
+  drawer in `nbn-api/routers/tonight_looks.py`, and its name in `LOOKS`. Tip
+  times stay off all of them. A holiday's greeting leads the headline chip, or
+  the ticket's stub.
 - **Two additions on the page:** a star within 2 games of a career milestone
   gets it as his card's storyline (`Milestones.upcoming`, `addStory`), and a
   game whose box score is in shows its final (`setFinal`, off `latestNight`).
-  For the featured game, `setFinal` also turns the poster's VS into the score
-  (linked to the box score) and each star's last-5 line into his line in that
+  For the featured game, `setFinal` also puts the score on the poster
+  (linked to the box score) and, in the sticker look, turns each star's last-5 line into his line in that
   game; a star missing from the box keeps his last 5.
 - **No games on the date:** it asks `/api/tonight?date=` for the `next`
   slate and shows that under "Next up", with this date's last night.
