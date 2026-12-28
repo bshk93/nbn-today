@@ -9,6 +9,7 @@
 //   namesReady                   resolves once /names.js has loaded
 //   lineupReady                  resolves once /teams/lineup.js has loaded
 //   contractReady                resolves once /contract.js has loaded
+//   glossaryReady                resolves once /glossary.js (cap-term definitions) has loaded
 //   releaseTermsReady            resolves once /release-terms.js has loaded
 //   picksViewReady               resolves once /picks-view.js (computeStepienLocked) has loaded
 //   nbnDataReady                 resolves once /nbn-data.js (NBN.*) has loaded
@@ -191,6 +192,16 @@ const contractReady = new Promise(resolve => {
   _ct.onerror = () => { console.error('/contract.js failed to load — contract shorthand unavailable'); resolve(); };
   document.head.appendChild(_ct);
 });
+
+// Definitions behind the cap terms (Glossary.mark). A nicety: without it the
+// labels are plain text.
+const glossaryReady = new Promise(resolve => {
+  const _gl = document.createElement('script');
+  _gl.src = '/glossary.js';
+  _gl.onload = _gl.onerror = resolve;
+  document.head.appendChild(_gl);
+});
+const markTerms = (root, selector) => glossaryReady.then(() => window.Glossary?.mark(root, selector));
 
 // The § 5.1 payment choice in the Release dialog, shared with /transactions.
 const releaseTermsReady = new Promise(resolve => {
@@ -2980,6 +2991,7 @@ function renderCapHealth(opts) {
     standingBlock.appendChild(line);
   });
   wrap.appendChild(standingBlock);
+  markTerms(standingBlock, '.ch-row-label');
 
   const history = document.createElement('div');
   history.className = 'ch-block';
@@ -3034,6 +3046,7 @@ function renderExceptionsSection(
   }
 
   section.style.display = wrap.children.length ? '' : 'none';
+  markTerms(wrap, '.exc-label');
 }
 
 function fmtDate(s) {
@@ -3068,6 +3081,7 @@ function renderTradeExceptionsSection(exceptions) {
       </span>`;
     wrap.appendChild(row);
   });
+  markTerms(wrap, '.exc-label');
 
   section.style.display = '';
 }
@@ -3465,7 +3479,7 @@ function buildRosterTable(rows, biosData, capLevels, currentOvr = {}, deadCapRow
     // for Ratings, the stat line for Stats, the shorthand for Contracts.
     modeCols = [
       { key: '_statLine', label: 'Stats', full: 'Per game, latest season played', cls: 'nosum div-left' },
-      { key: '_contract', label: 'Contract', cls: 'right nosum div-left' },
+      { key: '_contract', label: 'Contract', full: '2+1 PO means 2 guaranteed years plus a player option, then the total money. TO is a team option, NG is not guaranteed.', cls: 'right nosum div-left' },
     ];
   } else {
     modeCols = salaryKeys.map((k, i) => ({
@@ -3932,6 +3946,7 @@ function buildRosterTable(rows, biosData, capLevels, currentOvr = {}, deadCapRow
       item.appendChild(document.createTextNode(CAP_HOLD_LABELS[type]));
       legend.appendChild(item);
     });
+    markTerms(legend, '.cap-legend-item');
     if (table.querySelector('td[data-bird]')) {
       const note = document.createElement('span');
       note.className = 'attr-legend-note';

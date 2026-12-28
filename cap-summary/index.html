@@ -450,6 +450,7 @@
   </style>
   <script src="/league-time.js"></script>
   <script src="/names.js"></script>
+  <script src="/glossary.js"></script>
 </head>
 <body>
   <div class="page ui-page ui-page--wide">
@@ -1098,6 +1099,7 @@
       ];
       if (levels.hard_cap) parts.push(['Hard Cap', fmtMoney(levels.hard_cap)]);
       el.innerHTML = parts.map(([label, val]) => `<span>${label}: <b>${val}</b></span>`).join('');
+      Glossary.mark(el, 'span');
     }
 
     // ── Salaries chart tab ───────────────────────────────────────────────────

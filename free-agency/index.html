@@ -233,6 +233,7 @@
   </style>
   <script src="/names.js"></script>
   <script src="/contract.js"></script>
+  <script src="/glossary.js"></script>
   <script src="/negotiation-thread.js"></script>
 </head>
 <body data-mine-off>
@@ -2244,6 +2245,7 @@
           item.append(b, text);
           legend.appendChild(item);
         });
+        Glossary.mark(legend, '.cap-legend-item');
         document.getElementById('table-wrap').appendChild(legend);
 
         if (linkYear) {
