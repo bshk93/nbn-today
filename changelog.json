@@ -1,4 +1,5 @@
 [
+  { "version": "0.27.69", "date": "2026-12-28", "changes": ["Two-way contracts: the 3-year experience limit now covers every season of the deal, so a player with 3 years can only sign for one (§ 2.2). Pete Nance (SAS) and Sharife Cooper (BKN) now run through 26-27 only."] },
   { "version": "0.27.68", "date": "2026-12-28", "changes": ["News: an article's byline can say how it was written, like \"Nelson (via Claude)\"."] },
   { "version": "0.27.67", "date": "2026-12-28", "changes": ["Trade Votes: the league's votes on past trades are in, and a ⚖️ reaction on an old post counts as a vote for Even."] },
   { "version": "0.27.66", "date": "2026-12-28", "changes": ["Trade Votes: pick a season to see its trades. The list is ready for the votes the league already cast by reacting to old #transactions posts with a team's logo."] },

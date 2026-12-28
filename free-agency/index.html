@@ -454,7 +454,7 @@
                 const tag = document.createElement('span');
                 tag.className = 'tw-tag';
                 tag.textContent = '2W';
-                tag.title = 'Two-way eligible (§ 2.2: 3 or fewer years of experience).';
+                tag.title = 'Two-way eligible (§ 2.2: 3 or fewer years of experience' + (row.yos === 3 ? ', so one year only' : '') + ').';
                 td.appendChild(tag);
               }
             }
