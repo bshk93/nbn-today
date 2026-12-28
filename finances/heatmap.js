@@ -55,7 +55,8 @@
   const esc = NBN.esc;
   const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   const shortDate = iso => { const [, m, d] = iso.split('-').map(Number); return `${MONTHS[m - 1]} ${d}`; };
-  const fmt = (p, dp = 1) => (p > 0 ? '▲ +' : p < 0 ? '▼ ' : '') + p.toFixed(dp) + '%';
+  // The sign follows the rounded figure: a tiny loss is 0.0%, not -0.0%.
+  const fmt = (p, dp = 1) => { const r = +p.toFixed(dp); return (r > 0 ? '▲ +' : r < 0 ? '▼ −' : '') + Math.abs(r).toFixed(dp) + '%'; };
   const bn = v => 'NB¥' + (v / 1e9).toFixed(2) + 'B';
 
   // Strength by size against the window's biggest move, so a quiet window

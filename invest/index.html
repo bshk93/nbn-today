@@ -313,7 +313,7 @@
     <div class="modal-team">
       <img id="modal-logo" src="" alt="">
       <span class="name" id="modal-team-name"></span>
-      <span class="price-lbl">¥&nbsp;<span class="price-val" id="modal-price"></span></span>
+      <span class="price-lbl">NB¥&nbsp;<span class="price-val" id="modal-price"></span></span>
     </div>
     <div class="trade-toggle">
       <button class="active" id="btn-mode-buy"   onclick="setMode('buy')">Buy</button>
@@ -322,7 +322,7 @@
       <button               id="btn-mode-cover" onclick="setMode('cover')" style="color:var(--purple-light)">Cover</button>
     </div>
     <div class="modal-field" id="field-nbyen">
-      <label id="label-nbyen">¥ to invest</label>
+      <label id="label-nbyen">NB¥ to invest</label>
       <input type="number" id="input-nbyen" min="1" step="1" placeholder="e.g. 200" oninput="updatePreview()">
     </div>
     <div class="modal-field" id="field-shares">
@@ -394,11 +394,13 @@ function isBookie() {
 // ── Formatters ────────────────────────────────────────────────────────────────
 
 function fmtNBY(v, decimals = 2) {
-  return '¥' + Number(v).toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+  // The sign goes before the unit and follows the rounded figure: −NB¥2.30, never NB¥-2.30 or a −0.00.
+  const r = +Number(v).toFixed(decimals);
+  return (r < 0 ? '−' : '') + 'NB¥' + Math.abs(r).toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
 }
 function fmtPct(v) {
-  const s = (v >= 0 ? '+' : '') + Number(v).toFixed(1) + '%';
-  return s;
+  const r = +Number(v).toFixed(1);
+  return (r > 0 ? '+' : r < 0 ? '−' : '') + Math.abs(r).toFixed(1) + '%';
 }
 function chgClass(v) {
   return v > 0 ? 'chg-pos' : v < 0 ? 'chg-neg' : 'chg-neu';
@@ -1023,7 +1025,7 @@ function mountPriceChart(host, ranges, initial, opts = {}) {
               color: cssVar('--text-dim'), font: { size: 10 }, maxTicksLimit: 5, padding: 6, includeBounds: false,
               callback: rows
                 ? v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(Number(v)).toLocaleString('en-US', { maximumFractionDigits: Math.abs(hi - lo) < 10 ? 1 : 0 }) + '%'
-                : v => '¥' + Number(v).toLocaleString('en-US', { maximumFractionDigits: Math.abs(v) < 20 ? 1 : 0 }),
+                : v => 'NB¥' + Number(v).toLocaleString('en-US', { maximumFractionDigits: Math.abs(v) < 20 ? 1 : 0 }),
             },
           },
         },
@@ -1344,7 +1346,7 @@ function setMode(mode) {
   const useShares = mode === 'sell' || mode === 'cover';
   document.getElementById('field-nbyen').style.display  = useNbyen  ? '' : 'none';
   document.getElementById('field-shares').style.display = useShares ? '' : 'none';
-  document.getElementById('label-nbyen').textContent  = mode === 'short' ? '¥ collateral' : '¥ to invest';
+  document.getElementById('label-nbyen').textContent  = mode === 'short' ? 'NB¥ collateral' : 'NB¥ to invest';
   document.getElementById('label-shares').textContent = mode === 'cover' ? 'Short shares to cover' : 'Shares to sell';
   document.getElementById('modal-err').textContent = '';
   updatePreview();
@@ -1369,9 +1371,9 @@ function updatePreview() {
     const shares    = nby / modalPrice;
     const remaining = myBalance - nby - fee;
     let html = modalMode === 'short'
-      ? `Short <span class="highlight">${shares.toFixed(4)} shares</span> at ¥${modalPrice.toFixed(2)}. `
-        + `Total loss if the price hits <span class="warn">¥${(modalPrice * 2).toFixed(2)}</span>.`
-      : `You'll receive <span class="highlight">${shares.toFixed(4)} shares</span> at ¥${modalPrice.toFixed(2)}.`;
+      ? `Short <span class="highlight">${shares.toFixed(4)} shares</span> at NB¥${modalPrice.toFixed(2)}. `
+        + `Total loss if the price hits <span class="warn">NB¥${(modalPrice * 2).toFixed(2)}</span>.`
+      : `You'll receive <span class="highlight">${shares.toFixed(4)} shares</span> at NB¥${modalPrice.toFixed(2)}.`;
     html += `<br>Costs ${fmtNBY(nby + fee)} (incl. ${fmtNBY(fee)} ${feePct} fee). `
       + `Balance after: <span class="${remaining < 0 ? 'warn' : 'highlight'}">${fmtNBY(remaining)}</span>`;
     if (nby > room + 0.005) html += `<br><span class="warn">That's over your limit by ${fmtNBY(nby - room)}.</span>`;
@@ -1523,14 +1525,13 @@ function renderMarketSummary() {
     : `${moverWindow}G`;
 
   const makeCard = (item, isRiser) => {
-    const sign   = isRiser ? '+' : '';
     const cls    = isRiser ? 'chg-pos' : 'chg-neg';
     const absFmt = (isRiser ? '+' : '') + fmtNBY(item.abs);
     return `<div class="mover-card">
       <img class="team-logo" src="/logos/sm/logo-${item.team.toLowerCase()}.webp" alt="${item.team}" onerror="this.style.display='none'">
       <span class="team-abbr">${item.team}</span>
       ${sparkline(item.team, cls)}
-      <span class="mover-pct ${cls}">${sign}${item.pct.toFixed(1)}%</span>
+      <span class="mover-pct ${cls}">${fmtPct(item.pct)}</span>
       <span class="mover-abs">${absFmt}</span>
       ${moverWindow === 1 && item.last ? `<span class="mover-abs">${gameNote(item.last)}</span>` : ''}
     </div>`;

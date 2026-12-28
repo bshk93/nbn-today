@@ -84,7 +84,6 @@
       margin-top: 0.8rem;
     }
     .role-chip {
-      font-family: var(--font-mono);
       font-size: var(--text-xs); letter-spacing: 0.02em;
       padding: 0.15rem 0.45rem; border-radius: var(--radius-sm);
       background: color-mix(in srgb, var(--text-primary) 5%, transparent);
@@ -188,18 +187,18 @@
       ],
       roles: ['fac', 'fac_head', 'poext', 'poext_head', 'agent'],
       href: '/committees/pdc/',
-      gated: 'Needs an FAC, POEXT or agent role',
+      gated: 'Needs a Free Agency, Extensions or Agent role',
     },
     {
       key: 'stats',
       icon: 'folder',
       name: 'Stats',
-      purpose: 'Owns the box-score corpus every number on the site is built from. Games get '
-             + 'entered here, and the aggregation that turns them into 86 CSVs runs off that.',
+      purpose: 'Enters the box score of every game and keeps them right. Every stat on the site, '
+             + 'from season averages to career records, is built from them.',
       does: [
-        'Parse and commit box scores from screenshots',
-        'Correct a stat line already on disk',
-        'Watch the nightly build and the weekly integrity check',
+        'Turn box score screenshots into stats',
+        'Correct a stat line that was entered wrong',
+        'Check each night’s stats update and the weekly accuracy check',
         'Chase games that were played but never entered',
       ],
       roles: ['stats'],
@@ -243,7 +242,7 @@
       icon: 'check',
       name: 'Updates',
       purpose: 'Keeps the league’s 2K roster file in step with real 2K. Every OVR, position, '
-             + 'attribute and badge change the ratings scrape picks up gets entered into the file, '
+             + 'attribute and badge change in the ratings gets entered into the file, '
              + 'then ticked off on Ratings Changes.',
       does: [
         'Enter each ratings change into the league’s 2K roster file',
@@ -256,6 +255,12 @@
   ];
 
   const esc = NBN.esc;
+  // What each role is called, under the names /roles gives them.
+  const ROLE_NAMES = {
+    rosters: 'Rosters', bod: 'Board of Directors', fac: 'Free Agency', fac_head: 'Free Agency head',
+    poext: 'Extensions', poext_head: 'Extensions head', agent: 'Agent', stats: 'Stats',
+    streamer: 'Streamer', trc: 'TRC', trc_head: 'TRC head', updates: 'Updates',
+  };
 
   const cards = document.getElementById('cards');
   COMMITTEES.forEach(c => {
@@ -270,7 +275,7 @@
       + `<p class="cmte-purpose">${esc(c.purpose)}</p>`
       + `<ul class="cmte-does">${c.does.map(d => `<li>${esc(d)}</li>`).join('')}</ul>`
       + `<div class="cmte-roles">${c.roles.map(r =>
-          `<a class="role-chip" href="/roles">${esc(r)}</a>`).join('')}</div>`
+          `<a class="role-chip" href="/roles">${esc(ROLE_NAMES[r] || r)}</a>`).join('')}</div>`
       + (c.gated ? `<div class="gated">${esc(c.gated)}</div>` : '')
       + `<div class="cmte-foot">`
         + `<span class="cmte-signal" id="signal-${esc(c.key)}"></span>`
