@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <!-- NBN:preload (build/head_preloads.py) -->
+  <link rel="preload" href="/css/theme.css" as="style" data-nbn-preload>
+  <link rel="preload" href="/css/nav-chrome.css" as="style" data-nbn-preload>
+  <link rel="preload" href="/css/fonts.css" as="style" data-nbn-preload>
+  <link rel="preload" href="/css/dialogs.css" as="style" data-nbn-preload>
+  <link rel="preload" href="/css/components.css" as="style" data-nbn-preload>
+  <link rel="preload" href="/css/sidebar.css" as="style" data-nbn-preload>
+  <link rel="preload" href="/css/team-colors.css" as="style" data-nbn-preload>
+  <link rel="preload" href="/css/ui-icons.css" as="style" data-nbn-preload>
+  <link rel="preload" href="/fonts/InterVariable.subset.woff2" as="font" type="font/woff2" crossorigin data-nbn-preload>
+  <link rel="preload" href="/fonts/BarlowCondensed-700-latin.woff2" as="font" type="font/woff2" crossorigin data-nbn-preload>
+  <link rel="preload" href="/fonts/BarlowCondensed-600-latin.woff2" as="font" type="font/woff2" crossorigin data-nbn-preload>
+  <!-- /NBN:preload -->
+  <script src="/theme-boot.js"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="/css/shared.css">
+  <title>Cap Glossary - NBN</title>
+  <!-- NBN:og -->
+  <meta name="description" content="What the salary cap, trade and contract terms on NBN mean, in plain words: aprons, Bird rights, cap holds, exceptions and options.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="NBN">
+  <meta property="og:title" content="Cap Glossary - NBN">
+  <meta property="og:description" content="What the salary cap, trade and contract terms on NBN mean, in plain words: aprons, Bird rights, cap holds, exceptions and options.">
+  <meta property="og:url" content="https://nbn.today/glossary/">
+  <meta property="og:image" content="https://nbn.today/og-default.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Nothing But Net — fantasy basketball GM simulation league">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#0d0e11">
+  <link rel="icon" href="/icons/favicon.png">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <link rel="manifest" href="/site.webmanifest">
+  <!-- /NBN:og -->
+  <style>
+    .gl-find { max-width: 22rem; width: 100%; margin-bottom: var(--space-5); }
+    .gl-group { margin-bottom: var(--space-6); }
+    .gl-group dl { margin: 0; }
+    .gl-row { display: grid; grid-template-columns: 14rem minmax(0, 1fr); gap: 0.2rem var(--space-5); padding: var(--space-3) 0; border-top: 1px solid var(--border); }
+    .gl-row[hidden] { display: none; }
+    .gl-row dt { font-weight: 600; color: var(--text-primary); scroll-margin-top: var(--space-6); }
+    .gl-row dt:target { color: var(--accent); }
+    .gl-aka { display: block; font-size: var(--text-sm); font-weight: 400; color: var(--text-muted); }
+    .gl-row dd { margin: 0; line-height: 1.6; color: var(--text-secondary); }
+    .gl-row dd a { font-size: var(--text-sm); white-space: nowrap; }
+    @media (max-width: 640px) { .gl-row { grid-template-columns: minmax(0, 1fr); } }
+  </style>
+</head>
+<body>
+  <!-- The terms are glossary.js's list, which also puts them behind the labels on other pages. -->
+  <div class="page ui-page">
+    <nav class="nav"></nav>
+    <header class="ui-header">
+      <div>
+        <h1 class="ui-title">Cap Glossary</h1>
+        <p class="ui-subtitle">The <a href="/rulebook/">rulebook</a> has the full rules, and <a href="/cap-settings/">League Settings</a> has this season’s figures.</p>
+      </div>
+    </header>
+    <input class="ui-input gl-find" id="gl-find" type="search" placeholder="Find a term" aria-label="Find a term" autocomplete="off">
+    <div id="gl-list"></div>
+    <p class="ui-subtitle" id="gl-none" role="status" hidden>No term matches that.</p>
+  </div>
+  <script src="/nbn-data.js"></script>
+  <script src="/glossary.js"></script>
+  <script>
+    const esc = NBN.esc;
+    const shown = t => t.aka.filter(a => /^[A-Z0-9&]{2,}$/.test(a));   // the abbreviations; the rest repeat the term
+    document.getElementById('gl-list').innerHTML = Glossary.GROUPS.map(g => `
+      <section class="gl-group"><h2 class="ui-section-title">${esc(g)}</h2><dl>${Glossary.TERMS.filter(t => t.group === g).map(t => `
+        <div class="gl-row" data-find="${esc([t.term, ...t.aka, t.def].join(' ').toLowerCase())}">
+          <dt id="${t.id}">${esc(t.term)}${shown(t).length ? `<span class="gl-aka">${esc(shown(t).join(', '))}</span>` : ''}</dt>
+          <dd>${esc(t.def)} <a href="/rulebook/#s${t.rule.replace('.', '-')}">§ ${t.rule}</a></dd>
+        </div>`).join('')}</dl></section>`).join('');
+
+    document.getElementById('gl-find').addEventListener('input', e => {
+      const q = e.target.value.trim().toLowerCase();
+      let any = false;
+      document.querySelectorAll('.gl-group').forEach(g => {
+        let n = 0;
+        g.querySelectorAll('.gl-row').forEach(r => { r.hidden = !r.dataset.find.includes(q); if (!r.hidden) n++; });
+        g.hidden = !n;
+        any = any || n > 0;
+      });
+      document.getElementById('gl-none').hidden = any;
+    });
+    // The terms are drawn after load, so the browser has already looked for #apron and missed.
+    if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
+  </script>
+  <script src="/nav.js"></script>
+  <script src="/token-badge.js"></script>
+</body>
+</html>

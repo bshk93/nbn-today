@@ -107,7 +107,8 @@
   const esc = NBN.esc;
   const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   const shortDate = iso => { const [, m, d] = iso.split('-').map(Number); return `${MONTHS[m - 1]} ${d}`; };
-  const fmt = (p, dp = 1) => p == null ? '—' : (p > 0 ? '▲ +' : p < 0 ? '▼ ' : '') + p.toFixed(dp) + '%';
+  // The sign follows the rounded figure: a tiny loss is 0.0%, not -0.0%.
+  const fmt = (p, dp = 1) => { if (p == null) return '—'; const r = +p.toFixed(dp); return (r > 0 ? '▲ +' : r < 0 ? '▼ −' : '') + Math.abs(r).toFixed(dp) + '%'; };
   const cls = p => p > 0 ? 'up' : p < 0 ? 'dn' : '';
 
   // Each team's [first, last] day in an owner index, from the members' owner tenures.

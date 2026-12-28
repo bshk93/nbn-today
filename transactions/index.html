@@ -4342,8 +4342,11 @@ function renderRow(t) {
   playerCell = t.type === 'trade' ? '—' : renderPlayerCell(d.player);
   const detailsCell = renderDetailsCell(t)
     + (t.voided ? `<div class="voided-reason">${escHtml(t.voided_reason || 'Voided by the league office.')}</div>` : '');
-  const note = escHtml(t.description || '');
-  const noteCell = `<td class="note-cell${t.description ? '' : ' empty'}" data-id="${escHtml(t.id)}" style="color:var(--text-muted)">${note}</td>`;
+  // Without the system's ids; hovering shows the note as stored, which is what editing it opens.
+  const shown = NBN.publicNote(t.description);
+  const note = escHtml(shown);
+  const noteTitle = shown !== (t.description || '').trim() ? ` title="${escHtml(t.description)}"` : '';
+  const noteCell = `<td class="note-cell${t.description ? '' : ' empty'}" data-id="${escHtml(t.id)}"${noteTitle} style="color:var(--text-muted)">${note}</td>`;
   // A renounce carries a snapshot of everything it erased, which is the only
   // thing that makes an undo possible — renounces predating snapshotting get no
   // button, since there'd be nothing to restore from.

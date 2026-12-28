@@ -176,8 +176,10 @@ const Milestones = (() => {
 
   /** "12 from 10,000 points" / "41 from passing Jokic for 2nd all-time". Plain text. */
   function describe(m, shortName = s => s) {
+    // Every label is a plain -s plural: "1 steal", "2 steals".
+    const unit = fmt(m.need) === '1' ? m.label.replace(/s$/, '') : m.label;
     return m.kind === 'rank'
-      ? `${fmt(m.need)} ${m.label} from passing ${shortName(m.passing)} for ${ordinal(m.rank)} all-time`
+      ? `${fmt(m.need)} ${unit} from passing ${shortName(m.passing)} for ${ordinal(m.rank)} all-time`
       : `${fmt(m.need)} from ${fmt(m.target)} ${m.label}`;
   }
 

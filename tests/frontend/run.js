@@ -105,7 +105,8 @@ const PAGES = [
   { path: '/boxscores/',              selector: 'table tbody tr',  min: 5,  what: 'recent box scores' },
   // The sidebar is drawn by nav.js, which team.js injects late — the second
   // row is the one that catches nav.js running before its page list exists.
-  { path: '/rulebook/',               selector: '.sidebar .sb-link', min: 30, what: 'the site sidebar' },
+  // This run is signed out, so the six Committees links are not counted.
+  { path: '/rulebook/',               selector: '.sidebar .sb-link', min: 24, what: 'the site sidebar' },
   { path: '/teams/UTA/',              selector: '.sidebar .sb-teams-btn.holds-active', min: 1, what: 'the sidebar, with Teams highlighted' },
   { path: '/boxscores/?date=2026-10-20&game=BOS-DET', selector: '.game.focus.open', min: 1, what: 'a linked game, opened' },
   { path: '/teams/BOS/#schedule',     selector: '.sched-table tr', min: 80, what: 'the team schedule' },
@@ -129,6 +130,8 @@ const PAGES = [
   { path: '/committees/',             selector: '.cmte',           min: 4,  what: 'a card per committee' },
   // Hub pages draw their cards from NAV_SECTIONS (hub.js); gated cards don't count.
   { path: '/office/',                 selector: '.ui-hub-card:not([hidden])', min: 7, what: 'a card per League Office page' },
+  { path: '/glossary/',               selector: 'dt[id]', min: 35, what: 'the cap terms' },
+  { path: '/teams/WAS/',              selector: '.ch-row-label .ui-term', min: 4, what: 'definitions on the Cap Health labels' },
   { path: '/about/',                  selector: '.ui-hub-card:not([hidden])', min: 2, what: 'a card per About page' },
   { path: '/media/',                  selector: '.ui-hub-card:not([hidden])', min: 4, what: 'a card per Media page' },
   { path: '/games/',                  selector: '.ui-hub-card:not([hidden])', min: 4, what: 'a card per game' },
@@ -144,6 +147,7 @@ const PAGES = [
   { path: '/',                        selector: '.dash-feed-row',  min: 5,  what: 'the merged league feed' },
   // The page list that used to sit below the dashboard is the site sidebar
   // now; the homepage is the one place every row of it must be reachable from.
+  { path: '/',                        selector: '#visitor-intro:not([hidden]) .ui-btn', min: 2, what: 'the welcome for a signed-out visitor: Join and Watch' },
   { path: '/',                        selector: '.sidebar .sb-row', min: 25, what: 'the site sidebar (hub sections fold League Office, About, Media and Games into one row each)' },
   // The rankings strip resolves the newest published edition across every
   // series and then fetches it — two chained calls, so it fails in ways the

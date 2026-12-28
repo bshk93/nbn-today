@@ -886,3 +886,27 @@ button.ui-chip:focus-visible { outline: 2px solid var(--accent); outline-offset:
   border-radius: var(--radius-sm); padding: 0.25rem 0.6rem;
 }
 .vod-box:hover { background: color-mix(in srgb, var(--danger) 8%, transparent); }
+
+/* ── Glossary terms (glossary.js) ───────────────────────────────────────── */
+/* A cap term with its definition behind it. The button takes the look of the
+   label it sits in; the dotted line is the only sign it opens something. */
+.ui-term {
+  display: inline; padding: 0; margin: 0; border: 0; background: none;
+  font: inherit; color: inherit; letter-spacing: inherit; text-transform: inherit; text-align: inherit;
+  text-decoration: underline dotted; text-underline-offset: 0.25em; text-decoration-color: var(--text-dim);
+  cursor: help;
+}
+.ui-term:hover, .ui-term[aria-expanded="true"] { text-decoration-color: currentColor; }
+.ui-term:focus-visible { outline: none; border-radius: var(--radius-sm); box-shadow: var(--focus-ring); }
+.ui-term-pop {
+  position: fixed; z-index: 20000;
+  width: max-content; max-width: min(20rem, calc(100vw - 1rem));
+  padding: var(--space-3); background: var(--bg-card);
+  border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-overlay);
+  font-family: var(--font-sans); font-size: var(--text-sm); font-weight: 400; line-height: 1.5;
+  letter-spacing: normal; text-transform: none; text-align: left; white-space: normal; color: var(--text-secondary);
+}
+.ui-term-pop strong { color: var(--text-primary); }
+.ui-term-pop p { margin: 0.2rem 0 var(--space-2); }
+.ui-term-links { display: flex; gap: var(--space-4); }
+.ui-term-links a { color: var(--link); }  /* team pages don't load shared.css's link colour */

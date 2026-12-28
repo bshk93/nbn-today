@@ -11,7 +11,8 @@
   const esc = NBN.esc;
   const yen = (v, unit = 'M') => v == null ? '—' : (v < 0 ? '−' : '') + 'NB¥' + (Math.abs(v) / (unit === 'B' ? 1e9 : 1e6)).toFixed(unit === 'B' ? 2 : 0) + unit;
   const signedYen = v => (v > 0 ? '+' : '') + yen(v);
-  const pct = (v, dp = 1) => v == null ? '—' : (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(dp) + '%';
+  // The sign follows the rounded figure: a tiny loss is 0.0%, not -0.0%.
+  const pct = (v, dp = 1) => { if (v == null) return '—'; const r = +Number(v).toFixed(dp); return (r > 0 ? '+' : r < 0 ? '−' : '') + Math.abs(r).toFixed(dp) + '%'; };
   const arrow = v => v > 0 ? '▲' : v < 0 ? '▼' : '';
   const cls = v => v > 0 ? 'up' : v < 0 ? 'dn' : '';
   const prob = p => p > 0 && p < 0.0005 ? '<0.1%' : (p * 100).toFixed(p >= 0.1 ? 0 : 1) + '%';
@@ -394,7 +395,7 @@
         },
         scales: {
           x: { ticks: { color: cssVar('--text-dim'), maxTicksLimit: 6, maxRotation: 0, font: { size: 10 } }, grid: { display: false }, border: { display: false } },
-          y: { position: 'right', ticks: { color: cssVar('--text-dim'), maxTicksLimit: 5, font: { size: 10 }, callback: v => '¥' + Number(v).toFixed(Math.abs(v) < 20 ? 1 : 0) },
+          y: { position: 'right', ticks: { color: cssVar('--text-dim'), maxTicksLimit: 5, font: { size: 10 }, callback: v => 'NB¥' + Number(v).toFixed(Math.abs(v) < 20 ? 1 : 0) },
                grid: { color: cssVar('--border-subtle') }, border: { display: false } },
         },
       },

@@ -95,7 +95,7 @@
         <img class="logo" src="/logos/sm/logo-${m.team.toLowerCase()}.webp" alt="" onerror="this.style.visibility='hidden'">
         <span class="abbr">${m.team}</span>
         ${spark(m.path, win.rows, cls)}
-        <span class="pct ${cls}">${m.pct > 0 ? '▲ +' : m.pct < 0 ? '▼ ' : ''}${m.pct.toFixed(1)}%</span>
+        <span class="pct ${cls}">${m.pct >= 0.05 ? '▲ +' : m.pct <= -0.05 ? '▼ −' : ''}${Math.abs(m.pct).toFixed(1)}%</span>
         <span class="sub">${sign}NB¥${Math.abs(m.abs).toFixed(2)}</span>
         ${note ? `<span class="note">${esc(note)}</span>` : ''}
       </div>`;

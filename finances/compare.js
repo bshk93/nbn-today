@@ -45,7 +45,8 @@
 
   const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   const shortDate = iso => { const [, m, d] = iso.split('-').map(Number); return `${MONTHS[m - 1]} ${d}`; };
-  const pct = (v, dp = 1) => v == null ? '—' : (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(dp) + '%';
+  // The sign follows the rounded figure: a tiny loss is 0.0%, not -0.0%.
+  const pct = (v, dp = 1) => { if (v == null) return '—'; const r = +Number(v).toFixed(dp); return (r > 0 ? '+' : r < 0 ? '−' : '') + Math.abs(r).toFixed(dp) + '%'; };
   const cls = v => v > 0 ? 'up' : v < 0 ? 'dn' : '';
   const px = x => x.market ?? x.price;
   const cssVar = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
@@ -201,7 +202,7 @@
           },
           scales: {
             x: { ticks: { color: cssVar('--text-dim'), maxTicksLimit: 6, maxRotation: 0, font: { size: 10 } }, grid: { display: false }, border: { display: false } },
-            y: { display: anyYen, position: 'right', ticks: { color: cssVar('--text-dim'), maxTicksLimit: 5, font: { size: 10 }, callback: v => mode === 'pct' ? pct(Number(v), 0) : '¥' + Number(v).toFixed(0) },
+            y: { display: anyYen, position: 'right', ticks: { color: cssVar('--text-dim'), maxTicksLimit: 5, font: { size: 10 }, callback: v => mode === 'pct' ? pct(Number(v), 0) : 'NB¥' + Number(v).toFixed(0) },
                  grid: { color: ctx => mode === 'pct' && ctx.tick.value === 0 ? cssVar('--text-dim') : cssVar('--border-subtle') }, border: { display: false } },
             lvl: { display: anyLvl, position: anyYen ? 'left' : 'right', ticks: { color: cssVar('--text-dim'), maxTicksLimit: 5, font: { size: 10 }, callback: v => Number(v).toFixed(0) },
                    grid: { display: !anyYen, color: cssVar('--border-subtle') }, border: { display: false } },

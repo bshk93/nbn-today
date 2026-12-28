@@ -549,7 +549,7 @@
             <td class="txn-table-details">${detailsHtml(t)}</td>
             <td class="txn-note-cell"></td>
           `;
-          const note = (t.description || '').trim();
+          const note = NBN.publicNote(t.description);
           if (note) {
             const icon = document.createElement('span');
             icon.className = 'txn-note-icon';

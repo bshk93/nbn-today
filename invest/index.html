@@ -362,12 +362,13 @@ function isBookie() {
 // ── Formatters ────────────────────────────────────────────────────────────────
 
 function fmtNBY(v, decimals = 2) {
-  const n = Number(v);
-  return (n < 0 ? '−' : '') + 'NB¥' + Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+  // The sign goes before the unit and follows the rounded figure: −NB¥2.30, never NB¥-2.30 or a −0.00.
+  const r = +Number(v).toFixed(decimals);
+  return (r < 0 ? '−' : '') + 'NB¥' + Math.abs(r).toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
 }
 function fmtPct(v) {
-  const s = (v >= 0 ? '+' : '') + Number(v).toFixed(1) + '%';
-  return s;
+  const r = +Number(v).toFixed(1);
+  return (r > 0 ? '+' : r < 0 ? '−' : '') + Math.abs(r).toFixed(1) + '%';
 }
 function chgClass(v) {
   return v > 0 ? 'chg-pos' : v < 0 ? 'chg-neg' : 'chg-neu';
