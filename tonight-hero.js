@@ -49,15 +49,17 @@
     + '<feColorMatrix type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  -0.138 -0.465 -0.047 1 0"/></filter></svg>';
   const mark = t => `<img class="th-mark" src="/logos/secondary/logo-${esc(String(t).toLowerCase())}.webp" alt="" onerror="this.remove()">`;
 
-  // A face in its team's accent ring: the cut-out on the team's colour (the
-  // API serves the plain headshot when he has none), else the initials that
-  // sit underneath.
+  // A star's cut-out, standing on the band with nothing round it (th-cut). Until
+  // it loads, or when he has none, it's a disc in the team's colour: the plain
+  // headshot, which the API serves in a cut-out's place (always 160px wide,
+  // which no cut-out is), or the initials.
   function face(star, team, cls) {
     if (!star) {
       return `<span class="${cls} th-face--logo" data-team="${esc(team)}"><img src="${logo(team)}" alt=""></span>`;
     }
     return `<span class="${cls}" data-team="${esc(team)}"><span class="th-init">${esc(initials(star.name))}</span>`
       + `<img src="/api/players/${encodeURIComponent(star.slug)}/cutout" data-headshot="${esc(star.headshot)}" alt="" loading="lazy"`
+      + ` onload="this.parentNode.classList.toggle('th-cut',this.naturalWidth!==160)"`
       + ` onerror="if(this.dataset.headshot){this.src=this.dataset.headshot;delete this.dataset.headshot}else this.remove()"></span>`;
   }
 
