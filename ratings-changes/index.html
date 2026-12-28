@@ -557,7 +557,7 @@
 
       function build() {
         const wrap = document.getElementById(wrapId);
-        const table = document.createElement('table'); table.className = 'ui-table';
+        const table = document.createElement('table'); table.className = 'ui-table ui-table--sticky-second';
         const thead = table.createTHead();
         const hr = thead.insertRow();
         COLS.forEach(col => {

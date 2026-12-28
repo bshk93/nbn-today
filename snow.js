@@ -1,7 +1,8 @@
 // December snow: a few flakes drifting down every page. Loaded by nav.js only
 // in December. CSS animations on transform/opacity only, so the browser runs
 // them off the main thread and pauses them in a background tab; the layer
-// never takes a click (pointer-events: none) and sits under every modal.
+// never takes a click (pointer-events: none) and sits behind the page
+// (z-index -1, over the background only), so a flake never crosses a number.
 //
 // On for everyone, reduced-motion systems included: Windows reports reduced
 // motion whenever "Animation effects" is off, which most people never chose,
@@ -21,7 +22,7 @@
     const st = document.createElement('style');
     st.id = 'nbn-snow-style';
     st.textContent = `
-      .nbn-snow { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 9000; }
+      .nbn-snow { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: -1; }
       .nbn-snow i {
         position: absolute; top: -2rem; font-style: normal; line-height: 1; user-select: none;
         color: var(--text-bright);

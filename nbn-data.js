@@ -88,7 +88,9 @@
     if (m) return `Released before ${m[1] || 'a trade'}`;
     m = s.match(/^Released to make room for signing [0-9a-f]{12,}(?: (\(.*\)))?$/);
     if (m) return 'Released to make room for a signing' + (m[1] && !m[1].startsWith('(FA round ') ? ' ' + m[1] : '');
-    return s.replace(/ \([0-9a-f]{12,}\)/g, '');
+    return s.replace(/ \([0-9a-f]{12,}\)/g, '')
+      .replace(/ \(FA round ffa-\w+, offer #\d+\)/g, '')
+      .replace(/\b(signing|trade|release) [0-9a-f]{12,}\b/g, 'the $1');
   }
 
   global.NBN = Object.freeze({ esc, parseLine, parseCSV, TEAMS, tvBug, publicNote });

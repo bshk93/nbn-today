@@ -38,91 +38,22 @@
   <link rel="manifest" href="/site.webmanifest">
   <!-- /NBN:og -->
   <style>
-    
-        
-    .cards {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(420px, 1fr));
-      gap: 0.85rem;
-      margin: 1.6rem 0 1.4rem;
-    }
-
-    .cmte {
-      display: flex;
-      flex-direction: column;
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 1.05rem 1.15rem 0.9rem;
-    }
-
-    .cmte-head { display: flex; align-items: baseline; gap: 0.6rem; }
-    .cmte-icon { font-size: var(--text-md); color: var(--accent-light); align-self: center; }
-    .cmte-head h2 {
-      font-size: var(--text-md); font-weight: 700;
-      color: var(--text-primary); letter-spacing: -0.01em;
-    }
-    .cmte-head .full {
-      font-size: var(--text-xs); font-weight: 400; color: var(--text-dim);
-    }
-
-    .cmte-purpose {
-      color: var(--text-muted); font-size: var(--text-sm);
-      line-height: 1.55; margin-top: 0.5rem;
-    }
-
-    /* What the committee actually does, in its own words — the list a member
-       reads to know whether a job is theirs. */
-    .cmte-does {
-      margin: 0.65rem 0 0 1.05rem;
-      color: var(--text-secondary); font-size: var(--text-sm); line-height: 1.6;
-    }
-    .cmte-does li { margin-bottom: 0.1rem; }
-
-    .cmte-roles {
-      display: flex; flex-wrap: wrap; gap: 0.3rem;
-      margin-top: 0.8rem;
-    }
-    .role-chip {
-      font-size: var(--text-xs); letter-spacing: 0.02em;
-      padding: 0.15rem 0.45rem; border-radius: var(--radius-sm);
-      background: color-mix(in srgb, var(--text-primary) 5%, transparent);
-      border: 1px solid var(--border);
-      color: var(--text-muted);
-    }
-    .role-chip:hover { color: var(--text-secondary); text-decoration: none; }
-
-    .cmte-foot {
-      display: flex; align-items: baseline; justify-content: space-between;
-      gap: 0.75rem; flex-wrap: wrap;
-      margin-top: auto; padding-top: 0.9rem;
-    }
-    /* The name is the link now, so the foot is only the live number: no
-       empty band under a card whose number hasn't come (or won't). */
-    .cmte-foot:has(.cmte-signal:empty) { display: none; }
-    /* One live number per card, where there is a cheap public endpoint for it.
-       Left empty until it resolves — never a placeholder digit. */
-    .cmte-signal { font-size: var(--text-xs); color: var(--text-dim); }
-    .cmte-signal b { color: var(--text-secondary); font-weight: 600; }
+    .cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-6); margin-bottom: var(--space-6); }
+    .cmte { padding-top: var(--space-3); border-top: 2px solid var(--text-primary); }
+    .cmte-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-2); }
+    .cmte-head .ui-section-title { margin-bottom: 0; }
+    /* One live number per committee, where a cheap public endpoint has one.
+       Empty until it resolves: never a placeholder digit. */
+    .cmte-signal { flex-shrink: 0; font-size: var(--text-sm); color: var(--text-muted); }
+    .cmte-signal b { color: var(--text-primary); font-weight: 600; }
     .cmte-signal.alert b { color: var(--danger); }
-
-    .gated {
-      font-size: var(--text-xs); color: var(--text-dim);
-      margin-top: 0.45rem;
-    }
-
-    .footnote {
-      font-size: var(--text-xs); color: var(--text-dim);
-      line-height: 1.65; max-width: 80ch;
-      padding: 0.9rem 1.1rem;
-      background: var(--bg-card); border: 1px solid var(--border);
-      border-radius: var(--radius);
-    }
-    .footnote a { color: var(--link); }
-
-    @media (max-width: 560px) {
-      .cards { grid-template-columns: 1fr; }
-    }
+    .cmte p { font-size: var(--text-base); line-height: 1.55; color: var(--text-secondary); }
+    .cmte-people { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-1) var(--space-4); margin-top: var(--space-3); font-size: var(--text-sm); line-height: 1.5; }
+    .cmte-people:empty { display: none; }
+    .cmte-people dt a { color: var(--text-muted); }
+    .cmte-people dd a { color: var(--text-primary); }
+    .join { max-width: 44rem; font-size: var(--text-base); line-height: 1.55; color: var(--text-secondary); }
+    @media (max-width: 760px) { .cards { grid-template-columns: 1fr; gap: var(--space-5); } }
   </style>
 </head>
 <body data-mine-off>
@@ -137,151 +68,66 @@
 
     <div class="cards" id="cards"></div>
 
-    <div class="footnote">
-      Want on one? Committees are staffed by volunteers — say so in Discord, or leave it on the
-      <a href="/suggestions/">suggestions board</a>. Roles are granted by an admin and every one of
-      them is listed with its exact permissions on <a href="/roles">Roles &amp; Permissions</a>.
-      The <a href="/rulebook/">rulebook</a> is what all five committees enforce; where a committee
-      has discretion rather than a rule, the rulebook says so.
-    </div>
+    <h2 class="ui-section-title">Join one</h2>
+    <p class="join">Everyone here is a volunteer. Ask in Discord or post on the <a href="/suggestions/">suggestions board</a>.
+      <a href="/roles/">Roles &amp; Permissions</a> lists what each role can do.</p>
   </div>
 
   <script src="/nav.js"></script>
   <script src="/cap-health.js"></script>
+  <script src="/member-roles.js"></script>
   <script>
-  // Static except for one live number per card. Everything structural about a
-  // committee — what it does, which roles sit on it, where its dashboard is —
-  // is declared here, because it is the kind of fact that changes once a year
-  // and should read the same as /roles rather than being fetched from anywhere.
+  // What each committee is for, in a sentence or two. Who is on it comes from
+  // the member list, and what a role allows is on /roles.
   const COMMITTEES = [
-    {
-      key: 'rosters',
-      icon: 'clipboard',
-      name: 'Rosters',
-      purpose: 'Keeps the league’s books correct: contracts, cap figures, roster counts and '
-             + 'draft-pick ownership. The committee that answers “is this right?” when the '
-             + 'site and the league spreadsheet disagree.',
-      does: [
-        'Record transactions and fix the ones entered wrong',
-        'Reconcile the site against the league cap sheet',
-        'Chase down missing player and contract data',
-        'Flag teams standing outside § 2.1 / § 2.2 or their hard cap',
-      ],
-      roles: ['rosters', 'bod'],
-      href: '/committees/rosters/',
-      gated: null,
-    },
-    {
-      key: 'pdc',
-      icon: 'scale',
-      name: 'PDC',
-      full: 'Player Decision Committee',
-      purpose: 'Reviews what teams offer players. Free-agent offers under Article III and '
-             + 'contract extensions under § 6.2 both pass through it, with an agent arguing the '
-             + 'player’s side and a sub-committee balloting the result.',
-      does: [
-        'Curate and negotiate offers as a player’s agent',
-        'Ballot on contested free-agent offers and extensions',
-        'Remand, void or finalize a case',
-        'Run the free-agency windows',
-      ],
-      roles: ['fac', 'fac_head', 'poext', 'poext_head', 'agent'],
-      href: '/committees/pdc/',
-      gated: 'Needs a Free Agency, Extensions or Agent role',
-    },
-    {
-      key: 'stats',
-      icon: 'folder',
-      name: 'Stats',
-      purpose: 'Enters the box score of every game and keeps them right. Every stat on the site, '
-             + 'from season averages to career records, is built from them.',
-      does: [
-        'Turn box score screenshots into stats',
-        'Correct a stat line that was entered wrong',
-        'Check each night’s stats update and the weekly accuracy check',
-        'Chase games that were played but never entered',
-      ],
-      roles: ['stats'],
-      href: '/committees/stats/',
-      gated: 'Needs the stats role to submit; the dashboard is public',
-    },
-    {
-      key: 'stream',
-      icon: 'tv',
-      name: 'Stream',
-      purpose: 'Broadcasts league games. Claims a night’s games, collects the coaching '
-             + 'settings each team owes before tip-off, and posts the VOD afterwards.',
-      does: [
-        'Claim an upcoming game as its streamer',
-        'Flag a game as a stream',
-        'Collect and check coaching settings before tip-off',
-        'Mark a night done and attach its YouTube VOD',
-      ],
-      roles: ['streamer'],
-      href: '/committees/stream/',
-      gated: 'Needs the streamer role',
-    },
-    {
-      key: 'trc',
-      icon: 'send',
-      name: 'TRC',
-      full: 'Trade Request Committee',
-      purpose: 'Reviews trades teams propose themselves. Every party has to consent before it '
-             + 'opens for a vote, and a head has to sign off before it actually executes.',
-      does: [
-        'Vote on a proposed trade’s fairness (legality is checked automatically)',
-        'Reject a trade, or send it back for the teams to rework',
-        'Finalize an approved trade — the one step that actually executes it',
-      ],
-      roles: ['trc', 'trc_head'],
-      href: '/committees/trc/',
-      gated: 'Needs a TRC or TRC head role, or a team in the trade',
-    },
-    {
-      key: 'updates',
-      icon: 'check',
-      name: 'Updates',
-      purpose: 'Keeps the league’s 2K roster file in step with real 2K. Every OVR, position, '
-             + 'attribute and badge change in the ratings gets entered into the file, '
-             + 'then ticked off on Ratings Changes.',
-      does: [
-        'Enter each ratings change into the league’s 2K roster file',
-        'Tick the change as updated on Ratings Changes',
-      ],
-      roles: ['updates'],
-      href: '/ratings-changes/',
-      gated: 'Needs the updates role to tick; the page is public',
-    },
+    { key: 'rosters', name: 'Rosters', href: '/committees/rosters/', roles: ['rosters'],
+      about: 'Records every transaction and keeps contracts, salaries and draft picks right. If a team is over a roster or cap limit, this is who chases it.' },
+    { key: 'pdc', name: 'Player Decision Committee', href: '/committees/pdc/', roles: ['fac_head', 'fac', 'poext_head', 'poext', 'agent'],
+      about: 'Decides where free agents sign and whether players take their extensions. An agent bargains for the player, then the committee votes.' },
+    { key: 'trc', name: 'Trade Request Committee', href: '/committees/trc/', roles: ['trc_head', 'trc'],
+      about: 'Votes on whether a trade is fair, once every team in it has agreed. Salary and roster rules are checked automatically.' },
+    { key: 'stream', name: 'Stream', href: '/committees/stream/', roles: ['streamer'],
+      about: 'Plays league games live on Twitch. Streamers claim their games, set each team’s coaching before tip-off, and post the video after.' },
+    { key: 'stats', name: 'Stats', href: '/committees/stats/', roles: ['stats'],
+      about: 'Enters every box score. All the standings, leaders and player pages are built from them.' },
+    { key: 'updates', name: 'Updates', href: '/ratings-changes/', roles: ['updates'],
+      about: 'Copies real 2K ratings changes into the league’s own roster file, and ticks each one off when it’s in.' },
   ];
 
   const esc = NBN.esc;
-  // What each role is called, under the names /roles gives them.
-  const ROLE_NAMES = {
-    rosters: 'Rosters', bod: 'Board of Directors', fac: 'Free Agency', fac_head: 'Free Agency head',
-    poext: 'Extensions', poext_head: 'Extensions head', agent: 'Agent', stats: 'Stats',
-    streamer: 'Streamer', trc: 'TRC', trc_head: 'TRC head', updates: 'Updates',
-  };
+  // "Head" and "Members" read better than a role code; only the PDC has more
+  // than one group, so its rows keep their names.
+  const WHO = { rosters: 'Members', trc_head: 'Head', trc: 'Members', streamer: 'Streamers', stats: 'Members', updates: 'Members',
+    fac_head: 'Free agency heads', fac: 'Free agency', poext_head: 'Extensions head', poext: 'Extensions', agent: 'Agents' };
 
-  const cards = document.getElementById('cards');
-  COMMITTEES.forEach(c => {
-    const el = document.createElement('div');
-    el.className = 'cmte';
-    el.innerHTML =
-      `<div class="cmte-head">`
-        + `<span class="cmte-icon ui-icon ui-icon--${c.icon}" aria-hidden="true"></span>`
-        + `<h2><a class="ui-title-link" href="${esc(c.href)}">${esc(c.name)}</a></h2>`
-        + (c.full ? `<span class="full">${esc(c.full)}</span>` : '')
-      + `</div>`
-      + `<p class="cmte-purpose">${esc(c.purpose)}</p>`
-      + `<ul class="cmte-does">${c.does.map(d => `<li>${esc(d)}</li>`).join('')}</ul>`
-      + `<div class="cmte-roles">${c.roles.map(r =>
-          `<a class="role-chip" href="/roles">${esc(ROLE_NAMES[r] || r)}</a>`).join('')}</div>`
-      + (c.gated ? `<div class="gated">${esc(c.gated)}</div>` : '')
-      + `<div class="cmte-foot">`
-        + `<span class="cmte-signal" id="signal-${esc(c.key)}"></span>`
-      + `</div>`;
-    cards.appendChild(el);
-  });
+  document.getElementById('cards').innerHTML = COMMITTEES.map(c => `<section class="cmte">
+      <div class="cmte-head">
+        <h2 class="ui-section-title"><a class="ui-title-link" href="${esc(c.href)}">${esc(c.name)}</a></h2>
+        <span class="cmte-signal" id="signal-${esc(c.key)}"></span>
+      </div>
+      <p>${esc(c.about)}</p>
+      <dl class="cmte-people" id="people-${esc(c.key)}"></dl>
+    </section>`).join('');
+
+  fetch('/api/members/public')
+    .then(r => r.ok ? r.json() : Promise.reject())
+    .then(members => {
+      const active = members.filter(m => (m.tenures || []).some(t => !t.end));
+      const holding = role => active.filter(m => (m.roles || []).includes(role)).map(m => m.name)
+        .sort((a, b) => a.localeCompare(b));
+      COMMITTEES.forEach(c => {
+        const seen = new Set();
+        document.getElementById('people-' + c.key).innerHTML = c.roles.map(role => {
+          // Someone listed as a head isn't listed again as a member under them.
+          const head = MemberRoles.isHead(role);
+          const names = holding(role).filter(n => !seen.has(`${MemberRoles.groupOf(role).id}|${n}`));
+          if (head) names.forEach(n => seen.add(`${MemberRoles.groupOf(role).id}|${n}`));
+          return names.length ? `<dt><a href="/roles/#${role}">${WHO[role]}</a></dt><dd>${names
+            .map(n => `<a href="/members/${encodeURIComponent(n)}/">${esc(n)}</a>`).join(', ')}</dd>` : '';
+        }).join('');
+      });
+    })
+    .catch(() => {});
 
   function signal(key, html, alert) {
     const el = document.getElementById('signal-' + key);
@@ -311,8 +157,8 @@
         draftRights: e.draft_rights,
       }).warnings.some(w => w.severity !== 'note')).length;
       signal('rosters', flagged
-        ? `<b>${flagged}</b> team${flagged === 1 ? '' : 's'} with open issues`
-        : `all <b>${entries.length}</b> teams clear`, flagged > 0);
+        ? `<b>${flagged}</b> team${flagged === 1 ? '' : 's'} to fix`
+        : 'Every team <b>in order</b>', flagged > 0);
     })
     .catch(() => {});
 
@@ -321,12 +167,12 @@
     .then(r => r.ok ? r.json() : Promise.reject())
     .then(d => {
       if (!d || !d.status) return;
-      if (d.status === 'running') return signal('stats', 'build <b>running</b>');
-      if (d.status !== 'done') return signal('stats', `build <b>${esc(d.status)}</b>`, true);
+      if (d.status === 'running') return signal('stats', 'Stats <b>updating now</b>');
+      if (d.status !== 'done') return signal('stats', 'Last update <b>failed</b>', true);
       if (!d.finished_at) return;
       const days = Math.floor((Date.now() - new Date(d.finished_at)) / 86400000);
-      signal('stats', days < 1 ? 'built <b>today</b>'
-        : `built <b>${days}</b> day${days === 1 ? '' : 's'} ago`);
+      signal('stats', days < 1 ? 'Updated <b>today</b>'
+        : `Updated <b>${days}</b> day${days === 1 ? '' : 's'} ago`);
     })
     .catch(() => {});
   </script>

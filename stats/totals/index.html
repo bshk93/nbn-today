@@ -326,7 +326,7 @@
             }).join('')
           + '</tr>';
       }).join('');
-      wrap.innerHTML = `<table class="ui-table ui-table--dense cl-table"><thead>${head}</thead><tbody>${body}</tbody></table>`;
+      wrap.innerHTML = `<table class="ui-table ui-table--sticky-second ui-table--dense cl-table"><thead>${head}</thead><tbody>${body}</tbody></table>`;
       wrap.querySelectorAll('th[data-cat]').forEach(th => th.addEventListener('click', () => select(th.dataset.cat)));
 
       const more = $('more');

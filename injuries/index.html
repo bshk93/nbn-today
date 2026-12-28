@@ -138,7 +138,7 @@ function renderCurrent() {
     content.innerHTML = `<div class="ui-empty">${team ? 'Nobody on ' + esc(team) + ' is injured.' : 'Nobody is injured.'}</div>`;
     return;
   }
-  content.innerHTML = `<div class="ui-table-wrap"><table class="ui-table">
+  content.innerHTML = `<div class="ui-table-wrap"><table class="ui-table ui-table--sticky-second">
     <thead><tr><th>Team</th><th>Player</th><th>Status</th><th>Injury</th><th>Duration</th>
       <th class="num hide-sm">OVR</th><th class="hide-sm">Since</th></tr></thead>
     <tbody>${rows.map(p => `<tr>

@@ -39,29 +39,6 @@
   <!-- /NBN:og -->
   <style>
     
-            header .crumb { font-size: var(--text-xs); margin-bottom: 0.5rem; }
-
-    .tiles {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-      gap: 0.6rem;
-      margin: 1.4rem 0;
-    }
-    .tile {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 0.75rem 0.9rem;
-    }
-    .tile-count {
-      font-size: var(--text-lg); font-weight: 700; line-height: 1.15;
-      color: var(--text-primary); font-variant-numeric: tabular-nums;
-    }
-    .tile-label { font-size: var(--text-xs); color: var(--text-muted); margin-top: 0.15rem; line-height: 1.35; }
-    .tile-sub { font-size: var(--text-xs); color: var(--text-dim); margin-top: 0.3rem; }
-    .tile.good .tile-count { color: var(--success); }
-    .tile.warn .tile-count { color: var(--gold); }
-    .tile.bad  .tile-count { color: var(--danger); }
 
     .card {
       background: var(--bg-card);
@@ -200,12 +177,11 @@
 
     <header class="ui-header">
       <div>
-        <div class="crumb"><a href="/committees/">← Committees</a></div>
         <h1 class="ui-title">Stats Committee</h1>
       </div>
     </header>
 
-    <div class="tiles" id="tiles"></div>
+    <div class="ui-stats" id="tiles"></div>
 
     <div class="card">
       <div class="card-head">
@@ -883,10 +859,9 @@
     wrap.textContent = '';
     items.forEach(t => {
       const el = document.createElement('div');
-      el.className = 'tile ' + (t.tone || '');
-      el.innerHTML = `<div class="tile-count">${esc(String(t.n))}</div>`
-        + `<div class="tile-label">${esc(t.label)}</div>`
-        + (t.sub ? `<div class="tile-sub">${esc(t.sub)}</div>` : '');
+      el.className = 'ui-stat' + (t.tone ? ' ui-stat--' + t.tone : '');
+      el.innerHTML = `<b>${esc(String(t.n))}</b><span>${esc(t.label)}</span>`
+        + (t.sub ? `<small>${esc(t.sub)}</small>` : '');
       wrap.appendChild(el);
     });
   }

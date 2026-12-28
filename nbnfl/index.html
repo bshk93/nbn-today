@@ -40,12 +40,6 @@
     section { margin-bottom: 2.5rem; }
     .empty { color: var(--text-muted); font-size: var(--text-sm); padding: 1rem 0; }
 
-    /* ── record strip ─────────────────────────────────────────────── */
-    .record-strip { display: flex; flex-wrap: wrap; gap: 1.5rem; padding: 1rem 1.25rem; }
-    .record-stat .label { font-size: var(--text-xs); letter-spacing: 0.06em; text-transform: uppercase;
-      color: var(--text-muted); margin-bottom: 0.2rem; }
-    .record-stat .value { font-size: var(--text-md); font-weight: 700; font-variant-numeric: tabular-nums; }
-
     /* ── game log ─────────────────────────────────────────────────── */
     .ui-table td, .ui-table th { font-variant-numeric: tabular-nums; }
     tr.game { cursor: pointer; }
@@ -99,6 +93,7 @@
 </head>
 <body>
   <div class="page ui-page">
+    <nav class="nav"></nav>
     <header class="ui-header">
       <div>
         <h1 class="ui-title" id="page-title">NBNFL</h1>
@@ -121,7 +116,7 @@
     </div>
 
     <section>
-      <div class="ui-card record-strip" id="record-strip"></div>
+      <div class="ui-stats" id="record-strip"></div>
     </section>
 
     <section>
@@ -375,10 +370,10 @@
         if (v.result === 'W') w++; else if (v.result === 'L') l++; else t++;
       }
       const diff = pf - pa;
-      for (const [label, value] of [['W', w], ['L', l], ['T', t], ['PF', pf], ['PA', pa], ['Diff', diff > 0 ? `+${diff}` : diff]]) {
-        const stat = el('div', 'record-stat');
-        stat.appendChild(el('div', 'label', label));
-        stat.appendChild(el('div', 'value', String(value)));
+      for (const [label, value] of [['Record', t ? `${w}–${l}–${t}` : `${w}–${l}`], ['Points for', pf], ['Points against', pa], ['Point diff', diff > 0 ? `+${diff}` : diff]]) {
+        const stat = el('div', 'ui-stat');
+        stat.appendChild(el('b', '', String(value)));
+        stat.appendChild(el('span', '', label));
         strip.appendChild(stat);
       }
     }

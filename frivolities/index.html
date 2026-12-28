@@ -180,35 +180,6 @@
     }
 
     /* ── Career Earnings ── */
-    .earn-summary {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 0.75rem;
-      margin-bottom: 1rem;
-    }
-    .earn-stat {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 0.75rem 0.9rem;
-    }
-    .earn-stat .es-label {
-      font-size: var(--text-xs);
-      font-weight: 600;
-      letter-spacing: 0.05em;
-      text-transform: uppercase;
-      color: var(--text-muted);
-    }
-    .earn-stat .es-value {
-      font-size: var(--text-lg);
-      font-weight: 700;
-      color: var(--text-primary);
-      margin-top: 0.2rem;
-      font-variant-numeric: tabular-nums;
-    }
-    .earn-stat .es-sub { font-size: var(--text-xs); color: var(--text-muted); margin-top: 0.15rem; }
-    .earn-stat .es-sub a { color: var(--link); }
-
     .earn-table td { color: var(--text-secondary); }
     .earn-table td.num { font-variant-numeric: tabular-nums; }
     .earn-table thead th.rank-col, .earn-table td.rank-col {
@@ -256,7 +227,6 @@
     .earn-legend .swatch.past { background: var(--accent); }
     .earn-legend .swatch.fut { background: var(--text-dim); }
 
-    @media (max-width: 900px) { .earn-summary { grid-template-columns: repeat(2, 1fr); } }
 
     /* ── Plot Anything ── */
     .plot-controls {
@@ -432,19 +402,6 @@
       font-size: 0.95em;
     }
 
-    /* Summary tiles */
-    #tab-retros .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.75rem; margin: 1.5rem 0; }
-    #tab-retros .tile {
-      background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius);
-      padding: 0.9rem 1rem;
-    }
-    #tab-retros .tile .label {
-      font-size: var(--text-xs); text-transform: uppercase; letter-spacing: 0.06em;
-      color: var(--text-muted); font-weight: 600;
-    }
-    #tab-retros .tile .value { font-size: var(--text-lg); font-weight: 700; margin-top: 0.25rem; }
-    #tab-retros .tile .note { font-size: var(--text-xs); color: var(--text-muted); margin-top: 0.15rem; }
-
     /* Controls */
     #tab-retros .controls {
       display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center;
@@ -530,7 +487,6 @@
     #tab-retros .loading { text-align: center; color: var(--text-muted); padding: 3rem 1rem; }
 
     @media (max-width: 820px) {
-      #tab-retros .tiles { grid-template-columns: repeat(2, 1fr); }
     }
     @media (max-width: 560px) {
       #tab-retros .trade-head { flex-wrap: wrap; gap: 0.5rem; }
@@ -622,7 +578,7 @@
         </div>
       </details>
 
-      <div class="tiles" id="retro-tiles"></div>
+      <div class="ui-stats" id="retro-tiles" style="margin-top:var(--space-5)"></div>
 
       <div class="controls">
         <select id="retro-f-season"><option value="">All seasons</option></select>
@@ -1257,27 +1213,11 @@
       const teamsWithMoney = [...new Set(rows.map(r => r.team).filter(Boolean))].sort();
 
       root.innerHTML = `
-        <div class="earn-summary">
-          <div class="earn-stat">
-            <div class="es-label">Top career earner</div>
-            <div class="es-value">${money(top.total)}</div>
-            <div class="es-sub"><a href="/players/?p=${encodeURIComponent(top.slug)}">${esc(top.name)}</a></div>
-          </div>
-          <div class="earn-stat">
-            <div class="es-label">League money on record</div>
-            <div class="es-value">${money(leagueTotal)}</div>
-            <div class="es-sub">${rows.length} players with a contract</div>
-          </div>
-          <div class="earn-stat">
-            <div class="es-label">Banked thru ${currentSeason}</div>
-            <div class="es-value">${money(leaguePast)}</div>
-            <div class="es-sub">${((leaguePast / leagueTotal) * 100).toFixed(0)}% of all salary on record</div>
-          </div>
-          <div class="earn-stat">
-            <div class="es-label">Still owed</div>
-            <div class="es-value">${money(leagueFuture)}</div>
-            <div class="es-sub">${currentSeason < seasons[seasons.length - 1] ? `through ${seasons[seasons.length - 1]}` : 'no future money'}</div>
-          </div>
+        <div class="ui-stats">
+          <div class="ui-stat"><b>${money(top.total)}</b><span>Top career earner</span><small><a href="/players/?p=${encodeURIComponent(top.slug)}">${esc(top.name)}</a></small></div>
+          <div class="ui-stat"><b>${money(leagueTotal)}</b><span>League money on record</span><small>${rows.length} players with a contract</small></div>
+          <div class="ui-stat"><b>${money(leaguePast)}</b><span>Banked thru ${currentSeason}</span><small>${((leaguePast / leagueTotal) * 100).toFixed(0)}% of all salary on record</small></div>
+          <div class="ui-stat"><b>${money(leagueFuture)}</b><span>Still owed</span><small>${currentSeason < seasons[seasons.length - 1] ? `through ${seasons[seasons.length - 1]}` : 'no future money'}</small></div>
         </div>
 
         <div class="plot-controls">
@@ -2835,11 +2775,7 @@
       ];
   
       document.getElementById('retro-tiles').innerHTML = tiles.map(t => `
-        <div class="tile">
-          <div class="label">${esc(t.label)}</div>
-          <div class="value">${esc(t.value)}</div>
-          <div class="note">${esc(t.note)}</div>
-        </div>`).join('');
+        <div class="ui-stat"><b>${esc(t.value)}</b><span>${esc(t.label)}</span><small>${esc(t.note)}</small></div>`).join('');
     }
   
     function assetRow(item) {

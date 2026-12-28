@@ -43,18 +43,8 @@
     .ss-filters .ui-select { height: 2rem; font-size: var(--text-sm); }
     .ss-note { font-size: var(--text-sm); color: var(--text-muted); margin-bottom: var(--space-5); }
     .ss-section { margin-top: var(--space-6); }
-
-    /* The biggest real gaps, one tile each. */
-    .ss-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: var(--space-3); margin-bottom: var(--space-6); }
-    .ss-tile { padding: var(--space-3) var(--space-4); background: var(--bg-hover); }
-    .ss-tile-label { font-size: var(--text-sm); color: var(--text-secondary); }
-    .ss-tile-big { font-family: var(--font-display); font-size: var(--text-xl); color: var(--text-primary); line-height: 1.2; margin: var(--space-1) 0; }
-    .ss-tile-vs { font-size: var(--text-xs); color: var(--text-muted); }
-    @media (max-width: 560px) {
-      .ss-tiles { grid-template-columns: 1fr 1fr; gap: var(--space-2); }
-      .ss-tile { padding: var(--space-2) var(--space-3); }
-      .ss-tile-big { font-size: var(--text-lg); }
-    }
+    /* Eight figures, four to a row. */
+    .ss-figures { grid-template-columns: repeat(auto-fit, minmax(max(10rem, 21%), 1fr)); }
 
     .ss-group td { padding-top: var(--space-4); font-size: var(--text-xs); color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.06em; font-weight: 600; }
     .ss-sub { display: block; font-size: var(--text-xs); color: var(--text-muted); }
@@ -90,7 +80,7 @@
     <div id="status">Loading…</div>
     <div id="body" hidden>
       <h2 class="ui-section-title">Biggest differences</h2>
-      <div class="ss-tiles" id="tiles"></div>
+      <div class="ui-stats ss-figures" id="tiles"></div>
 
       <h2 class="ui-section-title">Every measure</h2>
       <div class="ss-filters">
@@ -164,10 +154,9 @@
         .slice(0, TILES);
       $('tiles').innerHTML = top.map(m => {
         const word = m.rel > 0 ? 'higher' : 'lower';
-        return `<div class="ss-tile">
-          <div class="ss-tile-label">${esc(m.label)}</div>
-          <div class="ss-tile-big">${Math.abs(Math.round(m.rel * 100))}% ${word}</div>
-          <div class="ss-tile-vs">${fmt(m, m.stream)} streamed, ${fmt(m, m.sim)} simmed</div>
+        return `<div class="ui-stat">
+          <b>${Math.abs(Math.round(m.rel * 100))}% ${word}</b><span>${esc(m.label)}</span>
+          <small>${fmt(m, m.stream)} streamed, ${fmt(m, m.sim)} simmed</small>
         </div>`;
       }).join('') || '<p class="ss-note">No gap is big enough yet to tell from noise.</p>';
     }

@@ -219,8 +219,8 @@
     const last = yrs[yrs.length - 1].season;
     const ord = n => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] || 'th'));
     const y0 = t.years[0];
-    const tile = (label, value, c = '') => `<div class="fv-tile"><div class="ui-kicker">${label}</div><div class="ui-statline"><b class="${c}">${value}</b></div></div>`;
-    const keyStats = `<div class="fv-tiles">
+    const tile = (label, value, c = '') => `<div class="ui-stat${c === 'up' ? ' ui-stat--good' : c === 'dn' ? ' ui-stat--bad' : ''}"><b>${value}</b><span>${label}</span></div>`;
+    const keyStats = `<div class="ui-stats">
         ${tile('Price', 'NB¥' + t.mkt.toFixed(2))}
         ${tile('Value', yen(t.value, 'B'))}
         ${t.drv ? tile('vs avg', signedBig(t.drv.total), cls(t.drv.total)) : ''}

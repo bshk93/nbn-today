@@ -22,25 +22,19 @@
   ];
 
   const css = `
-  .hm { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 0.85rem 1.1rem; margin-bottom: 1.5rem; }
-  .hm-hdr { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.75rem; }
-  .hm-title { font-size: var(--text-xs); color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.08em; font-weight: 600; }
-  .hm-title span { color: var(--text-dim); font-weight: 400; text-transform: none; letter-spacing: 0; }
-  .hm-wins { display: flex; gap: 2px; background: var(--bg-page); border-radius: var(--radius-sm); padding: 2px; }
-  .hm-wins button { background: none; border: none; color: var(--text-muted); padding: 0.2rem 0.55rem; border-radius: var(--radius-sm); cursor: pointer; font-size: var(--text-xs); font-weight: 600; }
-  .hm-wins button.active { background: var(--border); color: var(--text-primary); }
+  .hm { margin-bottom: var(--space-6); padding-top: var(--space-3); border-top: 2px solid var(--text-primary); }
   .hm-map { position: relative; height: 380px; }
   @media (max-width: 640px) { .hm-map { height: 300px; } }
-  .hm-tile { position: absolute; box-sizing: border-box; border: 1px solid var(--bg-card); border-radius: var(--radius-sm); overflow: hidden;
+  .hm-tile { position: absolute; box-sizing: border-box; border: 1px solid var(--bg-page); border-radius: var(--radius-sm); overflow: hidden;
              display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 2px;
              background: var(--bg-page); color: var(--text-primary); cursor: pointer; text-align: center; line-height: 1.15; }
   .hm-tile:hover { outline: 2px solid var(--text-muted); outline-offset: -2px; z-index: 1; }
   .hm-tile .t { font-family: var(--font-display, inherit); font-weight: 700; letter-spacing: 0.02em; }
-  .hm-tile .p { font-family: var(--font-mono); font-weight: 600; font-size: var(--text-xs); }
-  .hm-tile .s { font-size: var(--text-xs); color: var(--text-secondary); font-family: var(--font-mono); }
+  .hm-tile .p { font-variant-numeric: tabular-nums; font-weight: 600; font-size: var(--text-xs); }
+  .hm-tile .s { font-size: var(--text-xs); color: var(--text-secondary); font-variant-numeric: tabular-nums; }
   .hm-tile .n { font-size: var(--text-xs); color: var(--text-secondary); max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 4px; }
   .hm-key { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; margin-top: 0.5rem; font-size: var(--text-xs); color: var(--text-muted); }
-  .hm-scale { display: flex; align-items: center; gap: 2px; font-family: var(--font-mono); }
+  .hm-scale { display: flex; align-items: center; gap: 2px; font-variant-numeric: tabular-nums; }
   .hm-scale i { display: block; width: 1.4rem; height: 8px; border-radius: var(--radius-sm); }
   `;
 
@@ -155,9 +149,9 @@
       if (!end || !teams.length) { el.innerHTML = ''; return; }
       const label = win.days === 1 ? shortDate(end) : `${win.label} to ${shortDate(end)}`;
       el.innerHTML = `<div class="hm">
-        <div class="hm-hdr">
-          <span class="hm-title">Market map <span>(${esc(label)})</span></span>
-          <div class="hm-wins">${WINDOWS.map(w => `<button data-win="${w.key}" class="${w === win ? 'active' : ''}">${w.key}</button>`).join('')}</div>
+        <div class="ui-section-head">
+          <h2 class="ui-section-title">Market map <small>${esc(label)}</small></h2>
+          <div class="ui-segmented" role="group" aria-label="Window">${WINDOWS.map(w => `<button data-win="${w.key}" class="${w === win ? 'active' : ''}">${w.key}</button>`).join('')}</div>
         </div>
         <div class="hm-map"></div>
         <div class="hm-key"><span>Size is market cap. Click a team to open it.</span><span class="hm-scale"></span></div>

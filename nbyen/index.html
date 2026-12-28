@@ -38,20 +38,14 @@
   <link rel="manifest" href="/site.webmanifest">
   <!-- /NBN:og -->
   <style>
-    .totals { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-bottom: var(--space-4); }
-    .total-tile { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: var(--space-3) var(--space-4); min-width: 9rem; }
-    .total-tile .lbl { font-size: var(--text-xs); color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.06em; }
-    .total-tile .val { font-size: var(--text-lg); font-weight: 700; color: var(--gold); font-variant-numeric: tabular-nums; }
-    .total-tile .sub { font-size: var(--text-xs); color: var(--text-muted); }
-
     .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-    .pos { color: var(--success); }
-    .neg { color: var(--danger); }
-    .bal { color: var(--gold); font-weight: 600; }
+    .pos, .ui-table .pos { color: var(--success); }
+    .neg, .ui-table .neg { color: var(--danger); }
+    .bal { color: var(--text-primary); font-weight: 600; }
     .dim { color: var(--text-muted); }
     .ts { color: var(--text-muted); font-size: var(--text-xs); white-space: nowrap; }
     .kind { font-size: var(--text-xs); color: var(--text-secondary); white-space: nowrap; }
-    .reason { color: var(--text-secondary); }
+    .ui-table td.reason { color: var(--text-secondary); white-space: normal; }
     .member-link { color: inherit; cursor: pointer; text-decoration: none; font-weight: 500; }
     .member-link:hover { text-decoration: underline; }
     tr.me td { background: color-mix(in srgb, var(--gold) 7%, transparent); }
@@ -73,8 +67,14 @@
     tfoot td { font-weight: 600; border-top: 1px solid var(--border); }
     .ui-table td.sticky, .ui-table th.sticky { position: sticky; left: 0; background: var(--bg-page); z-index: 1; }
     th.group { text-align: center; font-size: var(--text-xs); color: var(--text-muted); border-bottom: 1px solid var(--border); }
+    .only-sm { display: none; }
     @media (max-width: 560px) {
+      /* Net worth and an entry's amount have to fit without a sideways scroll. */
+      #content .ui-table :is(th, td) { padding-inline: 0.4rem; }
+      #content .ui-table :is(th, td):first-child { padding-left: 0; }
+      #content .ui-table td.reason { overflow-wrap: break-word; }
       .hide-sm { display: none; }
+      .only-sm { display: block; font-size: var(--text-xs); color: var(--text-muted); }
     }
   </style>
 </head>
@@ -105,7 +105,7 @@
   <p class="note">$10 = one stream = NB¥1,000. You earn it from donations,
     Twitch subs and winning bets, and spend it on bets, futures, Wall Street and buying a stream.</p>
 
-  <div class="totals" id="totals"></div>
+  <div class="ui-stats ui-stats--lead" id="totals"></div>
 
   <div class="ui-tabs" role="tablist">
     <button class="ui-tab active" data-tab="balances">Balances</button>
@@ -170,28 +170,38 @@ window.addEventListener('popstate', () => {
   setTab(member || location.hash === '#history' ? 'history' : location.hash === '#breakdown' ? 'breakdown' : 'balances', 'none');
 });
 
+const stat = (value, label, sub, tone) =>
+  `<div class="ui-stat${tone ? ' ui-stat--' + tone : ''}"><b>${value}</b><span>${label}</span>${sub ? `<small>${sub}</small>` : ''}</div>`;
+
+// How much there is, and where it sits. Where it came from is the Breakdown tab.
 function renderTotals() {
+  const held = GAMES.reduce((t, g) => t + (summary[g.key + '_total'] || 0), 0);
+  document.getElementById('totals').innerHTML =
+    stat(fmt(summary.total), 'In wallets', 'ready to spend')
+    + stat(fmt(held), 'Tied up', GAMES.filter(g => summary[g.key + '_total'])
+      .map(g => `${fmt(summary[g.key + '_total'])} in ${g.label.toLowerCase()}`).join(', '));
+}
+
+function flowsHtml() {
   const k = summary.by_kind;
-  const tile = (lbl, val, sub) =>
-    `<div class="total-tile"><div class="lbl">${lbl}</div><div class="val">${val}</div>${sub ? `<div class="sub">${sub}</div>` : ''}</div>`;
   // Per source, not per kind: an adjustment that undid a bad donation is
   // counted against Donations (routers/nbyen.py CORRECTS).
   const src = Object.fromEntries((summary.sources || []).map(s => [s.key, s.total]));
   const streams = -(src.streams ?? ((k.stream_purchase || 0) + (k.stream_refund || 0)));
-  const held = GAMES.reduce((t, g) => t + (summary[g.key + '_total'] || 0), 0);
   // A game's net is everything it moved plus what's still held in it, so an
   // open position isn't read as a loss. Same sum as each member's P&L.
-  const net = g => summary.balances.reduce((t, r) => t + (r.pnl?.[g] || 0), 0);
-  document.getElementById('totals').innerHTML =
-    tile('In wallets', fmt(summary.total)) +
-    (held ? tile('Held', fmt(held), GAMES.filter(g => summary[g.key + '_total'])
-      .map(g => `${g.label.toLowerCase()} ${fmt(summary[g.key + '_total'])}`).join(' · ')) : '') +
-    tile('From donations', fmt(src.donations ?? k.donation ?? 0), 'NB¥100 per $1') +
-    tile('From Twitch subs', fmt(src.twitch ?? k.twitch_sub ?? 0)) +
-    tile('Spent on streams', fmt(streams), `${Math.round(streams / 1000)} bought`) +
-    tile('Bettors, net', signed(net('bets')), 'open bets at their stake') +
-    tile('Futures traders, net', signed(net('futures')), 'open shares at current prices') +
-    tile('Wall Street traders, net', signed(net('stocks')), 'fees included');
+  const net = (g, label, sub) => {
+    const v = summary.balances.reduce((t, r) => t + (r.pnl?.[g] || 0), 0);
+    return stat(signed(v), label, sub, v > 0 ? 'good' : v < 0 ? 'bad' : '');
+  };
+  return `<h2 class="ui-section-title">League totals</h2><div class="ui-stats">`
+    + stat(fmt(src.donations ?? k.donation ?? 0), 'Donations', 'NB¥100 per $1')
+    + stat(fmt(src.twitch ?? k.twitch_sub ?? 0), 'Twitch subs')
+    + stat(fmt(streams), 'Spent on streams', `${Math.round(streams / 1000)} bought`)
+    + net('bets', 'Bettors', 'net, open bets at stake')
+    + net('futures', 'Futures traders', 'net, at current prices')
+    + net('stocks', 'Wall Street', 'net, fees included')
+    + '</div><h2 class="ui-section-title">By member</h2>';
 }
 
 function render() {
@@ -214,15 +224,15 @@ function renderBalances() {
   const content = document.getElementById('content');
   content.innerHTML = `<div class="ui-table-wrap"><table class="ui-table">
     <thead>
-      <tr><th colspan="5"></th><th class="group hide-sm" colspan="3">P&amp;L</th></tr>
-      <tr><th class="num">#</th><th>Member</th><th class="num">Wallet</th><th class="num">Held</th>
+      <tr class="hide-sm"><th colspan="5"></th><th class="group" colspan="3">P&amp;L</th></tr>
+      <tr><th class="num hide-sm">#</th><th>Member</th><th class="num">Wallet</th><th class="num hide-sm">Held</th>
       <th class="num sortable ${sortKey === 'net_worth' ? 'sorted' : ''}" data-sort="net_worth">Net worth</th>
       ${GAMES.map(g => th(g.key, g.label)).join('')}</tr></thead>
     <tbody>${rows.map((r, i) => `<tr class="${me && r.name === me ? 'me' : ''}">
-      <td class="num dim">${i + 1}</td>
-      <td><a class="member-link" data-m="${esc(r.name)}">${esc(r.name)}</a></td>
+      <td class="num dim hide-sm">${i + 1}</td>
+      <td><a class="member-link" data-m="${esc(r.name)}">${esc(r.name)}</a>${heldOf(r) ? `<span class="only-sm">${fmt(heldOf(r))} held</span>` : ''}</td>
       <td class="num">${fmt(r.balance)}</td>
-      <td class="num ${heldOf(r) ? '' : 'dim'}" title="${esc(heldTip(r))}">${heldOf(r) ? fmt(heldOf(r)) : '—'}</td>
+      <td class="num hide-sm ${heldOf(r) ? '' : 'dim'}" title="${esc(heldTip(r))}">${heldOf(r) ? fmt(heldOf(r)) : '—'}</td>
       <td class="num bal">${fmt(r.net_worth)}</td>
       ${GAMES.map(g => pnlCell(r.pnl?.[g.key])).join('')}</tr>`).join('')}</tbody>
   </table></div>
@@ -253,7 +263,7 @@ function renderBreakdown() {
   const kindTip = s => s.kinds.map(k => KIND_LABEL[k] || k).join(', ');
   const total = rows.reduce((t, r) => t + r.net_worth, 0);
   const content = document.getElementById('content');
-  content.innerHTML = `<div class="ui-table-wrap"><table class="ui-table">
+  content.innerHTML = flowsHtml() + `<div class="ui-table-wrap"><table class="ui-table">
     <thead><tr><th class="sticky sortable ${bdSort === 'name' ? 'sorted' : ''}" data-sort="name">Member</th>
       ${cols.map(s => th(s.key, esc(s.label), kindTip(s))).join('')}
       ${th('net_worth', 'Net worth')}</tr></thead>
@@ -310,13 +320,13 @@ async function renderHistory() {
     const more = data.total > data.entries.length
       ? `<p class="note">Showing the latest ${data.entries.length.toLocaleString()} of ${data.total.toLocaleString()}.</p>` : '';
     hist.innerHTML = head + `<div class="ui-table-wrap"><table class="ui-table">
-      <thead><tr><th>Date</th>${member ? '' : '<th>Member</th>'}<th class="hide-sm">Kind</th><th>What</th>
+      <thead><tr><th>Date</th>${member ? '' : '<th class="hide-sm">Member</th>'}<th class="hide-sm">Kind</th><th>What</th>
         <th class="num">Change</th>${member ? '<th class="num">Balance</th>' : ''}</tr></thead>
       <tbody>${data.entries.map(e => `<tr>
-        <td class="ts">${when(e.ts)}</td>
-        ${member ? '' : `<td><a class="member-link" data-m="${esc(e.member)}">${esc(e.member)}</a></td>`}
+        <td class="ts">${when(e.ts).replace(/, \d+$/, '<span class="hide-sm">$&</span>')}</td>
+        ${member ? '' : `<td class="hide-sm"><a class="member-link" data-m="${esc(e.member)}">${esc(e.member)}</a></td>`}
         <td class="kind hide-sm">${esc(KIND_LABEL[e.kind] || e.kind)}</td>
-        <td class="reason">${esc(e.reason)}</td>
+        <td class="reason">${member ? '' : `<a class="member-link only-sm" data-m="${esc(e.member)}">${esc(e.member)}</a>`}${esc(e.reason)}</td>
         <td class="num ${e.delta > 0 ? 'pos' : 'neg'}">${signed(e.delta)}</td>
         ${member ? `<td class="num bal">${fmt(e.balance)}</td>` : ''}</tr>`).join('')}</tbody>
     </table></div>` + more;

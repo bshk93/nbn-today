@@ -227,7 +227,7 @@
       block.appendChild(h2);
       const wrap = document.createElement('div');
       wrap.className = 'ui-table-wrap';
-      const tbl = document.createElement('table'); tbl.className = 'ui-table';
+      const tbl = document.createElement('table'); tbl.className = 'ui-table ui-table--sticky-second';
       tbl.innerHTML = `<thead><tr>
         <th>Pick</th>
         <th>Player</th>
@@ -547,7 +547,7 @@
         wrap.className = 'ui-table-wrap';
         wrap.style.overflowX = 'auto';
 
-        const tbl = document.createElement('table'); tbl.className = 'ui-table';
+        const tbl = document.createElement('table'); tbl.className = 'ui-table ui-table--sticky-second';
         tbl.innerHTML = `<thead><tr>
           <th>Owner</th><th>Orig</th><th>Pick #</th><th>Selection</th><th>Top-N Prot.</th><th>Swap Owner</th><th>Notes</th><th>Frozen</th>
         </tr></thead>`;
@@ -749,7 +749,7 @@
       const wrap = document.createElement('div');
       wrap.className = 'ui-table-wrap';
 
-      const tbl = document.createElement('table'); tbl.className = 'ui-table';
+      const tbl = document.createElement('table'); tbl.className = 'ui-table ui-table--sticky-second';
       tbl.innerHTML = `<thead><tr>
         <th>Player</th><th>Pos</th><th class="right">Age</th><th>College / Country</th>
       </tr></thead>`;
@@ -829,7 +829,7 @@
 
         const wrap = document.createElement('div');
         wrap.className = 'ui-table-wrap';
-        const tbl = document.createElement('table'); tbl.className = 'ui-table';
+        const tbl = document.createElement('table'); tbl.className = 'ui-table ui-table--sticky-second';
         tbl.innerHTML = `<thead><tr>
           <th class="right">Pick</th>
           <th>Selection</th>

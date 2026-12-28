@@ -47,27 +47,6 @@
       border: 1px solid transparent; transition: background 0.1s;
     }
                             
-    /* Tabs */
-    .tabs {
-      display: flex; gap: 0; margin-bottom: 1.25rem; border-bottom: 1px solid var(--border);
-      overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none;
-    }
-    .tabs::-webkit-scrollbar { display: none; }
-    .tab {
-      background: none; border: none; border-bottom: 2px solid transparent;
-      color: var(--text-muted); padding: 0.5rem 1rem; font-size: var(--text-sm); font-weight: 600;
-      cursor: pointer; font-family: inherit; margin-bottom: -1px;
-      letter-spacing: 0.02em; white-space: nowrap; flex-shrink: 0;
-    }
-    .tab:hover { color: var(--text-secondary); }
-    .tab.active { color: var(--text-primary); border-bottom-color: var(--accent); }
-    .tab-count { color: var(--text-dim); font-weight: 500; }
-    .tab.active .tab-count { color: var(--text-muted); }
-
-    @media (max-width: 480px) {
-      .tab { padding: 0.5rem 0.6rem; font-size: var(--text-xs); }
-    }
-
     /* Suggestion cards */
     .suggestion-list { display: flex; flex-direction: column; gap: 0.5rem; }
     .suggestion-card {
@@ -233,13 +212,13 @@
   </header>
 
   <div class="section">
-    <div class="tabs">
-      <button class="tab active" data-tab="open" onclick="setTab('open')">Open <span class="tab-count" id="count-open"></span></button>
-      <button class="tab" data-tab="backlogged" onclick="setTab('backlogged')">Backlogged <span class="tab-count" id="count-backlogged"></span></button>
-      <button class="tab" data-tab="in_progress" onclick="setTab('in_progress')">In Progress <span class="tab-count" id="count-in_progress"></span></button>
-      <button class="tab" data-tab="complete" onclick="setTab('complete')">Complete <span class="tab-count" id="count-complete"></span></button>
-      <button class="tab" data-tab="closed" onclick="setTab('closed')">Closed <span class="tab-count" id="count-closed"></span></button>
-      <button class="tab" data-tab="all" onclick="setTab('all')">All <span class="tab-count" id="count-all"></span></button>
+    <div class="ui-tabs">
+      <button class="ui-tab tab active" data-tab="open" onclick="setTab('open')">Open <span class="tab-count" id="count-open"></span></button>
+      <button class="ui-tab tab" data-tab="backlogged" onclick="setTab('backlogged')">Backlogged <span class="tab-count" id="count-backlogged"></span></button>
+      <button class="ui-tab tab" data-tab="in_progress" onclick="setTab('in_progress')">In Progress <span class="tab-count" id="count-in_progress"></span></button>
+      <button class="ui-tab tab" data-tab="complete" onclick="setTab('complete')">Complete <span class="tab-count" id="count-complete"></span></button>
+      <button class="ui-tab tab" data-tab="closed" onclick="setTab('closed')">Closed <span class="tab-count" id="count-closed"></span></button>
+      <button class="ui-tab tab" data-tab="all" onclick="setTab('all')">All <span class="tab-count" id="count-all"></span></button>
     </div>
     <div class="suggestion-list" id="suggestion-list">
       <div class="empty">Loading…</div>

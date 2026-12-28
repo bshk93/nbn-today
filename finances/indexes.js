@@ -72,17 +72,14 @@
   ];
 
   const css = `
-  .ix { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 0.85rem 1.1rem; margin-bottom: 1.5rem; }
-  .ix-hdr { margin-bottom: 0.6rem; }
-  .ix-title { font-size: var(--text-xs); color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.08em; font-weight: 600; }
-  .ix-title span { color: var(--text-dim); font-weight: 400; text-transform: none; letter-spacing: 0; }
+  .ix { margin-bottom: var(--space-6); padding-top: var(--space-3); border-top: 2px solid var(--text-primary); }
   .ix-table td, .ix-table th { white-space: nowrap; }
   .ix-table .ix-grp td { background: var(--bg-page); color: var(--text-dim); font-size: var(--text-xs); text-transform: uppercase; letter-spacing: 0.07em; font-weight: 600; padding-top: 0.3rem; padding-bottom: 0.3rem; }
   .ix-table tr.ix-row { cursor: pointer; }
   .ix-table tr.ix-row:hover td { background: var(--bg-hover, var(--bg-page)); }
   .ix-table tr.ix-row.div td:first-child { padding-left: 1.5rem; }
   .ix-table tr.ix-row:not(.div) .ix-name { font-weight: 700; }
-  .ix-badge { font-size: var(--text-xs); font-weight: 700; font-family: var(--font-mono); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 0.05rem 0.3rem; color: var(--text-muted); margin-left: 0.4rem; }
+  .ix-badge { font-size: var(--text-xs); font-weight: 700; font-variant-numeric: tabular-nums; border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 0.05rem 0.3rem; color: var(--text-muted); margin-left: 0.4rem; }
   .ix-spark { display: block; }
   .ix-table tr.ix-row.open td { background: var(--bg-page); }
   .ix-detail > td { white-space: normal; padding: 0 !important; }
@@ -95,7 +92,7 @@
   .ix-chip { display: inline-flex; align-items: center; gap: 0.35rem; border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 0.2rem 0.45rem; font-size: var(--text-xs); cursor: pointer; background: var(--bg-page); color: var(--text-primary); }
   .ix-chip:hover { border-color: var(--text-muted); }
   .ix-chip img { width: 16px; height: 16px; object-fit: contain; }
-  .ix-chip .m { font-family: var(--font-mono); color: var(--text-secondary); }
+  .ix-chip .m { font-variant-numeric: tabular-nums; color: var(--text-secondary); }
   .ix-note { margin-top: 0.5rem; font-size: var(--text-xs); color: var(--text-muted); }
   `;
 
@@ -353,7 +350,7 @@
         }
       }
       el.innerHTML = `<div class="ix">
-        <div class="ix-hdr"><span class="ix-title">Indexes <span>(to ${esc(shortDate(end))}, since ${esc(shortDate(dates[0]))} = 100)</span></span></div>
+        <div class="ui-section-head"><h2 class="ui-section-title">Indexes <small>to ${esc(shortDate(end))}, since ${esc(shortDate(dates[0]))} = 100</small></h2></div>
         <div class="ui-table-wrap"><table class="ui-table ui-table--dense ix-table">
           <thead><tr><th>Index</th><th class="num">Level</th>${WINDOWS.map(w => `<th class="num">${w.key}</th>`).join('')}<th aria-label="Trend"></th></tr></thead>
           <tbody>${body}</tbody>

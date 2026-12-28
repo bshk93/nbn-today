@@ -45,7 +45,6 @@
                     a.btn-primary { display: none; padding: 0.35rem 0.8rem; border-radius: var(--radius-sm); font-size: var(--text-sm); font-weight: 500; background: var(--accent-dark); border: 1px solid var(--accent); color: var(--text-on-accent); text-decoration: none; }
 
     .section { margin-bottom: 2.75rem; }
-    .section-label { font-size: var(--text-md); font-weight: 600; color: var(--text-primary); margin-bottom: 0.9rem; }
 
     /* Tag filter: ui-chip buttons */
     .tag-filter { display: flex; gap: var(--space-2); flex-wrap: wrap; margin-bottom: 1.5rem; }
@@ -59,7 +58,6 @@
     }
     .article-card:hover { border-color: var(--text-dim); text-decoration: none; }
     .card-cover { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; background: var(--bg-page); display: block; }
-    .card-cover.placeholder { display: flex; align-items: center; justify-content: center; color: var(--border); font-size: var(--text-xl); font-weight: 800; letter-spacing: 0.1em; }
     .card-inner { padding: 1rem 1.1rem 1.15rem; flex: 1; display: flex; flex-direction: column; }
     .card-tags { display: flex; gap: 0.35rem; flex-wrap: wrap; margin-bottom: 0.55rem; }
     .card-title { font-size: var(--text-md); font-weight: 700; line-height: 1.3; margin-bottom: 0.5rem; }
@@ -88,7 +86,7 @@
     .modal-overlay.open { display: flex; }
     .modal { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.5rem; width: 100%; max-width: 380px; margin: 1rem; }
     .modal h2 { font-size: var(--text-base); font-weight: 700; margin-bottom: 0.75rem; }
-    .modal input { width: 100%; background: var(--bg-page); border: 1px solid var(--border); color: var(--text-primary); border-radius: var(--radius-sm); padding: 0.5rem 0.75rem; font-size: var(--text-base); font-family: var(--font-mono); margin-bottom: 0.75rem; }
+    .modal input { width: 100%; background: var(--bg-page); border: 1px solid var(--border); color: var(--text-primary); border-radius: var(--radius-sm); padding: 0.5rem 0.75rem; font-size: var(--text-base); font-family: inherit; margin-bottom: 0.75rem; }
     .modal input:focus { outline: none; border-color: var(--accent); }
     .modal-actions { display: flex; gap: 0.5rem; justify-content: flex-end; }
     .modal p.note { font-size: var(--text-xs); color: var(--text-muted); margin-bottom: 0.75rem; }
@@ -109,26 +107,26 @@
 
   <!-- Submission queue (editors only) -->
   <div class="section" id="queue-section" style="display:none;">
-    <div class="section-label">Submission Queue · awaiting review</div>
+    <h2 class="ui-section-title">Submission queue <small>awaiting review</small></h2>
     <div class="row-list" id="queue-list"></div>
   </div>
 
   <!-- Rankings this member was invited to vote on. Neither their draft nor the
        editorial queue, so it needs its own place to be found. -->
   <div class="section" id="ballots-section" style="display:none;">
-    <div class="section-label">Your Ballots · power rankings you've been invited to</div>
+    <h2 class="ui-section-title">Your ballots <small>power rankings you've been invited to</small></h2>
     <div class="row-list" id="ballots-list"></div>
   </div>
 
   <!-- My drafts -->
   <div class="section" id="drafts-section" style="display:none;">
-    <div class="section-label">My Drafts &amp; Submissions</div>
+    <h2 class="ui-section-title">My drafts &amp; submissions</h2>
     <div class="row-list" id="drafts-list"></div>
   </div>
 
   <!-- Published feed -->
   <div class="section">
-    <div class="section-label">Latest</div>
+    <h2 class="ui-section-title">Latest</h2>
     <div class="tag-filter" id="tag-filter"></div>
     <div class="feed" id="feed"><div class="empty">Loading…</div></div>
   </div>
@@ -202,8 +200,7 @@ function renderArticleCard(a) {
   el.className = 'article-card';
   el.href = `/news/view/?id=${a.id}`;
   const cover = a.cover_image
-    ? `<img class="card-cover" src="${escHtml(a.cover_image)}" alt="" referrerpolicy="no-referrer" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'card-cover placeholder',textContent:'NBN'}))">`
-    : `<div class="card-cover placeholder">NBN</div>`;
+    ? `<img class="card-cover" src="${escHtml(a.cover_image)}" alt="" referrerpolicy="no-referrer" loading="lazy" onerror="this.remove()">` : '';
   const tags = ((a.type === 'power_rankings'
       ? [`<span class="ui-chip ui-chip--sm ui-chip--warning">${a.edition ? `Power Rankings #${a.edition}` : 'Power Rankings'}</span>`]
       : []).concat(articleTags(a).map(t => `<span class="ui-chip ui-chip--sm">${escHtml(t)}</span>`))).join('');
