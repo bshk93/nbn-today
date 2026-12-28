@@ -89,9 +89,8 @@
       const name = a.slug
         ? `<a href="/players/?p=${encodeURIComponent(a.slug)}">${h(a.name)}</a>`
         : `<span class="pick">${h(a.name)}</span>`;
-      const meta = [a.from && `from ${a.from}`, a.detail].filter(Boolean).join(' · ');
-      return `<div class="asset"><div class="asset-top">${name}</div>${
-        meta ? `<div class="asset-meta">${h(meta)}</div>` : ''}</div>`;
+      return `<div class="asset"><div class="asset-top"><span>${name}${a.from ? ` (${h(a.from)})` : ''}</span></div>${
+        a.detail ? `<div class="asset-meta">${h(a.detail)}</div>` : ''}</div>`;
     }
 
     function side(s) {
