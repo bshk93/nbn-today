@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <!-- NBN:preload (build/head_preloads.py) -->
+  <link rel="preload" href="/css/theme.css" as="style" data-nbn-preload>
+  <link rel="preload" href="/css/nav-chrome.css" as="style" data-nbn-preload>
+  <link rel="preload" href="/css/fonts.css" as="style" data-nbn-preload>
+  <link rel="preload" href="/css/dialogs.css" as="style" data-nbn-preload>
+  <link rel="preload" href="/css/components.css" as="style" data-nbn-preload>
+  <link rel="preload" href="/css/sidebar.css" as="style" data-nbn-preload>
+  <link rel="preload" href="/css/team-colors.css" as="style" data-nbn-preload>
+  <link rel="preload" href="/css/ui-icons.css" as="style" data-nbn-preload>
+  <link rel="preload" href="/fonts/InterVariable.subset.woff2" as="font" type="font/woff2" crossorigin data-nbn-preload>
+  <link rel="preload" href="/fonts/BarlowCondensed-700-latin.woff2" as="font" type="font/woff2" crossorigin data-nbn-preload>
+  <link rel="preload" href="/fonts/BarlowCondensed-600-latin.woff2" as="font" type="font/woff2" crossorigin data-nbn-preload>
+  <!-- /NBN:preload -->
+  <script src="/theme-boot.js"></script>
+  <script src="/nbn-data.js"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="/css/shared.css">
+  <link rel="stylesheet" href="/css/team-colors.css">
+  <link rel="stylesheet" href="/trades/trade-request.css">
+  <script src="/names.js"></script>
+  <script src="/contract.js"></script>
+  <script src="/cap-health.js"></script>
+  <title>NBN | Trade Votes</title>
+  <!-- NBN:og -->
+  <meta name="description" content="Who won each NBN trade? See what every team got, vote, and see how the league voted.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="NBN">
+  <meta property="og:title" content="NBN | Trade Votes">
+  <meta property="og:description" content="Who won each NBN trade? See what every team got, vote, and see how the league voted.">
+  <meta property="og:url" content="https://nbn.today/trades/">
+  <meta property="og:image" content="https://nbn.today/og-default.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Nothing But Net — fantasy basketball GM simulation league">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#0d0e11">
+  <link rel="icon" href="/icons/favicon.png">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <link rel="manifest" href="/site.webmanifest">
+  <!-- /NBN:og -->
+  <style>
+    .vote-trade { padding: var(--space-4); margin-bottom: var(--space-4); }
+    .vote-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-2) var(--space-3); flex-wrap: wrap; }
+    .vote-head h2 { font-size: var(--text-md); }
+    .vote-head h2 a { color: var(--text-primary); text-decoration: none; }
+    .vote-when { font-size: var(--text-sm); color: var(--text-muted); }
+    .vote-q { font-weight: 600; color: var(--text-primary); margin: var(--space-4) 0 var(--space-2); }
+    .vote-row { display: grid; grid-template-columns: 5rem 1fr 2rem; gap: var(--space-3); align-items: center; padding: var(--space-1) 0; }
+    .vote-row .ui-btn { width: 100%; justify-content: center; }
+    .vote-pick { font-weight: 600; color: var(--text-primary); }
+    .vote-bar { height: 0.6rem; background: var(--bg-subtle); border-radius: var(--radius-sm); overflow: hidden; }
+    .vote-bar i { display: block; height: 100%; background: var(--team-chart, var(--text-dim)); }
+    .vote-n { text-align: right; font-variant-numeric: tabular-nums; color: var(--text-primary); }
+    .vote-who { grid-column: 2 / -1; font-size: var(--text-sm); color: var(--text-muted); overflow-wrap: anywhere; }
+    .vote-note { font-size: var(--text-sm); color: var(--text-muted); margin-top: var(--space-2); }
+  </style>
+</head>
+<body>
+  <div class="page ui-page">
+    <nav class="nav"></nav>
+
+    <header class="ui-header">
+      <div>
+        <h1 class="ui-title">Trade Votes</h1>
+        <p class="ui-subtitle">Who won each trade? Voting runs for 7 days, here or on the #transactions post in Discord.</p>
+      </div>
+    </header>
+
+    <main id="list" aria-live="polite"><p class="ui-loading">Loading trades…</p></main>
+  </div>
+
+  <script src="/trades/trade-request.js"></script>
+  <script>
+    // Every finalized trade that has a vote (GET /api/trade-votes). ?id= shows
+    // one, which is where the Discord post links. A vote here and a click there
+    // are the same record: nbn-api/routers/trade_votes.py.
+    const ID = new URLSearchParams(location.search).get('id') || '';
+    const list = document.getElementById('list');
+    const { esc: h } = NBN;
+    let trades = [];
+
+    const day = iso => new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+
+    function asset(a) {
+      const name = a.slug
+        ? `<a href="/players/?p=${encodeURIComponent(a.slug)}">${h(a.name)}</a>`
+        : `<span class="pick">${h(a.name)}</span>`;
+      return `<div class="asset"><div class="asset-top">${name}</div>${
+        a.detail ? `<div class="asset-meta">${h(a.detail)}</div>` : ''}</div>`;
+    }
+
+    function side(s) {
+      return `<div class="tp" data-team="${h(s.team)}">
+        <div class="tp-name">${h(NBN.TEAMS[s.team] || s.team)}</div>
+        <div class="tp-sec">Receives</div>
+        ${s.receives.map(asset).join('') || '<div class="tp-none">Nothing</div>'}
+        ${s.releases.length ? `<div class="tp-sec">Releases</div>${s.releases.map(asset).join('')}` : ''}
+      </div>`;
+    }
+
+    function choiceRow(t, choice) {
+      const n = t.counts[choice], total = Object.values(t.counts).reduce((a, b) => a + b, 0);
+      const label = choice === 'even' ? 'Even' : choice;
+      const mine = me.name && t.votes[me.name] === choice;
+      const who = Object.keys(t.votes).filter(m => t.votes[m] === choice).sort((a, b) => a.localeCompare(b));
+      return `<div class="vote-row"${choice === 'even' ? '' : ` data-team="${h(choice)}"`}>
+        ${t.open && me.name
+          ? `<button class="ui-btn ui-btn--sm${mine ? ' ui-btn--primary' : ''}" aria-pressed="${!!mine}" data-txn="${h(t.txn_id)}" data-choice="${h(choice)}">${h(label)}</button>`
+          : `<span class="vote-pick">${h(label)}</span>`}
+        <div class="vote-bar"><i style="width:${total ? Math.round(100 * n / total) : 0}%"></i></div>
+        <span class="vote-n">${n}</span>
+        ${who.length ? `<div class="vote-who">${who.map(h).join(', ')}</div>` : ''}
+      </div>`;
+    }
+
+    function trade(t) {
+      const teams = t.sides.map(s => s.team);
+      return `<section class="ui-card vote-trade">
+        <div class="vote-head">
+          <h2><a href="/trades/?id=${encodeURIComponent(t.txn_id)}">Trade ${h(t.number)} · ${teams.map(h).join(' ⇄ ')}</a></h2>
+          <span class="vote-when">${day(t.opened_at)} · ${t.open ? `voting ends ${day(t.closes_at)}` : 'voting closed'}</span>
+        </div>
+        <div class="teams">${t.sides.map(side).join('')}</div>
+        <div class="vote-q">Who won?</div>
+        ${[...teams, 'even'].map(c => choiceRow(t, c)).join('')}
+        ${t.open && !me.name ? '<p class="vote-note">Sign in to vote.</p>' : ''}
+      </section>`;
+    }
+
+    function render() {
+      const shown = ID ? trades.filter(t => t.txn_id === ID) : trades;
+      list.innerHTML = (shown.map(trade).join('')
+          || `<p class="ui-empty">${ID ? "There's no vote on this trade." : 'No votes yet. Voting opens with the next trade.'}</p>`)
+        + (ID ? '<p><a href="/trades/">All trade votes</a></p>' : '');
+    }
+
+    list.addEventListener('click', async e => {
+      const b = e.target.closest('button[data-choice]');
+      if (!b) return;
+      b.disabled = true;
+      try {
+        const updated = await authedFetch(`/api/trade-votes/${encodeURIComponent(b.dataset.txn)}`, {
+          method: 'PUT', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ choice: b.dataset.choice }),
+        });
+        trades = trades.map(t => t.txn_id === updated.txn_id ? updated : t);
+        render();
+        list.querySelector(`button[data-txn="${CSS.escape(updated.txn_id)}"][aria-pressed="true"]`)?.focus();
+      } catch (err) {
+        b.disabled = false;
+        toast(`Your vote wasn't saved. ${err.message}`, true);
+      }
+    });
+
+    (async () => {
+      try {
+        const [res] = await Promise.all([fetch('/api/trade-votes'), loadMe()]);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        trades = await res.json();
+        render();
+      } catch (e) {
+        list.innerHTML = `<p class="ui-empty">Trade votes couldn't be loaded. Try again in a minute.</p>`;
+      }
+    })();
+  </script>
+  <script src="/nav.js"></script>
+  <script src="/token-badge.js"></script>
+</body>
+</html>

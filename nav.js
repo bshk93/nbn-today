@@ -1796,6 +1796,7 @@ const NAV_SECTIONS = [
   ] },
   { label: 'Front Office', icon: 'swap', items: [
     { title: 'Trade', href: '/trade/', icon: 'versus', keywords: ['trade hub', 'trade block', 'tradeblock', 'trading block', 'trade builder', 'trade machine', 'trade simulator', 'propose a trade', 'trc', 'trade market', 'shopping'] },
+    { title: 'Trade Votes', href: '/trades/', icon: 'versus', keywords: ['who won the trade', 'trade poll', 'vote on trades', 'trade results'] },
     { title: 'Free Agency', href: '/free-agency/', icon: 'pen' },
     { title: 'Extensions', href: '/extensions/', icon: 'doc-plus' },
     { title: 'Transaction Simulator', href: '/transaction-sim/', icon: 'calculator', keywords: ['signing simulator', 'offer sheet', 'extension check'] },

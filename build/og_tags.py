@@ -141,6 +141,7 @@ PAGES = {
  '/teams/': (None, 'All 30 NBN franchises — rosters, salary cap, draft picks and franchise history.'),
  '/trade/': (None, 'The NBN trade hub: what every team is shopping, where each one stands, and a workbench that checks a trade as you build it.'),
  '/transaction-sim/': (None, 'Model a signing, RFA offer sheet or extension and see every cap rule it passes or fails — before you submit it.'),
+ '/trades/': ('NBN | Trade Votes', 'Who won each NBN trade? See what every team got, vote, and see how the league voted.'),
  '/trades/view/': ('NBN | Trade', 'One trade request: what each team gives and gets, whether it is legal, and where it stands with the TRC.'),
  '/transactions/': (None, 'Every trade, signing, extension and release in NBN, with the cap rules each one cleared.'),
  '/trivia/': (None, 'NBN trivia. How well do you actually know this league?'),
