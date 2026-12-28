@@ -13,7 +13,12 @@
 // unlike the rest of the site it moves (see docs/design-system.md § The
 // Tonight graphic); every animation is off under prefers-reduced-motion.
 //
-//   TonightHero.mount(el, data, { lastNight, previewHref, label })
+// On a holiday the answer carries a greeting and its art (nbn-api's
+// routers/holidays.py): the greeting leads the poster, the count drops under
+// it, and the small pictures drift behind the matchup. The art is
+// icons/holidays/*.svg, drawn by build/make_holiday_art.js.
+//
+//   TonightHero.mount(el, data, { lastNight, previewHref, label, holiday })
 //   TonightHero.setFinal(el, away, home, awayPts, homePts, href, box)
 //     (box: the /api/boxscores game, for the featured game's star lines)
 //   TonightHero.addStory(el, slug, text)
@@ -63,7 +68,7 @@
     const team = g[side], star = g.stars && g.stars[side];
     return `<div class="th-side th-side--${side}">`
       + face(star, team, 'th-face')
-      + `<a class="th-name" href="${star ? `/players/?p=${encodeURIComponent(star.slug)}` : `/teams/${esc(team.toLowerCase())}/`}">`
+      + `<a class="th-name${star && lastName(star.name).length > 11 ? ' th-name--long' : ''}" href="${star ? `/players/?p=${encodeURIComponent(star.slug)}` : `/teams/${esc(team.toLowerCase())}/`}">`
       + `${esc(star ? lastName(star.name) : team)}</a>`
       + `<div class="th-line">${starLine(star)}</div>`
       + `<div class="th-line-sub">${esc(starSub(star))}</div>`
@@ -129,6 +134,30 @@
       + '</div>';
   }
 
+  // The holiday's small pictures, behind everything. Fixed places, not random
+  // ones, so they stay spread out: [left %, top % when still, size rem,
+  // seconds to fall, turn].
+  const BITS = [[3, 62, 2.2, 15, -14], [13, 8, 1.6, 19, 12], [23, 78, 2.6, 13, 18], [31, 20, 2, 17, -10],
+    [40, 55, 1.6, 21, 14], [48, 6, 2.4, 14, -16], [57, 70, 1.8, 18, 10], [66, 12, 2, 16, -12],
+    [75, 60, 2.4, 20, 16], [83, 4, 1.6, 15, -18], [90, 74, 2.6, 18, 12], [96, 28, 2, 14, -10]];
+  const holidayArt = name => `/icons/holidays/${encodeURIComponent(name)}.svg`;
+  function holidayBits(hol) {
+    const bits = (hol && hol.bits) || [];
+    if (!bits.length) return '';
+    return '<div class="th-bits" aria-hidden="true">' + BITS.map(([x, y, size, dur, turn], i) =>
+      // A negative delay starts each one part-way down, where it sits still
+      // when motion is off.
+      `<span style="--x:${x}%;--y:${y}%;--size:${size}rem;--dur:${dur}s;--from:${(-dur * y / 100).toFixed(1)}s;--turn:${turn}deg">`
+      + `<img src="${holidayArt(bits[i % bits.length])}" alt=""></span>`).join('') + '</div>';
+  }
+  function holidayHead(hol) {
+    if (!hol) return '';
+    const [first, second] = hol.greeting;
+    return '<div class="th-holiday">'
+      + (hol.art ? `<img class="th-holiday-art" src="${holidayArt(hol.art)}" alt="">` : '')
+      + `<div class="th-greeting">${esc(first)} <b>${esc(second)}</b></div></div>`;
+  }
+
   // The count runs up from zero once, unless motion is off.
   function countUp(node, n) {
     if (reduced() || n <= 1) { node.textContent = n; return; }
@@ -192,6 +221,7 @@
   /**
    * Draw `data` (a GET /api/tonight answer with games) into `el`.
    * opts.lastNight  — last night's lines, when `data` is a later slate's
+   * opts.holiday    — today's holiday, when `data` is a later slate's
    * opts.label      — the line over the count ("Next up"); default by date
    * opts.previewHref(g) — where a game links (the homepage's previewHref)
    */
@@ -202,6 +232,7 @@
     const feat = games.find(g => g.featured) || games[0];
     const n = data.count || games.length;
     const ln = opts.lastNight !== undefined ? opts.lastNight : data.last_night;
+    const hol = opts.holiday !== undefined ? opts.holiday : data.holiday;
     const unit = n === 1 ? 'Game' : 'Games';
     const when = opts.label ? '' : 'Tonight';
     const cupNight = games.every(g => g.cup);
@@ -209,13 +240,15 @@
 
     el.classList.add('th');
     el.innerHTML =
-      `<section class="th-poster" aria-label="${esc(`${n} ${unit} ${opts.label || 'tonight'}`)}">`
+      `<section class="th-poster${hol ? ' th-poster--holiday' : ''}" aria-label="${esc(`${hol ? `${hol.greeting.join(' ')}. ` : ''}${n} ${unit} ${opts.label || 'tonight'}`)}">`
       + `<span class="th-half th-half--a" data-team="${esc(feat.away)}"></span><span class="th-half th-half--h" data-team="${esc(feat.home)}"></span>`
       + '<span class="th-hatch"></span>'
+      + holidayBits(hol)
       + '<div class="th-top">'
       + '<div class="th-count">'
+      + holidayHead(hol)
       + (opts.label ? `<span class="th-kicker">${esc(opts.label)}</span>` : '')
-      + `<span class="th-num">${n}</span><span class="th-unit">${unit}${when ? `<br>${when}` : ''}</span>`
+      + `<span class="th-num">${n}</span><span class="th-unit">${unit}${when ? ` <br>${when}` : ''}</span>`
       + `<span class="th-date">${esc(dateLine(data.date))}</span>`
       + (cupNight ? '<span class="th-chip th-chip--cup th-cup-night">NBA Cup night</span>' : '') + '</div>'
       + '<div class="th-feat">'

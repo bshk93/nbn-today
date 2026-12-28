@@ -76,7 +76,10 @@ const PAGES = [
   // hero record, the form/standings/leaders/fives grid and the starter cards.
   { path: '/teams/UTA/#cap',          selector: '.cc svg path',   min: 1, what: 'the salary-by-day chart' },
   { path: '/teams/UTA/',              selector: '#season-grid .tn-card', min: 4, what: 'the season grid (form, standings, leaders, fives)' },
-  { path: '/teams/UTA/',              selector: '#starter-cards .tn-pc', min: 5, what: 'the five starter cards' },
+  // One card per *filled* slot. A saved rotation can name a player who has since
+  // left the team, and the page rightly draws no card for him, so a fixed 5 went
+  // red on a trade. The lineup the page was given says how many to expect.
+  { path: '/teams/UTA/',              selector: '#starter-cards .tn-pc', min: () => filledStarters('UTA'), what: 'a card per filled starting slot' },
   { path: '/h2h/',                    selector: 'table tbody tr',  min: 30, what: 'the head-to-head matrix' },
   { path: '/hof/',                    selector: 'table tbody tr',  min: 100, what: 'the HOF board' },
   { path: '/stats/highs/',            selector: 'table tbody tr',  min: 50, what: 'single-game points highs' },
@@ -245,6 +248,15 @@ const only = (() => {
   return i === -1 ? null : process.argv[i + 1];
 })();
 
+// How many of a team's five starting slots name a player, from the same call
+// the team page draws its cards from. Never less than 1: no cards is a failure.
+async function filledStarters(team) {
+  const res = await fetch(`${BASE}/api/home/team/${team}`);
+  if (!res.ok) throw new Error(`/api/home/team/${team} answered ${res.status}`);
+  const { five } = await res.json();
+  return Math.max(1, five.players.filter(Boolean).length);
+}
+
 async function checkPage(browser, spec) {
   const page = await browser.newPage();
   // The box is small; a wide viewport costs nothing but a tiny one can collapse
@@ -281,7 +293,10 @@ async function checkPage(browser, spec) {
 
   let status = null;
   let navError = null;
+  // `min` is a number, or a function for a count only the live data knows.
+  let min = spec.min;
   try {
+    if (typeof min === 'function') min = await min();
     const res = await page.goto(BASE + spec.path, { waitUntil: 'networkidle2', timeout: NAV_TIMEOUT });
     status = res.status();
     // A page that fetches a lot (/preview reads every roster) can still be
@@ -289,7 +304,7 @@ async function checkPage(browser, spec) {
     // SELECTOR_WAIT_MS to appear before counting. Missing still fails below.
     await page.waitForFunction(
       (sel, min) => document.querySelectorAll(sel).length >= min,
-      { timeout: SELECTOR_WAIT_MS }, spec.selector, spec.min,
+      { timeout: SELECTOR_WAIT_MS }, spec.selector, min,
     ).catch(() => {});
     await new Promise((r) => setTimeout(r, SETTLE_MS));
   } catch (e) {
@@ -313,8 +328,8 @@ async function checkPage(browser, spec) {
   // someone else's uptime, so they are reported and do not fail the run — a
   // rate-limited image host must not turn the suite red.
   for (const r of sameOrigin) failures.push(`request failed: ${r}`);
-  if (!navError && count < spec.min) {
-    failures.push(`found ${count} × "${spec.selector}", expected at least ${spec.min} (${spec.what})`);
+  if (!navError && count < min) {
+    failures.push(`found ${count} × "${spec.selector}", expected at least ${min} (${spec.what})`);
   }
 
   return { spec, failures, warnings: thirdParty, count };
