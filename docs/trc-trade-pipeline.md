@@ -1,4 +1,4 @@
-# TRC — Trade Request Committee (spec v1.0, 2026-09-20)
+# TRC — Trade Review Committee (spec v1.0, 2026-09-20)
 
 **Status: built.** Roles, backend store/endpoints, the ownership-check fix,
 the `apply_trade` extraction, the transaction-sim submit button, and the
