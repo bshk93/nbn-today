@@ -174,18 +174,11 @@ ephemeral. Changing a vote is clicking the other button. Pinned by
 `tests/test_trc_discord.py`.
 
 **The finalized trade goes to #transactions** (`DISCORD_TRADES_CHANNEL`), the
-league's public record of trades, as plain text in the league's own format:
+league's public record of trades, as a card with "Who won?" vote buttons
+(`trade_votes.post_trade`). The votes show on `/trades/`, with names. Rules and
+what #roster-log copies: `nbn-api/docs/discord-and-twitch.md` § "Trade votes".
 
-```
-Trade 52:
-LAL receives: ATL 2027 2nd
-
-UTA receives: Jaxson Hayes, Walter Clayton
-
-UTA releases: Jaxson Hayes
-```
-
-The "releases" line appears only when the trade carries a release
+A "releases" block appears only when the trade carries a release
 (`docs/trc-trade-pipeline.md` decision 12). Each release also opens the waiver
 wire like any other, so #waivers gets its usual post.
 

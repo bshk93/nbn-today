@@ -307,6 +307,7 @@ Where to start for a change. Each row names the files and symbols to open; **the
 | Change a rule that turns on at opening night, the trade deadline or the draft (§ 2.1's in-season 15, § 6.3's windows, § 4.5's trade limit) | `nbn-api/routers/season_calendar.py`, `schedule-{season}.json`, `docs/api-validation-notes.md` |
 | Add a transaction type to the simulator | `setMode`, `runSignCheck` in `transaction-sim/index.html`, `nbn-api/routers/transactions.py` (trades are `/trade`, row above) |
 | Change the trade that depends on an extension (§ 6.2's extend-and-trade) | `nbn-api/routers/extend_and_trade.py`, `renderExt` in `trade-builder.js`, `extensions/index.html` |
+| Change the finalized-trade card in #transactions, or the "Who won?" vote | `nbn-api/routers/trade_votes.py`, `tests/test_trade_votes.py`, `trades/index.html` |
 | Change the TRC committee dashboard or a trade's own page (trade review, consent tracking, the teams' chat and Counter, ballots, reject/finalize) | `committees/trc/index.html`, `trades/trade-request.js`, `nbn-api/routers/trade_requests.py` |
 | Change the contract shorthand (`2+1 PO, $150M`) or the cap-hold vocabulary | `contract.js`, `team.js`, `nbn-api/routers/discord_notify.py` |
 | Change the office's contract entry form (salary rows, EAPS, live signing rubric) | `addSalaryRow`, `collectSalaries` in `transactions/index.html` |
