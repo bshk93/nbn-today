@@ -1873,12 +1873,12 @@ const NAV_SECTIONS = [
     { title: 'Committees', short: 'All committees', href: '/committees/', icon: 'columns' },
     { title: 'Rosters Committee — compliance & cap sheet diffs', short: 'Rosters', href: '/committees/rosters/', icon: 'clipboard-check' },
     // The same roles the dashboard's own boot gate admits; anyone else is sent home.
-    { title: 'PDC Committee', short: 'PDC', href: '/committees/pdc/', icon: 'ballot',
+    { title: 'Player Decision Committee (PDC) — free agency & extensions', short: 'PDC', href: '/committees/pdc/', icon: 'ballot',
       roles: ['fac', 'fac_head', 'agent', 'poext', 'poext_head'] },
     { title: 'Stats Committee — build health & missing box scores', short: 'Stats', href: '/committees/stats/', icon: 'folder-chart' },
     { title: 'Stream Committee — claim games & coaching settings', short: 'Stream', href: '/committees/stream/', icon: 'camera',
       roles: ['streamer'] },
-    { title: 'TRC Committee — trade requests', short: 'TRC', href: '/committees/trc/', icon: 'scale',
+    { title: 'Trade Review Committee (TRC) — trade requests', short: 'TRC', href: '/committees/trc/', icon: 'scale',
       roles: ['trc', 'trc_head'] },
   ] },
   { label: 'About', icon: 'people', hub: '/about/', items: [

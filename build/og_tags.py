@@ -80,7 +80,7 @@ PAGES = {
  '/committees/rosters/': (None, 'The rosters committee dashboard — who is out of compliance with the rulebook, which draft picks need a ruling, and which player records are incomplete.'),
  '/committees/stats/': (None, 'The stats committee dashboard — each day\'s games, their box score screenshots, and which still need entering.'),
  '/committees/stream/': (None, 'The streamer dashboard — claim games to broadcast and enter team coaching settings into the game.'),
- '/committees/trc/': (None, 'The Trade Request Committee dashboard — proposed trades, team consent, votes and finalized deals.'),
+ '/committees/trc/': (None, 'The Trade Review Committee dashboard — proposed trades, team consent, votes and finalized deals.'),
  '/constitution/': (None, 'The founding document of the NBN sim league.'),
  '/draft/': (None, 'Every NBN draft, pick by pick, with who took whom and where they landed.'),
  '/draft/guide/': (None, 'How the NBN draft works — order, rounds, rookie scale and signing rights.'),

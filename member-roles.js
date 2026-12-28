@@ -20,7 +20,7 @@
       desc: 'Reviews player options and extensions. The head finalizes.' },
     { id: 'agent', title: 'PDC · Agents', roles: ['agent'],
       desc: 'Claims players and negotiates their offers down to a final set (§ 4.7).' },
-    { id: 'trc', title: 'Trade Request Committee', roles: ['trc_head', 'trc'],
+    { id: 'trc', title: 'Trade Review Committee', roles: ['trc_head', 'trc'],
       desc: 'Votes on trade requests. The head rejects or finalizes; any member can finalize one the head approved.' },
     { id: 'streamer', title: 'Streamers', roles: ['streamer'],
       desc: 'Claims games to stream and answers stream requests.' },

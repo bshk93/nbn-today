@@ -582,7 +582,8 @@
     }
   }
   const SKELETON = `
-    <div class="ui-header-actions fv-chips" id="chips"></div>
+    <p class="ui-subtitle fv-what">Estimated team value, not tradable. To buy shares in a team, go to <a href="/invest/">Wall Street</a>.</p>
+        <div class="ui-header-actions fv-chips" id="chips"></div>
     <div id="market-map"></div>
     <div id="market-summary"></div>
     <div id="indexes"></div>
