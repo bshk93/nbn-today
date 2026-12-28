@@ -34,7 +34,7 @@
 .th-poster > .th-half--h::after { clip-path: polygon(58% 0, 58.6% 0, 44.6% 100%, 44% 100%); }
 .th-mark {
   position: absolute; top: 46%; width: 24rem; height: 24rem; object-fit: contain;
-  transform: translate(-50%, -50%); opacity: 0.16; filter: url(#th-wm);
+  transform: translate(-50%, -50%); opacity: 0.32; filter: url(#th-wm);
 }
 .th-half--a .th-mark { left: 38%; }
 .th-half--h .th-mark { left: 80%; }
