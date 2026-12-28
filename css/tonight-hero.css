@@ -34,7 +34,7 @@
 .th-poster > .th-half--h::after { clip-path: polygon(58% 0, 58.6% 0, 44.6% 100%, 44% 100%); }
 .th-mark {
   position: absolute; top: 46%; width: 24rem; height: 24rem; object-fit: contain;
-  transform: translate(-50%, -50%); opacity: 0.32; filter: url(#th-wm);
+  transform: translate(-50%, -50%); opacity: 0.16; filter: url(#th-wm);
 }
 .th-half--a .th-mark { left: 38%; }
 .th-half--h .th-mark { left: 80%; }
@@ -102,15 +102,15 @@
 .th-side { display: flex; flex-direction: column; align-items: center; min-width: 0; }
 .th-face, .th-mini {
   position: relative; display: grid; place-items: center; flex: none; overflow: hidden;
-  border-radius: 50%; background: var(--team-accent);
+  border-radius: 50%; background: color-mix(in srgb, var(--team-accent) 50%, transparent);
 }
 .th-face { width: 10rem; height: 10rem; }
 /* Chicago's second colour is black; its data has the same red twice. */
-.th-face[data-team="CHI"], .th-mini[data-team="CHI"] { background: color-mix(in srgb, black 80%, var(--team-primary)); }
+.th-face[data-team="CHI"], .th-mini[data-team="CHI"] { background: color-mix(in srgb, black 50%, transparent); }
 .th-face img, .th-mini img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top; }
 .th-face.th-face--logo, .th-mini.th-face--logo { background: var(--bg-page); }
 .th-face--logo img, .th-mini.th-face--logo img { inset: 18%; width: 64%; height: 64%; object-fit: contain; }
-.th-init { font-family: var(--font-display); font-weight: 800; font-size: 2.6em; color: var(--team-primary); }
+.th-init { font-family: var(--font-display); font-weight: 800; font-size: 2.6em; color: white; }
 .th-init[hidden] { display: none; }
 .th-name {
   display: block; max-width: 100%; margin-top: var(--space-3);
