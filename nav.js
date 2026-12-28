@@ -1343,6 +1343,18 @@ function _buildInboxEntry() {
   return a;
 }
 
+// Join: a visitor's entry in Inbox's place. Members find it under About.
+function _buildJoinEntry() {
+  const a = document.createElement('a');
+  a.className = 'sb-group-hdr sb-top-link';
+  a.href = '/join/';
+  a.title = 'Join NBN';
+  const here = _normPath(location.pathname) === '/join';
+  if (here) a.setAttribute('aria-current', 'page');
+  a.innerHTML = `<span class="sb-icon">${_headerIcon('person-plus', here)}</span><span class="sb-group-label sb-label">Join</span>`;
+  return a;
+}
+
 // A hub section: one row, like Inbox, opening the hub page. It stays current
 // on every page the hub lists, as well as on the hub itself.
 function _buildHubEntry(sec) {
@@ -1351,7 +1363,9 @@ function _buildHubEntry(sec) {
   a.href = sec.hub;
   a.dataset.href = sec.hub;
   a.title = sec.label;
-  const here = _activeSection() === sec;
+  // A visitor on /join/ is on the Join entry, not About.
+  const here = _activeSection() === sec
+    && (_maybeSignedIn() || _normPath(location.pathname) !== '/join');
   if (here) a.setAttribute('aria-current', 'page');
   a.innerHTML = `<span class="sb-icon">${_headerIcon(sec.icon, here)}</span><span class="sb-group-label sb-label"></span>`;
   a.querySelector('.sb-group-label').textContent = sec.label;
@@ -1641,11 +1655,15 @@ function _buildSidebar() {
   nav.className = 'sb-sections';
   nav.appendChild(_buildHomeEntry());
   nav.appendChild(_buildTeamsEntry());
-  nav.appendChild(_buildInboxEntry());
+  // A visitor has no inbox and no committee work: Join takes Inbox's place, and
+  // Committees is a card on League Office instead (both stay in search).
+  const guest = !_maybeSignedIn();
+  nav.appendChild(guest ? _buildJoinEntry() : _buildInboxEntry());
   const personal = document.createElement('div');
   personal.className = 'sb-personal';
   nav.appendChild(personal);
   for (const sec of NAV_SECTIONS) {
+    if (guest && sec.membersOnly && _activeSection() !== sec) continue;
     if (sec.hub) { nav.appendChild(_buildHubEntry(sec)); continue; }
     const rows = sec.items.filter(p => !p.searchOnly);
     if (rows.length) nav.appendChild(_sidebarGroup(sec.label, sec.label, rows, active, open, sec.icon));
@@ -1850,7 +1868,7 @@ const NAV_SECTIONS = [
     { title: 'NBNFL', href: '/nbnfl/', icon: 'football', noSearch: true, desc: 'The Bengals in NBN\'s sister football league, and their players\' real NFL stats.' },
     { title: 'YouTube', href: 'https://youtube.com/@nothingbutnetNBN/streams', icon: 'play', desc: 'Every streamed game, on the NBN channel.' },
   ] },
-  { label: 'Committees', icon: 'columns', href: '/committees/', items: [
+  { label: 'Committees', icon: 'columns', href: '/committees/', membersOnly: true, items: [
     { title: 'Committees', short: 'All committees', href: '/committees/', icon: 'columns' },
     { title: 'Rosters Committee — compliance & cap sheet diffs', short: 'Rosters', href: '/committees/rosters/', icon: 'clipboard-check' },
     // The same roles the dashboard's own boot gate admits; anyone else is sent home.
@@ -1880,6 +1898,7 @@ const NAV_SECTIONS = [
     { title: 'Rookie Scale', href: '/cap-settings/#rookie-scale', icon: 'ruler', searchOnly: true },
     { title: 'Constitution', href: '/constitution/', icon: 'charter', desc: 'The founding document of the league.' },
     { title: 'Roles & Permissions', href: '/roles', icon: 'key', desc: 'Who can do what: roles, committees and permissions.' },
+    { title: 'Committees', href: '/committees/', icon: 'columns', noSearch: true, desc: 'The groups that run the league, and what each one does.' },
     { title: 'Proposals', href: '/proposals/', icon: 'vote', desc: 'Rule proposals up for a vote.' },
     { title: 'Suggestions', href: '/suggestions/', icon: 'bulb', desc: 'Suggest a change to NBN, and see what the league thinks of it.' },
     { title: 'League Office Memos', short: 'Memos', href: '/memos/', icon: 'envelope', desc: 'Memos from the league office to the league.' },

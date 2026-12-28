@@ -76,7 +76,10 @@ const PAGES = [
   // hero record, the form/standings/leaders/fives grid and the starter cards.
   { path: '/teams/UTA/#cap',          selector: '.cc svg path',   min: 1, what: 'the salary-by-day chart' },
   { path: '/teams/UTA/',              selector: '#season-grid .tn-card', min: 4, what: 'the season grid (form, standings, leaders, fives)' },
-  { path: '/teams/UTA/',              selector: '#starter-cards .tn-pc', min: 5, what: 'the five starter cards' },
+  // One card per *filled* slot. A saved rotation can name a player who has since
+  // left the team, and the page rightly draws no card for him, so a fixed 5 went
+  // red on a trade. The lineup the page was given says how many to expect.
+  { path: '/teams/UTA/',              selector: '#starter-cards .tn-pc', min: () => filledStarters('UTA'), what: 'a card per filled starting slot' },
   { path: '/h2h/',                    selector: 'table tbody tr',  min: 30, what: 'the head-to-head matrix' },
   { path: '/hof/',                    selector: 'table tbody tr',  min: 100, what: 'the HOF board' },
   { path: '/stats/highs/',            selector: 'table tbody tr',  min: 50, what: 'single-game points highs' },
@@ -105,7 +108,8 @@ const PAGES = [
   { path: '/boxscores/',              selector: 'table tbody tr',  min: 5,  what: 'recent box scores' },
   // The sidebar is drawn by nav.js, which team.js injects late — the second
   // row is the one that catches nav.js running before its page list exists.
-  { path: '/rulebook/',               selector: '.sidebar .sb-link', min: 30, what: 'the site sidebar' },
+  // This run is signed out, so the six Committees links are not counted.
+  { path: '/rulebook/',               selector: '.sidebar .sb-link', min: 24, what: 'the site sidebar' },
   { path: '/teams/UTA/',              selector: '.sidebar .sb-teams-btn.holds-active', min: 1, what: 'the sidebar, with Teams highlighted' },
   { path: '/boxscores/?date=2026-10-20&game=BOS-DET', selector: '.game.focus.open', min: 1, what: 'a linked game, opened' },
   { path: '/teams/BOS/#schedule',     selector: '.sched-table tr', min: 80, what: 'the team schedule' },
@@ -144,6 +148,7 @@ const PAGES = [
   { path: '/',                        selector: '.dash-feed-row',  min: 5,  what: 'the merged league feed' },
   // The page list that used to sit below the dashboard is the site sidebar
   // now; the homepage is the one place every row of it must be reachable from.
+  { path: '/',                        selector: '#visitor-intro:not([hidden]) .ui-btn', min: 2, what: 'the welcome for a signed-out visitor: Join and Watch' },
   { path: '/',                        selector: '.sidebar .sb-row', min: 25, what: 'the site sidebar (hub sections fold League Office, About, Media and Games into one row each)' },
   // The rankings strip resolves the newest published edition across every
   // series and then fetches it — two chained calls, so it fails in ways the
@@ -244,6 +249,15 @@ const only = (() => {
   return i === -1 ? null : process.argv[i + 1];
 })();
 
+// How many of a team's five starting slots name a player, from the same call
+// the team page draws its cards from. Never less than 1: no cards is a failure.
+async function filledStarters(team) {
+  const res = await fetch(`${BASE}/api/home/team/${team}`);
+  if (!res.ok) throw new Error(`/api/home/team/${team} answered ${res.status}`);
+  const { five } = await res.json();
+  return Math.max(1, five.players.filter(Boolean).length);
+}
+
 async function checkPage(browser, spec) {
   const page = await browser.newPage();
   // The box is small; a wide viewport costs nothing but a tiny one can collapse
@@ -280,7 +294,10 @@ async function checkPage(browser, spec) {
 
   let status = null;
   let navError = null;
+  // `min` is a number, or a function for a count only the live data knows.
+  let min = spec.min;
   try {
+    if (typeof min === 'function') min = await min();
     const res = await page.goto(BASE + spec.path, { waitUntil: 'networkidle2', timeout: NAV_TIMEOUT });
     status = res.status();
     // A page that fetches a lot (/preview reads every roster) can still be
@@ -288,7 +305,7 @@ async function checkPage(browser, spec) {
     // SELECTOR_WAIT_MS to appear before counting. Missing still fails below.
     await page.waitForFunction(
       (sel, min) => document.querySelectorAll(sel).length >= min,
-      { timeout: SELECTOR_WAIT_MS }, spec.selector, spec.min,
+      { timeout: SELECTOR_WAIT_MS }, spec.selector, min,
     ).catch(() => {});
     await new Promise((r) => setTimeout(r, SETTLE_MS));
   } catch (e) {
@@ -312,8 +329,8 @@ async function checkPage(browser, spec) {
   // someone else's uptime, so they are reported and do not fail the run — a
   // rate-limited image host must not turn the suite red.
   for (const r of sameOrigin) failures.push(`request failed: ${r}`);
-  if (!navError && count < spec.min) {
-    failures.push(`found ${count} × "${spec.selector}", expected at least ${spec.min} (${spec.what})`);
+  if (!navError && count < min) {
+    failures.push(`found ${count} × "${spec.selector}", expected at least ${min} (${spec.what})`);
   }
 
   return { spec, failures, warnings: thirdParty, count };
