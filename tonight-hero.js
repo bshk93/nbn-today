@@ -49,7 +49,7 @@
     + '<feColorMatrix type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  -0.138 -0.465 -0.047 1 0"/></filter></svg>';
   const mark = t => `<img class="th-mark" src="/logos/secondary/logo-${esc(String(t).toLowerCase())}.webp" alt="" onerror="this.remove()">`;
 
-  // A star's cut-out on a half-clear disc in his team's second colour (the API serves
+  // A star's cut-out on a faint disc in his team's second colour (the API serves
   // the plain headshot when he has none). The initials show until it loads,
   // or for good if it can't.
   function face(star, team, cls) {
