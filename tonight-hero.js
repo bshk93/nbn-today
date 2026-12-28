@@ -2,6 +2,11 @@
 // featured matchup, face to face) over a swipeable rail of every game, plus
 // last night's stars.
 //
+// The poster has five designs (POSTERS), and `look` in the answer says which
+// one tonight wears: all five in every five game nights, shuffled (nbn-api's
+// tonight.look_for). An answer with no look gets the
+// stickers.
+//
 // It draws GET /api/tonight and decides nothing: which game is featured, each
 // side's star (the hot hand: best Game Score over his last 5 for this team),
 // the storylines and the team colours all come from nbn-api's
@@ -49,16 +54,21 @@
     + '<feColorMatrix type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  -0.138 -0.465 -0.047 1 0"/></filter></svg>';
   const mark = t => `<img class="th-mark" src="/logos/secondary/logo-${esc(String(t).toLowerCase())}.webp" alt="" onerror="this.remove()">`;
 
-  // A star's cut-out, standing on the band with nothing round it (th-cut). Until
+  // The full-size logo, for the posters. They're always on the teams' own dark
+  // colours, so Utah's is the white one whatever the theme.
+  const bigLogo = (t, cls) => `<img class="${cls}" src="/logos/logo-${t === 'UTA' ? 'uta-dark' : esc(String(t).toLowerCase())}.png" alt="">`;
+
+  // A star's cut-out, standing on the band with nothing round it (th-cut), or
+  // on the poster as a sticker (`query`), white edge and all. Until
   // it loads, or when he has none, it's a disc in the team's colour: the plain
   // headshot, which the API serves in a cut-out's place (always 160px wide,
   // which no cut-out is), or the initials.
-  function face(star, team, cls) {
+  function face(star, team, cls, query = '') {
     if (!star) {
       return `<span class="${cls} th-face--logo" data-team="${esc(team)}"><img src="${logo(team)}" alt=""></span>`;
     }
     return `<span class="${cls}" data-team="${esc(team)}"><span class="th-init">${esc(initials(star.name))}</span>`
-      + `<img src="/api/players/${encodeURIComponent(star.slug)}/cutout" data-headshot="${esc(star.headshot)}" alt="" loading="lazy"`
+      + `<img src="/api/players/${encodeURIComponent(star.slug)}/cutout${query}" data-headshot="${esc(star.headshot)}" alt="" loading="lazy"`
       + ` onload="this.parentNode.classList.toggle('th-cut',this.naturalWidth!==160)"`
       + ` onerror="if(this.dataset.headshot){this.src=this.dataset.headshot;delete this.dataset.headshot}else this.remove()"></span>`;
   }
@@ -78,7 +88,7 @@
   function posterSide(g, side) {
     const team = g[side], star = g.stars && g.stars[side];
     return `<div class="th-side th-side--${side}">`
-      + face(star, team, 'th-face')
+      + face(star, team, 'th-face', '?sticker=1')
       + `<a class="th-name${star && lastName(star.name).length > 11 ? ' th-name--long' : ''}" href="${star ? `/players/?p=${encodeURIComponent(star.slug)}` : `/teams/${esc(team.toLowerCase())}/`}">`
       + `${esc(star ? lastName(star.name) : team)}</a>`
       + `<div class="th-line">${starLine(star)}</div>`
@@ -87,6 +97,116 @@
       + `${esc(team)} <span>${esc((g.records || {})[side] || '')}</span></a>`
       + '</div>';
   }
+
+  // ── The posters ─────────────────────────────────────────────────────────
+  //
+  // Each takes what mount() worked out (ctx) and returns the poster's inside,
+  // everything above the ticker. `.th-num` is the count (it runs up), and
+  // `.th-vs` is where setFinal puts the score, so each has one; where there's
+  // no VS to show it starts hidden.
+  const FINAL_SLOT = '<div class="th-vs" hidden></div>';
+  const teamHref = t => `/teams/${esc(String(t).toLowerCase())}/`;
+  const livePill = feat => (feat.stream ? `<span class="th-live" title="${esc(feat.streamer ? `Streamed by ${feat.streamer}` : 'Stream game')}">`
+    + `<span class="th-live-dot"></span>Stream${feat.streamer ? `<small>${esc(feat.streamer)}</small>` : ''}</span>` : '');
+  const cityOf = (feat, side) => (feat.city && feat.city[side]) || feat[side];
+  const recOf = (feat, side) => (feat.records || {})[side] || '';
+  const placeOf = (feat, side) => (feat.place || {})[side] || '';
+
+  // One line: the greeting, the count, the date and the stream.
+  function headline(ctx) {
+    const { feat, hol } = ctx;
+    const bits = [hol ? `<b>${esc(hol.greeting.join(' '))}</b>` : '', ctx.label ? esc(ctx.label) : '',
+      `<span class="th-num">${ctx.n}</span> ${ctx.unit}${ctx.when ? ` ${ctx.when}` : ''}`,
+      esc(dateLine(ctx.date)), ctx.cupNight ? 'NBA Cup' : ''].filter(Boolean);
+    return '<div class="th-label th-headline"><span class="th-label-chip">'
+      + `<a href="${esc(ctx.href)}">${hol && hol.art ? `<img src="${holidayArt(hol.art)}" alt="">` : ''}`
+      + `${bits.map(b => `<span>${b}</span>`).join('')}</a>${livePill(feat)}</span></div>`;
+  }
+
+  function stickerPoster(ctx) {
+    const { feat, hol } = ctx;
+    return WM_FILTER
+      + `<span class="th-half th-half--a" data-team="${esc(feat.away)}">${mark(feat.away)}</span><span class="th-half th-half--h" data-team="${esc(feat.home)}">${mark(feat.home)}</span>`
+      + '<span class="th-hatch"></span>'
+      + holidayBits(hol)
+      + '<div class="th-top">'
+      + '<div class="th-count">'
+      + holidayHead(hol)
+      + (ctx.label ? `<span class="th-kicker">${esc(ctx.label)}</span>` : '')
+      + `<span class="th-num">${ctx.n}</span><span class="th-unit">${ctx.unit}${ctx.when ? ` <br>${ctx.when}` : ''}</span>`
+      + `<span class="th-date">${esc(dateLine(ctx.date))}</span>`
+      + (ctx.cupNight ? '<span class="th-chip th-chip--cup th-cup-night">NBA Cup night</span>' : '') + '</div>'
+      + '<div class="th-feat">'
+      // One dark chip, so the diagonal seam behind it never cuts the words.
+      + `<div class="th-label"><span class="th-label-chip">${livePill(feat)}<a href="${esc(ctx.href)}">Game of the night</a></span></div>`
+      + posterSide(feat, 'away')
+      + `<div class="th-vs"><span>VS</span><small>${esc(feat.away)} @ ${esc(feat.home)}</small></div>`
+      + posterSide(feat, 'home')
+      + '</div></div>';
+  }
+
+  // The floor from above, each end in a team's colour.
+  function courtPoster(ctx) {
+    const { feat } = ctx;
+    const end = side => `<span class="th-end th-end--${side}"><span class="th-arc"></span><span class="th-key" data-team="${esc(feat[side])}"></span>`
+      + `<span class="th-base" data-team="${esc(feat[side])}"><b>${esc(cityOf(feat, side))}</b></span></span>`;
+    const plate = side => `<a class="th-plate" href="${teamHref(feat[side])}">${esc(feat[side])} ${esc(recOf(feat, side))}`
+      + (placeOf(feat, side) ? `<span> · ${esc(placeOf(feat, side))}</span>` : '') + '</a>';
+    return '<div class="th-court">' + end('away') + end('home') + '<span class="th-midline"></span>'
+      + `<span class="th-circle"><span data-team="${esc(feat.away)}">${bigLogo(feat.away, 'th-big')}</span><span data-team="${esc(feat.home)}">${bigLogo(feat.home, 'th-big')}</span></span>`
+      + headline(ctx)
+      + `<div class="th-plates">${plate('away')}${FINAL_SLOT}${plate('home')}</div></div>`;
+  }
+
+  // The two teams line by line, the better number lit (the API marks it).
+  function tapePoster(ctx) {
+    const { feat } = ctx;
+    const side = k => `<a class="th-corner th-corner--${k}" data-team="${esc(feat[k])}" href="${teamHref(feat[k])}">${mark(feat[k])}`
+      + `${bigLogo(feat[k], 'th-big')}<b>${esc(feat[k])}</b><small>${esc(placeOf(feat, k))}</small></a>`;
+    const p = feat.line && feat.line.p_home;
+    const home = Math.round(p * 100);
+    return WM_FILTER + headline(ctx) + '<div class="th-tape">' + side('away') + '<div class="th-tape-mid">'
+      + '<table><tbody>' + (feat.tape || []).map((row, i) => `<tr style="--i:${i}">`
+        + `<td class="${row.best === 'away' ? 'th-best' : ''}">${esc(row.away)}</td><th scope="row">${esc(row.label)}</th>`
+        + `<td class="${row.best === 'home' ? 'th-best' : ''}">${esc(row.home)}</td></tr>`).join('') + '</tbody></table>'
+      + (p == null ? '' : '<div class="th-chance">'
+        + `<div class="th-chance-bar"><span data-team="${esc(feat.away)}" style="flex:${1 - p}">${100 - home}%</span><span data-team="${esc(feat.home)}" style="flex:${p}">${home}%</span></div>`
+        + '<small>Chance to win</small></div>')
+      + FINAL_SLOT + '</div>' + side('home') + '</div>';
+  }
+
+  // The game as a ticket, the night's other games on its stub.
+  function ticketPoster(ctx) {
+    const { feat, hol } = ctx;
+    const line = feat.line;
+    const field = (k, v, cls = '') => `<span class="${cls}"><small>${esc(k)}</small>${esc(v)}</span>`;
+    const rest = ctx.games.filter(g => g !== feat);
+    const count = `<span class="th-num">${ctx.n}</span> <span class="th-unit">${ctx.unit}${ctx.when ? ` ${ctx.when}` : ''}</span>`;
+    return WM_FILTER + holidayBits(hol) + '<div class="th-ticket"><div class="th-ticket-main">'
+      + `<span class="th-half th-half--a" data-team="${esc(feat.away)}">${mark(feat.away)}</span><span class="th-half th-half--h" data-team="${esc(feat.home)}">${mark(feat.home)}</span>`
+      + `<div class="th-label"><a href="${esc(ctx.href)}">Game of the night</a>${livePill(feat)}</div>`
+      + `<div class="th-cities"><a href="${teamHref(feat.away)}">${esc(cityOf(feat, 'away'))}</a><span><i>at</i> <a href="${teamHref(feat.home)}">${esc(cityOf(feat, 'home'))}</a></span></div>`
+      + `<div class="th-fields">${field(feat.away, recOf(feat, 'away'))}${field(feat.home, recOf(feat, 'home'))}`
+      + (line ? field('Line', line.fav ? `${line.fav} –${line.spread}` : "Pick 'em", 'th-pre') : '')
+      + field('Date', dateLine(ctx.date), 'th-pre') + FINAL_SLOT + '</div></div>'
+      + `<div class="th-stub${rest.length > 7 ? ' th-stub--full' : ''}">`
+      + (hol ? `<span class="th-stub-hol">${esc(hol.greeting.join(' '))}</span>` : '')
+      + `<div class="th-stub-count">${ctx.label ? `<small>${esc(ctx.label)}</small>` : ''}${count}</div>`
+      + (rest.length ? `<ul>${rest.map(g => `<li>${esc(g.away)} @ ${esc(g.home)}</li>`).join('')}</ul>` : '')
+      + '<span class="th-barcode" aria-hidden="true"></span></div></div>';
+  }
+
+  // Two enormous logos meeting on the diagonal.
+  function clashPoster(ctx) {
+    const { feat } = ctx;
+    const story = feat.storylines.find(x => !/^Live on/.test(x) && !/over his last/.test(x)) || '';
+    const side = k => `<a class="th-clash-team" href="${teamHref(feat[k])}"><b>${esc(feat[k])}</b><span>${esc(recOf(feat, k))}<small>${esc(placeOf(feat, k))}</small></span></a>`;
+    return `<span class="th-half th-half--a" data-team="${esc(feat.away)}">${bigLogo(feat.away, 'th-giant')}</span>`
+      + `<span class="th-half th-half--h" data-team="${esc(feat.home)}">${bigLogo(feat.home, 'th-giant')}</span>`
+      + headline(ctx) + `<div class="th-clash-bar">${side('away')}<span class="th-clash-story">${esc(story)}</span>${FINAL_SLOT}${side('home')}</div>`;
+  }
+
+  const POSTERS = { sticker: stickerPoster, court: courtPoster, tape: tapePoster, ticket: ticketPoster, clash: clashPoster };
 
   function tickerHtml(stories) {
     if (!stories.length) return '';
@@ -249,30 +369,13 @@
     const cupNight = games.every(g => g.cup);
     const fs = feat.stars || {};
 
+    const look = POSTERS[data.look] ? data.look : 'sticker';
+    const inside = POSTERS[look]({ feat, games, n, unit, when, hol, cupNight, label: opts.label || '', date: data.date, href: previewHref(feat) });
+
     el.classList.add('th');
     el.innerHTML =
-      `<section class="th-poster${hol ? ' th-poster--holiday' : ''}" aria-label="${esc(`${hol ? `${hol.greeting.join(' ')}. ` : ''}${n} ${unit} ${opts.label || 'tonight'}`)}">`
-      + WM_FILTER
-      + `<span class="th-half th-half--a" data-team="${esc(feat.away)}">${mark(feat.away)}</span><span class="th-half th-half--h" data-team="${esc(feat.home)}">${mark(feat.home)}</span>`
-      + '<span class="th-hatch"></span>'
-      + holidayBits(hol)
-      + '<div class="th-top">'
-      + '<div class="th-count">'
-      + holidayHead(hol)
-      + (opts.label ? `<span class="th-kicker">${esc(opts.label)}</span>` : '')
-      + `<span class="th-num">${n}</span><span class="th-unit">${unit}${when ? ` <br>${when}` : ''}</span>`
-      + `<span class="th-date">${esc(dateLine(data.date))}</span>`
-      + (cupNight ? '<span class="th-chip th-chip--cup th-cup-night">NBA Cup night</span>' : '') + '</div>'
-      + '<div class="th-feat">'
-      // One dark chip, so the diagonal seam behind it never cuts the words.
-      + '<div class="th-label"><span class="th-label-chip">'
-      + (feat.stream ? `<span class="th-live" title="${esc(feat.streamer ? `Streamed by ${feat.streamer}` : 'Stream game')}">`
-        + `<span class="th-live-dot"></span>Stream${feat.streamer ? `<small>${esc(feat.streamer)}</small>` : ''}</span>` : '')
-      + `<a href="${esc(previewHref(feat))}">Game of the night</a></span></div>`
-      + posterSide(feat, 'away')
-      + `<div class="th-vs"><span>VS</span><small>${esc(feat.away)} @ ${esc(feat.home)}</small></div>`
-      + posterSide(feat, 'home')
-      + '</div></div>'
+      `<section class="th-poster th-look--${look}${hol ? ' th-poster--holiday' : ''}" aria-label="${esc(`${hol ? `${hol.greeting.join(' ')}. ` : ''}${n} ${unit} ${opts.label || 'tonight'}: ${feat.away} at ${feat.home}`)}">`
+      + inside
       + tickerHtml(posterStories(data, feat))
       + '</section>'
       + '<div class="th-rail-wrap">'
