@@ -363,8 +363,11 @@ PDC and TRC paths, waivers, direct roster or pick edits, timers) is a real
 move and keeps its date: in doubt it is a move, because applying a move back
 is the bug this replaced. A pick fix made the same day as a real pick move is
 not applied back, and the rebuild says so. A rating fixed in place reaches
-the days that used it; a new rating is a move. `rebuild_fair_value.py` lists
-every correction it applied.
+the days that used it; a new rating is a move. A cap level entered where there
+was none (missing or 0) counts from the start too (the user's call,
+2026-12-28): the 27-28 to 30-31 estimates, entered 2026-12-25, had moved CLE
++12%, TOR +11% and PHX +10% that day. Changing a level already on file is a
+move. `rebuild_fair_value.py` lists every correction it applied.
 
 This replaced a rebuild that read today's files for every day. The fv7 rebuild
 (2026-11-27) put Brunson on WAS and Harden on SAS from opening night, gave
