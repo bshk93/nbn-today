@@ -137,7 +137,7 @@
         </div>
         <div class="teams">${t.sides.map(side).join('')}</div>
         <div class="vote-q">Who won?</div>
-        ${[...teams, ...(t.imported ? [] : ['even'])].map(c => choiceRow(t, c)).join('')}
+        ${[...teams, 'even'].map(c => choiceRow(t, c)).join('')}
         ${t.open && !me.name ? '<p class="vote-note">Sign in to vote.</p>' : ''}
       </section>`;
     }
