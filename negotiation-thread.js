@@ -1,8 +1,9 @@
-// Negotiation threads: one chat per FA offer and per extension proposal
-// (docs/negotiation-threads-spec.md). Loaded by /free-agency, /extensions and
-// /committees/pdc.
+// Negotiation threads: one chat per FA offer, extension proposal and proposed
+// trade (docs/negotiation-threads-spec.md). Loaded by /free-agency,
+// /extensions, /committees/pdc and /trades/view.
 //
 //   NegotiationThread.open(kind, id)        the thread window ('offer' | 'extension')
+//   NegotiationThread.mount(el, kind, id, opts)   the thread in the page ('trade')
 //   NegotiationThread.mountList(el, opts)   the Negotiations list a member is party to
 //   NegotiationThread.button(kind, id)      a "Thread" button for an offer card
 //   NegotiationThread.autoOpen()            opens ?thread=kind:id, the inbox link
@@ -100,11 +101,27 @@
     const role = item.role;
     if (!role) return null;
     if (role === 'team') {
-      const c = el('span', 'ui-chip ui-chip--sm ui-chip--team', thread.team);
-      c.dataset.team = thread.team;
-      return c;
+      // A trade has several teams, so its messages carry their own.
+      const chips = document.createDocumentFragment();
+      (item.teams || [thread.team]).forEach(team => {
+        const c = el('span', 'ui-chip ui-chip--sm ui-chip--team', team);
+        c.dataset.team = team;
+        chips.appendChild(c);
+      });
+      return chips;
     }
     return el('span', 'ui-chip ui-chip--sm' + (role === 'head' ? ' ui-chip--accent' : ''), ROLE_LABEL[role] || role);
+  }
+
+  // A trade's terms: the deal as first proposed, then what each counter moved.
+  function dealLines(item) {
+    if (!item.deal) return null;
+    const box = el('div', 'nt-deal');
+    if (item.changes) item.changes.forEach(c =>
+      box.appendChild(el('div', c.sign === '-' ? 'nt-out' : c.sign === '+' ? 'nt-in' : null,
+        (c.sign === '-' ? 'Out: ' : c.sign === '+' ? 'In: ' : '') + c.text)));
+    else item.deal.forEach(line => box.appendChild(el('div', null, line)));
+    return box;
   }
 
   // ── the window ──────────────────────────────────────────────────────────────
@@ -122,9 +139,8 @@
     url.searchParams.set('thread', kind + ':' + id);
     history.replaceState(history.state, '', url);
 
-    let timer = null, thread = null, firstUnreadAt = undefined, draft = '';
     const close = () => {
-      clearInterval(timer);
+      view.stop();
       scrim.remove();
       document.removeEventListener('keydown', onKey);
       const u = new URL(location.href);
@@ -136,34 +152,68 @@
     document.addEventListener('keydown', onKey);
     scrim.addEventListener('click', e => { if (e.target === scrim) close(); });
 
+    const view = threadView(panel, kind, id, { close });
+    await view.reload();
+  }
+
+  // The thread as a section of the page, for a member who is in it. Answers
+  // null, and leaves the host hidden, for anyone who isn't. `opts.onEvent`
+  // runs when something other than a message arrives.
+  async function mount(host, kind, id, opts) {
+    const view = threadView(host, kind, id, { onEvent: (opts || {}).onEvent });
+    host.classList.add('nt-inline');
+    const ok = await view.reload();
+    host.hidden = ok === false;   // null is a failed load, which says so
+    if (!ok) { view.stop(); return null; }
+    return view;
+  }
+
+  // Draws one thread into `panel` and keeps it fresh. With `close` it is the
+  // window; without, a section of the page.
+  function threadView(panel, kind, id, { close, onEvent }) {
+    let thread = null, firstUnreadAt = undefined, draft = '', events = null;
+    const inline = !close;
+
     panel.appendChild(el('div', 'ui-loading', 'Loading the thread'));
 
     async function load() {
       try {
         const t = await api(`/fa/threads/${kind}/${id}`);
         const grew = !thread || t.items.length !== thread.items.length;
+        const n = t.items.filter(i => i.type !== 'message').length;
+        const moved = events !== null && n !== events;
+        events = n;
         if (firstUnreadAt === undefined) firstUnreadAt = t.last_read;
         thread = t;
         if (grew) draw();
         if (t.my_role && t.unread) api(`/fa/threads/${kind}/${id}/read`, { method: 'POST' }).catch(() => {});
+        if (moved && onEvent) onEvent();
+        return true;
       } catch (e) {
-        clearInterval(timer);
+        // A dropped poll leaves an open thread as it was, draft and all.
+        if (thread && e.status !== 404) return true;
+        stop();
         panel.innerHTML = '';
         panel.appendChild(header(null));
         panel.appendChild(el('div', 'ui-empty', e.status === 404
           ? 'This thread doesn’t exist, or you aren’t one of its parties. Sign in if you are.'
           : 'Couldn’t load the thread: ' + e.message));
+        return e.status === 404 ? false : null;
       }
     }
 
     function header(t) {
       const h = el('div', 'nt-head');
+      if (inline) {
+        h.appendChild(el('h2', 'ui-section-title', 'Negotiation'));
+        return h;
+      }
       const title = el('div', 'nt-title');
       title.appendChild(el('h3', null, t ? t.title : 'Negotiation'));
       if (t) {
         const meta = el('div', 'nt-meta');
         meta.appendChild(el('span', 'ui-chip ui-chip--sm ' + statusTone(t.status), statusWord(t.status)));
-        meta.appendChild(el('span', null, t.agent ? 'Agent: ' + t.agent : 'No agent yet'));
+        if (kind !== 'trade') meta.appendChild(el('span', null, t.agent ? 'Agent: ' + t.agent : 'No agent yet'));
         if (t.published) meta.appendChild(el('span', 'ui-chip ui-chip--sm', 'Published'));
         title.appendChild(meta);
       }
@@ -184,6 +234,8 @@
       const keepScroll = panel.querySelector('.nt-items');
       const atBottom = !keepScroll || keepScroll.scrollHeight - keepScroll.scrollTop - keepScroll.clientHeight < 40;
       const ta = panel.querySelector('textarea');
+      const typing = !!ta && document.activeElement === ta;
+      const caret = typing ? [ta.selectionStart, ta.selectionEnd] : null;
       if (ta) draft = ta.value;
       panel.innerHTML = '';
       panel.appendChild(header(t));
@@ -206,7 +258,8 @@
         const box = el('textarea', 'ui-textarea');
         box.rows = 3;
         box.maxLength = 2000;
-        box.placeholder = 'Write to the ' + (t.my_role === 'team' ? 'agent and committee' : 'team') + '. Terms change only by resubmitting.';
+        box.placeholder = kind === 'trade' ? 'Write to ' + others(t) + '.' + (t.status === 'awaiting_consent' ? ' Terms change only by a counter.' : '')
+          : 'Write to the ' + (t.my_role === 'team' ? 'agent and committee' : 'team') + '. Terms change only by resubmitting.';
         box.value = draft;
         box.addEventListener('keydown', e => {
           if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); form.requestSubmit(); }
@@ -216,7 +269,7 @@
         const err = el('div', 'nt-err');
         form.appendChild(box);
         const row = el('div', 'nt-compose-row');
-        row.appendChild(el('span', 'nt-hint', 'Everyone in this negotiation reads it.'));
+        row.appendChild(el('span', 'nt-hint', kind === 'trade' ? 'Only the teams in this trade can read this. The TRC can’t.' : 'Everyone in this negotiation reads it.'));
         row.appendChild(send);
         form.appendChild(row);
         form.appendChild(err);
@@ -232,6 +285,7 @@
             box.value = '';
             firstUnreadAt = null;
             thread = null;
+            sent = true;
             await load();
           } catch (ex) {
             err.textContent = ex.message;
@@ -242,7 +296,7 @@
         panel.appendChild(form);
       } else {
         panel.appendChild(el('div', 'nt-closed', t.my_role
-          ? 'This negotiation is over, so the thread is closed.'
+          ? (kind === 'trade' ? 'This trade is decided, so the chat is closed.' : 'This negotiation is over, so the thread is closed.')
           : 'Published by the head after the decision.'));
       }
 
@@ -265,7 +319,11 @@
       const items = panel.querySelector('.nt-items');
       if (atBottom) items.scrollTop = items.scrollHeight;
       const nb = panel.querySelector('textarea');
-      if (nb && !draft) nb.focus({ preventScroll: true });
+      if (nb && (typing || sent || (!inline && !draft))) {
+        nb.focus({ preventScroll: true });
+        if (caret && !sent) nb.setSelectionRange(caret[0], caret[1]);
+      }
+      sent = false;
     }
 
     function itemRow(item, t, prevTerms) {
@@ -304,11 +362,21 @@
       row.appendChild(line);
       const terms = termsLine(item.terms, item.type === 'submitted' ? null : prevTerms);
       if (terms) row.appendChild(terms);
+      const deal = dealLines(item);
+      if (deal) row.appendChild(deal);
       return row;
     }
 
-    await load();
-    timer = setInterval(() => { if (!document.hidden) load(); }, POLL_MS);
+    function others(t) {
+      const mine = (window.NegotiationThread || {}).roles || [];
+      const out = t.teams.filter(x => !mine.includes(x.toLowerCase()));
+      return out.length ? out.join(' and ') : 'the other teams';
+    }
+
+    let sent = false;
+    const timer = setInterval(() => { if (!document.hidden) load(); }, POLL_MS);
+    function stop() { clearInterval(timer); }
+    return { reload: load, stop };
   }
 
   function MEname() {
@@ -449,6 +517,13 @@
   .nt-event--voided .nt-ev-text { color: var(--danger); }
   .nt-terms { display: flex; flex-wrap: wrap; gap: 0.3rem 0.75rem; font-size: var(--text-xs); margin-top: 0.2rem;
     font-variant-numeric: tabular-nums; color: var(--text-secondary); }
+  .nt-deal { font-size: var(--text-xs); margin-top: 0.2rem; line-height: 1.5; color: var(--text-secondary); }
+  .nt-out { color: var(--text-muted); }
+  .nt-in { color: var(--gold); font-weight: 600; }
+  .nt-inline { margin-top: 1.5rem; }
+  .nt-inline .nt-head { padding: 0; border-bottom: none; }
+  .nt-inline .nt-items { max-height: 60vh; padding: 0.75rem 0; }
+  .nt-inline .nt-compose, .nt-inline .nt-closed { padding: 0.75rem 0; }
   .nt-year { display: inline-flex; gap: 0.3rem; align-items: baseline; }
   .nt-yr { color: var(--text-muted); }
   .nt-year s { color: var(--text-muted); }
@@ -484,9 +559,12 @@
   style.textContent = css;
   document.head.appendChild(style);
 
-  window.NegotiationThread = { open, mountList, button, autoOpen, refresh: refreshLists, me: null };
+  window.NegotiationThread = { open, mount, mountList, button, autoOpen, refresh: refreshLists, me: null, roles: [] };
 
   // Who "me" is, for marking one's own messages. Best effort: a signed-out
   // reader of a published thread has none.
-  api('/auth/me').then(m => { window.NegotiationThread.me = m && m.name; }).catch(() => {});
+  api('/auth/me').then(m => {
+    window.NegotiationThread.me = m && m.name;
+    window.NegotiationThread.roles = (m && m.roles) || [];
+  }).catch(() => {});
 })();

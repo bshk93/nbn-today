@@ -303,11 +303,11 @@ Where to start for a change. Each row names the files and symbols to open; **the
 | Add a retired jersey | `RETIRED_JERSEYS` in `teams/team.js` |
 | Change the Franchise Records cards | `teams/team.js`, `nbn-api/stats_build/pipeline.py` |
 | Change the trade hub (`/trade`: the Market of listings, Your desk's stances and motive, the Teams tab, the Workbench tab) | `trade/index.html`, `trade-builder.js`, `nbn-api/routers/roster_picks.py` |
-| Change the trade builder (team/asset selection, exceptions/TPE, sign-and-trade, releases on the trade, pick swaps and new protections (`swap` asset; a team must hold its pick outright), removing or lowering a protection by sending your band (`nbn-api/docs/picks.md` § "Trading a protection away"), live checks, .xlsx export, Google Sheets publish, Submit to TRC) | `trade-builder.js`, `trade/index.html`, `nbn-api/routers/trade_locks.py`, `docs/pages.md` § Trade builder |
+| Change the trade builder (team/asset selection, exceptions/TPE, sign-and-trade, releases on the trade, pick swaps and new protections (`swap` asset; a team must hold its pick outright), removing or lowering a protection by sending your band (`nbn-api/docs/picks.md` § "Trading a protection away"), live checks, .xlsx export, Google Sheets publish, Propose trade, Send counter) | `trade-builder.js`, `trade/index.html`, `nbn-api/routers/trade_locks.py`, `docs/pages.md` § Trade builder |
 | Change a rule that turns on at opening night, the trade deadline or the draft (§ 2.1's in-season 15, § 6.3's windows, § 4.5's trade limit) | `nbn-api/routers/season_calendar.py`, `schedule-{season}.json`, `docs/api-validation-notes.md` |
 | Add a transaction type to the simulator | `setMode`, `runSignCheck` in `transaction-sim/index.html`, `nbn-api/routers/transactions.py` (trades are `/trade`, row above) |
 | Change the trade that depends on an extension (§ 6.2's extend-and-trade) | `nbn-api/routers/extend_and_trade.py`, `renderExt` in `trade-builder.js`, `extensions/index.html` |
-| Change the TRC committee dashboard or a trade's own page (trade review, consent tracking, ballots, reject/finalize) | `committees/trc/index.html`, `trades/trade-request.js`, `nbn-api/routers/trade_requests.py` |
+| Change the TRC committee dashboard or a trade's own page (trade review, consent tracking, the teams' chat and Counter, ballots, reject/finalize) | `committees/trc/index.html`, `trades/trade-request.js`, `nbn-api/routers/trade_requests.py` |
 | Change the contract shorthand (`2+1 PO, $150M`) or the cap-hold vocabulary | `contract.js`, `team.js`, `nbn-api/routers/discord_notify.py` |
 | Change the office's contract entry form (salary rows, EAPS, live signing rubric) | `addSalaryRow`, `collectSalaries` in `transactions/index.html` |
 | Change the rookie scale table, or how a pick signing is prefilled | `build/load_rookie_scale.py`, `cap-settings/index.html`, `redirects.js` |
@@ -329,7 +329,7 @@ Where to start for a change. Each row names the files and symbols to open; **the
 | Add a theme, or change what one costs | `build/make_team_theme.py`, `css/theme.css`, `nbn-api/routers/themes.py` |
 | Change the PDC committee dashboard (FA review, the 1,000-ball ballot, remand/void, finalize/declare-winner/unlock, the agent queue, head controls) | `committees/pdc/index.html`, `nbn-api/routers/free_agency.py`, `docs/pdc-free-agency-spec.md` |
 | Change front office notifications (each team's private Discord thread and its settings page) | `teams/notifications/index.html`, `nbn-api/routers/fo_messages.py`, `docs/discord-integrations.md` |
-| Change negotiation threads (the chat on an FA offer or extension proposal) | `negotiation-thread.js`, `nbn-api/routers/negotiation.py`, `docs/negotiation-threads-spec.md` |
+| Change negotiation threads (the chat on an FA offer, extension proposal or proposed trade) | `negotiation-thread.js`, `nbn-api/routers/negotiation.py`, `docs/negotiation-threads-spec.md` |
 
 ## Architecture
 
@@ -444,7 +444,7 @@ The whole-block `PUT` also takes an unpersisted `notify_discord` flag; the desk 
 
 `/transaction-sim/` models a signing, offer sheet or extension, and `/trade/`
 a trade, and each reports the legal checks against it. Every `/api/validate/*` endpoint below stays read-only and unauthenticated,
-exactly as documented here. The trade builder's **Submit to TRC** button is a
+exactly as documented here. The trade builder's **Propose trade** button is a
 separate, authenticated write to `POST /api/trade-requests`
 (`docs/trc-trade-pipeline.md`), not a hole in these.
 

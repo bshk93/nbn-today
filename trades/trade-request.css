@@ -87,7 +87,8 @@ details.all-checks .issue { padding-left: 0.2rem; }
 .ballot-row .note { color: var(--text-muted); font-size: var(--text-sm); margin-top: 0.1rem; }
 
 .req-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.9rem; }
-.req-actions button {
+.req-actions button, .req-actions a {
+  text-decoration: none;
   padding: 0.4rem 0.9rem; border-radius: var(--radius-sm); border: 1px solid var(--border);
   background: var(--bg-subtle); color: var(--text-primary); font-family: inherit;
   font-size: var(--text-sm); font-weight: 600; cursor: pointer;

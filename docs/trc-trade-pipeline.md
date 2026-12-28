@@ -23,6 +23,16 @@ per-player sub-committee assignment, and no agent stage. It's simpler: any
 `trc` member may ballot on any open request, and the bar to clear is a fixed
 count, not a share of the committee.
 
+## Changed 2026-12-28: proposing is not submitting
+
+The workbench button used to say "Submit to TRC", but the first people it asks
+are the other teams. It says **Propose trade** now, and the TRC (admins outside
+the trade included) can't see a request until every team has consented. Until
+then the teams talk and counter on the trade's page; the TRC never sees the
+chat or the earlier terms. The TRC head can't reject a request the teams are
+still working on. Details: `docs/negotiation-threads-spec.md` § "Trades".
+Where a decision below says "Submit to TRC", read "Propose trade".
+
 ## Decisions
 
 1. **Intake is transaction-sim's trade builder, not a new form.** The sim

@@ -55,12 +55,16 @@
 
     <div id="gate"></div>
     <div id="app" hidden></div>
+    <section id="chat" class="trade-chat" hidden></section>
   </div>
 
   <script src="/trades/trade-request.js"></script>
+  <script src="/negotiation-thread.js"></script>
   <script>
-    // One trade request, by id. Who may see it is the API's call: the teams
-    // in it and the TRC. Anyone else gets the same answer as a wrong id.
+    // One trade request, by id, and the chat its teams have about it. Who may
+    // see either is the API's call: the teams always, the TRC the trade alone
+    // and only once every team has consented. Anyone else gets the same answer
+    // as a wrong id.
     const ID = new URLSearchParams(location.search).get('id') || '';
     const TERMINAL = new Set(['finalized', 'rejected', 'withdrawn']);
 
@@ -69,7 +73,7 @@
         <div class="gate">
           <h2>${signedIn ? "This trade isn't here" : 'Sign in to see this trade'}</h2>
           <p>${signedIn
-            ? "Either the link is wrong or the trade isn't yours to see. Only the teams in a trade and the Trade Request Committee can open it."
+            ? "Either the link is wrong or the trade isn't yours to see. Only its teams can open a trade. The Trade Request Committee can once every team has consented."
             : "Sign in on nbn.today in this browser and you're signed in here automatically, or paste your member token via the profile menu."}</p>
           <a href="/committees/trc/">All your trade requests</a>
         </div>`;
@@ -90,7 +94,15 @@
       const app = document.getElementById('app');
       app.hidden = false;
       app.innerHTML = renderRequest(item, TERMINAL.has(item.status), true);
-      wireActions(load);
+      wireActions(async () => { await load(); if (chat) chat.reload(); });
+    }
+
+    // Not mounted for anyone outside the trade: the API answers them a 404.
+    let chat = null;
+    async function mountChat() {
+      const host = document.getElementById('chat');
+      chat = await NegotiationThread.mount(host, 'trade', ID, { onEvent: load });
+      if (chat && location.hash === '#chat') host.scrollIntoView({ block: 'start' });
     }
 
     async function init() {
@@ -101,6 +113,7 @@
         fetch('/api/ovr/current').then(r => r.ok ? r.json() : {}).catch(() => ({})),
       ]);
       await load();
+      if (!document.getElementById('app').hidden) await mountChat();
     }
 
     init();

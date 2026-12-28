@@ -940,24 +940,48 @@
     }
 
     // ── Workbench (trade-builder.js) ────────────────────────────────────────
-    let bench = null, benchMounting = null;
+    let bench = null, benchMounting = null, countering = null;
     function mountBench() {
-      if (benchMounting) return benchMounting;
+      if (!benchMounting) benchMounting = buildBench();
+      return benchMounting;
+    }
+    // ?counter=<request id>: the workbench opens on that request's trade.
+    async function loadCounter(p) {
+      const id = p.get('counter'), token = localStorage.getItem(TOKEN_KEY);
+      if (!id) return null;
+      const r = token ? await fetch(`/api/trade-requests/${encodeURIComponent(id)}`, { headers: { Authorization: `Bearer ${token}` } })
+        .then(res => res.ok ? res.json() : null).catch(() => null) : null;
+      if (r && r.status === 'awaiting_consent') return r;
+      toast(r ? `This trade can't be countered any more <a href="/trades/view/?id=${encodeURIComponent(id)}">Open it</a>`
+              : "The trade you're countering couldn't be loaded. Sign in if you're one of its teams.");
+      return null;
+    }
+    async function buildBench() {
       const p = new URLSearchParams(location.search);
       let teams = (p.get('teams') || '').split(',').map(s => s.trim().toUpperCase()).filter(Boolean);
       if (!teams.length) teams = [p.get('a'), p.get('b')].filter(Boolean).map(s => s.toUpperCase());
       if (!teams.length && myTeam) teams = [myTeam];
       const host = document.getElementById('trade-builder-host');
-      benchMounting = TradeBuilder.mount(host, {
-        presetTeams: teams, state: p.get('d') || null, syncUrl: true,
+      countering = await loadCounter(p);
+      let state = p.get('d') || null;
+      if (countering && state && p.get('v') !== String(countering.version || 1)) {
+        state = null;
+        toast('The terms changed since you started this counter, so it now starts from the new ones.');
+      }
+      bench = await TradeBuilder.mount(host, {
+        presetTeams: teams, state, syncUrl: true, counter: countering,
         onChange: s => { document.getElementById('th-count-workbench').textContent = s.assets ? String(s.assets) : ''; },
-      }).then(c => { bench = c; return c; });
-      return benchMounting;
+      });
+      return bench;
     }
     async function addToWorkbench(key) {
       const parts = key.split('|');
       const team = parts[0];
       const c = await mountBench();
+      if (countering && !countering.parties.includes(team)) {
+        toast(`You're countering a trade between ${countering.parties.join(' and ')}, so ${esc(team)} can't be added <a href="/trade/#workbench">Start a new trade</a>`);
+        return;
+      }
       const asset = parts.length === 2 ? { slug: parts[1] } : { year: +parts[1], round: +parts[2], orig: parts[3] };
       const ok = await c.addAsset(team, asset);
       const name = parts.length === 2 ? nbnPlayerName((bios[parts[1]] || {}).name || parts[1]) : pickLabel(team, asset.year, asset.round, asset.orig);

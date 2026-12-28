@@ -1,6 +1,6 @@
 // One trade request, drawn as a card, and the buttons on it. Loaded as a plain
 // script (its functions are globals) by /committees/trc, which lists every
-// request the viewer may see, and /trades/view, which shows one.
+// request the viewer may see, and /trades/view, which shows one with its chat.
 // Styles: trade-request.css, next to this file.
 
 const TEAMS = NBN.TEAMS;
@@ -16,9 +16,12 @@ function isTrcHead() { return hasRole('trc_head'); }
 // is holding a team's role treated as "you're a party" via admin (an
 // admin isn't magically on every team).
 function isTrc() { return (me.roles || []).includes('trc') || (me.roles || []).includes('trc_head'); }
-// Consent and withdraw take any role for the team (owner, GM, coach), the
-// same check the server makes. owner_of still counts, since admin is in it.
-function onTeam(ab) { return (me.owner_of || []).includes(ab) || (me.roles || []).includes(ab.toLowerCase()); }
+// In the team's front office (owner, GM, coach), the same check the server
+// makes. An admin's owner_of lists all 30 teams, so for them only the role counts.
+function onTeam(ab) {
+  const roles = me.roles || [];
+  return roles.includes(ab.toLowerCase()) || (!roles.includes('admin') && (me.owner_of || []).includes(ab));
+}
 // Teams whose requests this member sees without a trc role.
 function myTeams() { return Object.keys(TEAMS).filter(onTeam); }
 
@@ -369,7 +372,7 @@ function renderBallots(item) {
 }
 
 // `balloting` is the stored status; the page calls it voting.
-const STATUS_LABELS = { balloting: 'voting', awaiting_extension: 'waiting on extension' };
+const STATUS_LABELS = { awaiting_consent: 'with the teams', balloting: 'voting', awaiting_extension: 'waiting on extension' };
 const STATUS_TONE = { balloting: ' ui-badge--warning', ready_to_finalize: ' ui-badge--success', finalized: ' ui-badge--success', rejected: ' ui-badge--danger', withdrawn: ' ui-badge--danger' };
 const sentence = t => t.charAt(0).toUpperCase() + t.slice(1);
 function statusBadge(item) {
@@ -389,11 +392,14 @@ function renderRequest(item, terminal, single) {
   // only a head can override a failed check. The server makes the same checks.
   const ready = item.status === 'ready_to_finalize';
   const canFinalize = ready && (isTrcHead() || (isTrc() && item.head_approved && !stale));
-  const canReject = isTrcHead() && !terminal;
+  // Before the teams agree there is nothing for the committee to reject.
+  const canReject = isTrcHead() && !terminal && item.status !== 'awaiting_consent';
   const ownedParties = item.parties.filter(onTeam);
   const canWithdraw = !terminal && (ownedParties.length > 0 || isTrcHead());
   const pendingMine = ownedParties.filter(p => !(item.consents[p] || {}).consented);
   const canConsent = item.status === 'awaiting_consent' && pendingMine.length > 0;
+
+  const canCounter = item.status === 'awaiting_consent' && ownedParties.length > 0;
 
   const approveCount = Object.values(item.ballots || {}).filter(b => b.decision === 'approve').length;
   // Legality is checked against today's rosters, so it only means
@@ -436,13 +442,16 @@ function renderRequest(item, terminal, single) {
   // A failed extension check can't be overridden, so there is nothing to press.
   const extensionFails = !!item.validation.extension && !item.validation.extension.legal;
   const hasReleaseProblems = (item.validation.release_problems || []).length > 0;
-  if (canConsent) actions.push(`<button type="button" class="primary" data-act="consent" data-id="${item.id}">Consent for ${esc(pendingMine.map(teamName).join(', '))}</button>`);
+  if (canConsent) actions.push(`<button type="button" class="primary" data-act="consent" data-id="${item.id}" data-version="${item.version || 1}">Consent for ${esc(pendingMine.map(teamName).join(', '))}</button>`);
   if (canFinalize && !extensionFails) actions.push(`<button type="button" class="primary" data-act="finalize" data-id="${item.id}" data-stale="${stale}" data-has-ownership-problems="${hasOwnershipProblems}" data-has-release-problems="${hasReleaseProblems}">Finalize${stale ? ' (illegal — override required)' : ''}</button>`);
+  if (canCounter) actions.push(`<a href="/trade/?counter=${encodeURIComponent(item.id)}#workbench">Counter</a>`);
+  if (ownedParties.length && !single) actions.push(`<a href="${tradeHref(item)}#chat">Chat</a>`);
   if (canReject) actions.push(`<button type="button" class="danger" data-act="reject" data-id="${item.id}">Reject</button>`);
   if (canWithdraw) actions.push(`<button type="button" data-act="withdraw" data-id="${item.id}">Withdraw</button>`);
   if (ready && isTrc() && !canFinalize) body += `<p class="sub">${item.head_approved
     ? 'Only the TRC head can finalize this while it fails a check.'
     : 'The TRC head has to finalize this one, because they aren’t one of the approvals.'}</p>`;
+  if (canCounter) body += '<p class="sub">Only the teams in this trade can see it. It goes to the TRC once every team consents.</p>';
   if (actions.length) body += `<div class="req-actions">${actions.join('')}</div>`;
 
   if (item.finalized) body += `<p class="sub">Finalized by ${esc(item.finalized.by)}${item.finalized.trade_number ? ` as Trade ${item.finalized.trade_number}` : ''} — <a href="/transactions#${esc(item.finalized.txn_id)}">view transaction</a></p>`;
@@ -495,7 +504,7 @@ function wireActions(reload) {
       const act = btn.dataset.act;
       try {
         if (act === 'consent') {
-          await authedFetch(`/api/trade-requests/${id}/consent`, { method: 'POST' });
+          await authedFetch(`/api/trade-requests/${id}/consent?version=${btn.dataset.version}`, { method: 'POST' });
           toast('Consent recorded.');
         } else if (act === 'withdraw') {
           const reason = prompt('Reason for withdrawing (optional):') || '';

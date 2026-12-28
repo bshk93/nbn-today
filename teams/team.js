@@ -5989,7 +5989,7 @@ function renderOfferSheetBanner(offers) {
   }).join('');
 }
 
-// Trades this team is in that were submitted to the TRC and aren't decided yet.
+// Trades this team is in that aren't decided yet.
 // Only the team's own front office sees it: GET /api/trade-requests answers
 // the parties and the committee, nobody else. Decided requests drop off here
 // and stay in the TRC page's history. Each links to its own trade page.
@@ -6200,7 +6200,8 @@ async function renderTradeRequestBanner(biosData) {
   const stage = i => {
     if (i.status === 'awaiting_consent') {
       const waiting = Object.entries(i.consents).filter(([, c]) => !c.consented).map(([t]) => t);
-      return waiting.includes(abbr) && AUTH_OWNER_OF.includes(abbr)
+      const mineToGive = AUTH_ROLES.includes(abbr.toLowerCase()) || (!AUTH_ROLES.includes('admin') && AUTH_OWNER_OF.includes(abbr));
+      return waiting.includes(abbr) && mineToGive
         ? 'Waiting on your consent' + (waiting.length > 1 ? ` and ${waiting.filter(t => t !== abbr).join(', ')}’s` : '')
         : `Waiting on consent from ${waiting.join(', ')}`;
     }
@@ -6221,7 +6222,7 @@ async function renderTradeRequestBanner(biosData) {
     const others = i.parties.filter(p => p !== abbr).join(', ');
     const legal = !i.validation || i.validation.legal;
     return `<div class="trade-banner">
-      Trade with <b>${others}</b> submitted, awaiting approval.${legal ? '' : ' <span class="tag">fails a check</span>'}
+      Trade with <b>${others}</b> ${i.status === 'awaiting_consent' ? 'proposed, not with the TRC yet' : 'agreed, awaiting approval'}.${legal ? '' : ' <span class="tag">fails a check</span>'}
       <span class="meta">${abbr} gets ${side(i.trade.transfers, 'to_team')} · sends ${side(i.trade.transfers, 'from_team')}</span>
       <span class="meta">${stage(i)} · proposed by ${esc(i.created_by)} ${String(i.created_at).slice(0, 10)} ·
         <a href="/trades/view/?id=${encodeURIComponent(i.id)}">open the trade</a></span>

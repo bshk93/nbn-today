@@ -1,4 +1,4 @@
-# Negotiation threads — one chat per FA offer and extension proposal
+# Negotiation threads — one chat per FA offer, extension proposal and trade
 
 Status: built 2026-12-21 (proposal 2026-11-01). From suggestion #12 ("More
 conversation-based FA and extension process"). The 2026-12-21 revision adds the
@@ -46,6 +46,29 @@ player loses it too.
 If nobody has claimed the player yet, a team's message goes to the head, so it
 doesn't go unanswered. Once an agent holds him, the head is no longer notified
 of each message (they can still read and post).
+
+## Trades (added 2026-12-28)
+
+A proposed trade has a thread too (kind `trade`), drawn in the trade's own
+page (`/trades/view/?id=…#chat`) instead of the window. It differs from the
+other two on purpose, because the owner wants trade talks secret:
+
+- **Its parties are the front offices of the teams in the trade, and nobody
+  else.** The TRC, its head and an admin outside the trade get the 404, before
+  and after the teams agree. Nobody can hide a message or publish the thread.
+- **The TRC doesn't see the trade itself until every team has consented**, and
+  then only the final terms: no superseded versions, no counters in its history.
+- **A counter is new terms, not a remand.** `POST /api/trade-requests/{id}/counter`
+  replaces the trade in the same request, keeps the old terms under `versions`,
+  and clears every consent. It must name the version it answers
+  (`base_version`), and consent names its version too, so nobody agrees to
+  terms that changed under them (409). The teams can't change in a counter: a
+  team added later would read a chat it wasn't part of. Once every team has
+  consented the trade can't be countered, only withdrawn.
+- The thread shows the first deal in full, then what each counter moved.
+
+The workbench opens on the current terms from the Counter button
+(`/trade/?counter=ID#workbench`).
 
 ## What the thread shows
 

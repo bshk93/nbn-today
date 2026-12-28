@@ -11,8 +11,9 @@
 // What it still does, unchanged from the simulator's trade mode it replaced:
 // exceptions/TPE, sign-and-trade terms, pick swaps and new protections,
 // sending a protection band, releases on the trade, .xlsx export, Google
-// Sheets publish, and Submit to TRC (now the only main button; the rest sit
-// in the ⋯ menu).
+// Sheets publish, and Propose trade (now the only main button; the rest sit
+// in the ⋯ menu). Proposing asks the other teams to consent; the TRC sees the
+// trade only once they all have.
 //
 // Up front it greys out what can't move today: players from
 // GET /api/trade-locks (§ 4.5, the same helpers as the trade check) and
@@ -26,6 +27,9 @@
 // mount() resolves to { addAsset(team, {slug} | {year, round, orig}), summary() },
 // which is how the trade hub on /trade drops a listing onto the workbench;
 // opts.onChange(summary) hears every change.
+// opts.counter = a trade request ({id, number, version, parties, trade}) turns
+// the button into Send counter: the teams are fixed, and the trade starts as
+// the request's unless opts.state has edits to it.
 // Needs /league-time.js, /names.js, /picks-view.js and /transaction-sim/xlsx.js
 // loaded first. One instance per page (fixed element ids).
 
@@ -153,6 +157,8 @@
       .tb-passed .tb-issue { padding: 0.15rem var(--space-4); font-size: var(--text-xs); color: var(--text-muted); }
       .tb-passed .tb-issue .ui-icon { color: var(--success); margin-top: 0.1rem; }
 
+      .tb-counter { padding: var(--space-4) var(--space-4) 0; font-size: var(--text-sm); color: var(--text-secondary); }
+      .tb-locked .tb-rm, .tb-locked .tb-add, .tb-locked [data-add-team] { display: none; }
       .tb-ext { padding: var(--space-4) var(--space-4) 0; font-size: var(--text-sm); color: var(--text-secondary); }
       .tb-ext label { display: flex; gap: var(--space-2); align-items: flex-start; cursor: pointer; }
       .tb-ext label + label { margin-top: var(--space-2); }
@@ -210,6 +216,7 @@
     bae:            ['Bi-Annual Exception', 'bae_amount'],
   };
   const _THRU_FLAG = { PLAYER_OPT: 'PO', TEAM_OPT: 'TO', NON_GTD: 'NG' };
+  const requestHref = r => `/trades/view/?id=${encodeURIComponent(r.id)}`;
   const ICON = k => `<i class="ui-icon ui-icon--${k}" aria-hidden="true"></i>`;
 
   async function mount(container, opts) {
@@ -237,9 +244,11 @@
     let validateTimer = null;
     let validateSeq = 0;
     let restoring = false;   // true while a URL's trade is being applied
+    const counter = opts.counter || null;   // the trade request being countered
+    const sendLabel = counter ? 'Send counter' : 'Propose trade';
 
     container.innerHTML = `
-      <div class="tb">
+      <div class="tb${counter ? ' tb-locked' : ''}">
         <div class="tb-main">
           <div class="tb-tabs" id="tb-tabs" role="tablist" aria-label="Teams in this trade"></div>
           <div class="tb-teams" id="tb-teams"></div>
@@ -248,11 +257,12 @@
         <aside class="tb-deal" id="tb-deal" aria-label="The deal">
           <button type="button" class="tb-deal-bar" id="tb-deal-bar" aria-expanded="false"></button>
           <h2>The Deal</h2>
+          ${counter ? `<div class="tb-counter">Your counter to <a href="${requestHref(counter)}">Request #${esc(counter.number)}</a>. Every team has to consent again.</div>` : ''}
           <div id="tb-deal-sides"></div>
           <div id="tb-deal-verdict"></div>
           <div class="tb-ext" id="tb-ext" hidden></div>
           <div class="tb-actions" id="tb-actions">
-            <button type="button" class="ui-btn ui-btn--primary" id="tb-trc-btn" hidden>${ICON('send')} Submit to TRC</button>
+            <button type="button" class="ui-btn ui-btn--primary" id="tb-trc-btn" hidden>${ICON('send')} ${sendLabel}</button>
             <button type="button" class="ui-btn" id="tb-img-btn" disabled title="Copy a picture of this trade to paste into Discord">${ICON('image')} Copy image</button>
             <button type="button" class="ui-btn" id="tb-more-btn" aria-haspopup="true" aria-expanded="false" aria-label="More actions" title="More">⋯</button>
             <div class="tb-more" id="tb-more" role="menu" hidden>
@@ -375,6 +385,7 @@
         if (!sel) return;
         sel.innerHTML = teamOptions(slotId);
         sel.value = slotTeam[slotId] || '';
+        sel.disabled = !!counter;
         if (window.UiSelect && UiSelect.refresh) UiSelect.refresh(sel);
       });
       const full = teamSlots.filter(id => slotTeam[id]).length >= Object.keys(TEAMS).length;
@@ -1086,9 +1097,9 @@
     function changed() {
       if (restoring) return;
       const trc = document.getElementById('tb-trc-btn');
-      if (trc.dataset.submitted === '1') {   // a different trade now: it can be submitted again
+      if (trc.dataset.submitted === '1') {   // a different trade now: it can be proposed
         trc.dataset.submitted = '';
-        trc.innerHTML = `${ICON('send')} Submit to TRC`;
+        trc.innerHTML = `${ICON('send')} ${sendLabel}`;
       }
       renderReleaseSections();
       renderTabs();
@@ -1295,13 +1306,13 @@
       document.getElementById('tb-deal-bar').innerHTML = `<b class="${v.cls}">${esc(checkState === 'done' ? v.title : checkState === 'busy' ? 'Checking…' : 'The deal')}</b>`
         + `<span>${esc(abbrs.join(' ⇄ ') || 'No teams yet')}${moving ? ` · ${moving} moving` : ''}</span>${ICON('chevron')}`;
 
-      // Submit is for a front office in the deal (any role for a party team,
+      // Proposing is for a front office in the deal (any role for a party team,
       // the same check POST /api/trade-requests makes); hidden for anyone else.
       const roles = me.roles || [];
       const party = abbrs.some(ab => roles.includes('admin') || roles.includes(ab.toLowerCase()));
       const trc = document.getElementById('tb-trc-btn');
       if (trc.dataset.submitted !== '1') {
-        trc.hidden = !party;
+        trc.hidden = !party && !counter;
         trc.disabled = checkState !== 'done';
       }
       abbrs.filter(ab => roles.includes('admin') || roles.includes(ab.toLowerCase())).forEach(loadExtDrafts);
@@ -1346,8 +1357,32 @@
       const q = new URLSearchParams();
       if (teams.length) q.set('teams', teams.join(','));
       if (d) q.set('d', b64url(JSON.stringify(d)));
+      // The version too: edits to terms that have since changed are not reused.
+      if (counter) { q.set('counter', counter.id); q.set('v', counter.version || 1); }
       const url = location.pathname + (q.toString() ? '?' + q.toString().replace(/%2C/g, ',') : '') + location.hash;
       if (url !== location.pathname + location.search + location.hash) history.replaceState(null, '', url);
+    }
+
+    // A trade request's trade in the same shape serialize() makes.
+    function stateOfTrade(trade, parties) {
+      const st = {};
+      (trade.sign_and_trade_signings || []).forEach(x => {
+        const sal = (x.contract || {}).salaries || {};
+        const salaries = Object.keys(sal).sort().map(y => parseSalaryNum(sal[y]));
+        st[x.player] = { years: salaries.length, salaries, birdType: x.bird_rights_type || 'EQVFA', method: x.signing_method || '' };
+      });
+      const s = parties.map(t => {
+        const tpe = (trade.tpe_usage || {})[t];
+        const o = { t, x: tpe ? `tpe:${tpe}` : (trade.exceptions || {})[t] || '', p: [], k: [], w: [],
+                    r: ((trade.releases || {})[t] || []).slice() };
+        (trade.transfers || []).filter(tr => tr.from_team === t).forEach(tr => tr.assets.forEach(a => {
+          if (a.type === 'player') o.p.push([a.slug, tr.to_team]);
+          else if (a.type === 'swap') o.w.push([pickKey(a), tr.to_team, pickKey({ ...a, orig: a.swap_orig })]);
+          else o.k.push([pickKey(a), tr.to_team, a.protection || 0]);
+        }));
+        return o;
+      });
+      return { s, st };
     }
 
     function restore(d) {
@@ -1379,6 +1414,11 @@
       restoring = false;
       renderAllPanels();
       changed();
+      const count = o => ['p', 'k', 'w', 'r'].reduce((n, k) => n + (o[k] || []).length, 0);
+      const wanted = d.s.reduce((n, o) => n + count(o), 0);
+      const now = serialize();
+      const got = now ? now.s.reduce((n, o) => n + count(o), 0) : 0;
+      if (counter && got < wanted) setExportStatus('Something in this trade has moved since it was proposed, so it was left out here.', true);
     }
 
     // ── Actions ──────────────────────────────────────────────────────────────
@@ -1418,7 +1458,9 @@
     }
 
     // One extension to a trade, so ticking one unticks the rest.
+    // A counter can't tie one on: the request already has its extension, or none.
     function extOffers() {
+      if (counter) return [];
       return teamSlots.flatMap(id => (slotTeam[id] ? (extDrafts[slotTeam[id]] || []).filter(p => selections[id].players.has(p.player)) : []));
     }
     function chosenExt() { return extOffers().find(p => !extOff.has(p.id)) || null; }
@@ -1448,11 +1490,11 @@
       if (!data.legal) {
         const failedMsgs = checks.filter(c => !c.passed && c.level !== 'warning').map(c => `• ${c.message}`).join('\n')
           || '(no specific check message; see the problems listed)';
-        const ok = confirm(`This trade fails legality checks and could not be applied as-is:\n\n${failedMsgs}\n\nSubmit to TRC anyway? The committee can still review and decide whether to finalize it.`);
+        const ok = confirm(`This trade fails legality checks and could not be applied as-is:\n\n${failedMsgs}\n\n${counter ? 'Send it' : 'Propose it'} anyway?`);
         if (!ok) return;
       }
       const ext = chosenExt();
-      submitToTRC(ext ? { ...tradeBody, extension_proposal_id: ext.id } : tradeBody);
+      propose(ext ? { ...tradeBody, extension_proposal_id: ext.id } : tradeBody);
     }
 
     // ── Spreadsheet export (unchanged) ───────────────────────────────────────
@@ -2053,11 +2095,11 @@
     }
 
     // Submits exactly the tradeBody /api/validate/trade was just called with —
-    // no second construction of the payload — to the Trade Request Committee's
-    // own endpoint. A request can be withdrawn, so this itself has no confirm
+    // no second construction of the payload — as a trade request, or as a
+    // counter to one. A request can be withdrawn, so this itself has no confirm
     // step; the illegal-trade confirm (if any) happens in the caller, before
     // this runs (§ trc-trade-pipeline.md decision 11).
-    async function submitToTRC(tradeBody) {
+    async function propose(tradeBody) {
       let token = localStorage.getItem('nbn_token');
       if (!token) {
         token = await promptForToken();
@@ -2066,14 +2108,14 @@
 
       const btn = document.getElementById('tb-trc-btn');
       btn.disabled = true;
-      setExportStatus('Submitting to TRC…');
+      setExportStatus(counter ? 'Sending the counter…' : 'Proposing the trade…');
       let submitted = false;
 
       try {
-        const res = await fetch('/api/trade-requests', {
+        const res = await fetch(counter ? `/api/trade-requests/${encodeURIComponent(counter.id)}/counter` : '/api/trade-requests', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-          body: JSON.stringify(tradeBody),
+          body: JSON.stringify(counter ? { ...tradeBody, base_version: counter.version || 1 } : tradeBody),
         });
         if (res.status === 401) {
           localStorage.removeItem('nbn_token');
@@ -2083,19 +2125,25 @@
         if (!res.ok) {
           const d = await res.json().catch(() => ({}));
           const detail = typeof d.detail === 'string' ? d.detail : (d.detail?.message || `HTTP ${res.status}`);
-          setExportStatus(`Could not submit to TRC: ${esc(detail)}`, true);
+          setExportStatus(`Could not ${counter ? 'send the counter' : 'propose the trade'}: ${esc(detail)}`
+            + (counter && res.status === 409 ? ` <a href="${requestHref(counter)}">Open the trade</a>` : ''), true);
           return;
         }
         const req = await res.json();
-        setExportStatus(`Submitted to TRC. <a href="${req && req.id ? `/trades/view/?id=${encodeURIComponent(req.id)}` : '/committees/trc/'}">Track it</a>`
-          + (req && req.extension ? ' · Submit the extension once every team consents.' : ''));
-        if (req && req.extension) { const drafts = extDrafts[req.extension.team]; if (drafts) extDrafts[req.extension.team] = drafts.filter(p => p.id !== req.extension.proposal_id); }
+        const others = req.parties.filter(p => !(me.roles || []).includes(p.toLowerCase()));
+        const names = others.length > 1 ? `${others.slice(0, -1).join(', ')} and ${others[others.length - 1]}` : others.join('');
+        const yours = others.length < req.parties.length ? ', yours included,' : '';
+        setExportStatus(`${counter ? 'Counter sent' : 'Proposed'} to ${names}. Every team has to consent${yours} before the TRC votes. `
+          + `<a href="${requestHref(req)}">${yours ? 'Review and consent' : 'Open the trade'}</a>`
+          + (req.extension ? ' · Submit the extension once every team consents.' : ''));
+        if (counter) { counter.version = req.version || 1; syncUrl(); }
+        if (req.extension) { const drafts = extDrafts[req.extension.team]; if (drafts) extDrafts[req.extension.team] = drafts.filter(p => p.id !== req.extension.proposal_id); }
         btn.dataset.submitted = '1';
-        btn.innerHTML = `${ICON('check')} Submitted`;
+        btn.innerHTML = `${ICON('check')} ${counter ? 'Counter sent' : 'Proposed'}`;
         submitted = true;
         if (typeof opts.onSubmitted === 'function') opts.onSubmitted(req);
       } catch (e) {
-        setExportStatus('Network error submitting to TRC.', true);
+        setExportStatus('Network error. Nothing was sent.', true);
       } finally {
         if (!submitted) btn.disabled = false;
       }
@@ -2115,7 +2163,7 @@
     if (leagueYearJson?.current_season) LEAGUE_YEAR = leagueYearJson.current_season;
     tradeLocks = (locksJson && locksJson.players) || {};
     if (!Array.isArray(allPicks)) allPicks = [];
-    loadMe();   // fire-and-forget: it only decides whether Submit shows
+    loadMe();   // fire-and-forget: it only decides whether the propose button shows
 
     const addTeam = () => {
       const { slotId } = addTeamSlot(null);
@@ -2150,11 +2198,12 @@
     document.getElementById('tb-trc-btn').addEventListener('click', onSubmitClick);
 
     let state = null;
-    const preload = (opts.presetTeams || []).filter(t => TEAMS[t]).filter((t, i, a) => a.indexOf(t) === i);
+    const preload = (counter ? counter.parties : opts.presetTeams || []).filter(t => TEAMS[t]).filter((t, i, a) => a.indexOf(t) === i);
     if (opts.state) {
       try { state = JSON.parse(unb64url(opts.state)); } catch (e) { state = null; }
       (state && state.s || []).forEach(o => { if (TEAMS[o.t] && !preload.includes(o.t)) preload.push(o.t); });
     }
+    if (counter && !state) state = stateOfTrade(counter.trade, counter.parties);
     while (preload.length < 2) preload.push(null);
     const slots = preload.map(abbr => addTeamSlot(abbr));
     activeSlot = slots[0].slotId;
@@ -2176,6 +2225,7 @@
     async function addAsset(abbr, asset) {
       if (!TEAMS[abbr]) return false;
       let id = slotOf(abbr);
+      if (!id && counter) return false;
       if (!id) {
         id = teamSlots.find(s => !slotTeam[s]);
         if (id) await loadTeam(id, abbr);
