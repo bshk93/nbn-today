@@ -102,19 +102,16 @@
 .th-side { display: flex; flex-direction: column; align-items: center; min-width: 0; }
 .th-face, .th-mini {
   position: relative; display: grid; place-items: center; flex: none; overflow: hidden;
-  border-radius: 50%; background: var(--team-primary);
+  border-radius: 50%; background: var(--team-accent);
 }
-.th-face { width: 11.5rem; height: 11.5rem; }
-/* A cut-out has no disc. The neck ends behind the name, so its last sliver
-   softens instead of stopping on a hard line. */
-.th-cut { border-radius: 0; background: none; }
-.th-cut .th-init { visibility: hidden; }
-.th-face.th-cut { margin-bottom: -1.1rem; }
-.th-face.th-cut img { -webkit-mask-image: linear-gradient(black 88%, transparent); mask-image: linear-gradient(black 88%, transparent); }
+.th-face { width: 10rem; height: 10rem; }
+/* Chicago's second colour is black; its data has the same red twice. */
+.th-face[data-team="CHI"], .th-mini[data-team="CHI"] { background: color-mix(in srgb, black 80%, var(--team-primary)); }
 .th-face img, .th-mini img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top; }
-.th-face--logo { background: var(--bg-page); }
+.th-face.th-face--logo, .th-mini.th-face--logo { background: var(--bg-page); }
 .th-face--logo img, .th-mini.th-face--logo img { inset: 18%; width: 64%; height: 64%; object-fit: contain; }
-.th-init { font-family: var(--font-display); font-weight: 800; font-size: 2.6em; color: white; }
+.th-init { font-family: var(--font-display); font-weight: 800; font-size: 2.6em; color: var(--team-primary); }
+.th-init[hidden] { display: none; }
 .th-name {
   display: block; max-width: 100%; margin-top: var(--space-3);
   font-family: var(--font-display); font-size: var(--text-xl); font-weight: 800; line-height: 1;
@@ -182,12 +179,8 @@
 .th-card-body { display: flex; flex-direction: column; gap: var(--space-1); width: 100%; padding: var(--space-3); }
 .th-card-faces { display: flex; align-items: center; justify-content: space-between; }
 .th-mini { width: 4.5rem; height: 4.5rem; }
-/* Stands on the edge of the card's dark panel. */
-.th-card-faces .th-cut { width: 5rem; height: 5rem; margin-bottom: -0.5rem; }
 .th-mini .th-init { font-size: 1.4em; }
 .th-mini--sm { width: 2.9rem; height: 2.9rem; }
-/* Last night's rows are on the page, not a team band, so they keep the disc. */
-.th-mini--sm.th-cut { border-radius: 50%; background: var(--team-primary); }
 .th-mini--sm .th-init { font-size: 1em; }
 .th-at { font-family: var(--font-display); font-size: var(--text-lg); font-weight: 800; }
 .th-card-row { display: flex; justify-content: space-between; gap: var(--space-2); margin-top: var(--space-1); font-weight: 700; font-size: var(--text-sm); }
@@ -285,8 +278,7 @@
   .th-poster--holiday .th-num, .th-poster--holiday .th-unit { font-size: 1.7em; margin-left: 0; }
   .th-feat { flex-basis: 100%; }
   .th-label { font-size: var(--text-sm); letter-spacing: 0.1em; }
-  .th-face { width: 7.5rem; height: 7.5rem; }
-  .th-face.th-cut { margin-bottom: -0.7rem; }
+  .th-face { width: 6.5rem; height: 6.5rem; }
   .th-name { font-size: var(--text-lg); }
   .th-line { font-size: var(--text-xs); }
   .th-line b { font-size: var(--text-md); }

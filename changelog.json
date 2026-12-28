@@ -1,5 +1,5 @@
 [
-  { "version": "0.27.64", "date": "2026-12-28", "changes": ["Homepage: the faces on the Tonight graphic are bigger, sharp cut-outs standing on the team's colour, with no white circle behind them, and each team's secondary logo is faded in behind its star. The daily Discord graphic matches."] },
+  { "version": "0.27.64", "date": "2026-12-28", "changes": ["Homepage: the faces on the Tonight graphic are sharp cut-outs on a circle in the team's second colour, with no white behind them and no glow, and each team's secondary logo is faded in behind its star. The daily Discord graphic matches."] },
   { "version": "0.27.63", "date": "2026-12-28", "changes": ["NBNTV Classics: player photos are now sharp cut-outs that sit on the team colours, in place of small photos in white boxes.", "NBNTV Classics: team logos on the Series tab lose their white boxes too."] },
   { "version": "0.27.62", "date": "2026-12-28", "changes": ["TRC is the Trade Review Committee everywhere, as in the constitution, and PDC now says it covers Free Agency and Extensions.", "Wall Street and Franchise Finances each say what their prices are: game prices moved by results, and estimated team value."] },
   { "version": "0.27.61", "date": "2026-12-28", "changes": ["Transactions: a trade lists each player and pick once, under the team that gets it, and the arrows are gone from the log."] },
