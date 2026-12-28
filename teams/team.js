@@ -1067,6 +1067,7 @@ const coachingConfigReady = new Promise(resolve => {
     .picks-table tr.picks-own td.pick-c-owner { display: none; }
     .picks-table tr.picks-own td.pick-c-orig { margin-top: 0; align-self: center; }
     .picks-table tr.picks-own td.pick-c-orig::before { display: none; }
+    .picks-table tr.picks-own td.pick-frozen { grid-area: pick; }
   }
   .pick-flag-lock { gap: 0.3rem; color: var(--text-secondary); }
   .pick-flag-lock .ui-icon { font-size: 0.85em; color: var(--text-muted); }
@@ -1414,6 +1415,7 @@ const coachingConfigReady = new Promise(resolve => {
   #identity-wrap .ui-radar > .ui-segmented { justify-content: flex-start; }
   /* Record figures in the page's text colour, like the roster's numbers. */
   .rec-card .rec-top .val { color: var(--text-primary); }
+  .picks-table .trade-btn { margin-left: 0.5rem; vertical-align: middle; }
   .move-btn:hover { border-color: var(--text-dim); color: var(--text-primary); }
   .move-menu {
     position: fixed; z-index: 1001; min-width: 220px;
@@ -1661,6 +1663,7 @@ document.body.innerHTML = `
       </div>
       <div class="tn-hero-side">
         <div class="tn-hero-btns">
+          <a class="tn-share" id="hero-trade" href="/trade/?with=${abbr}" title="Open the trade workbench with your team and this one" hidden>Trade</a>
           <a class="tn-share" href="/teams/compare/?a=${abbr}" title="Compare this team with another">Compare</a>
           <a class="tn-share" id="hero-notify" href="/teams/notifications/?team=${abbr}" title="What the bot posts in this front office's Discord thread" hidden>Notifications</a>
           <button type="button" class="tn-share" id="team-share-btn" title="Share this team">Share</button>
@@ -4261,6 +4264,10 @@ function buildPicksTable(picks, teamAbbr, allPicks = []) {
         pill.className = 'ui-badge pick-round' + (p.round === 1 ? ' ui-badge--accent' : '');
         pill.textContent = p.round === 1 ? '1st' : '2nd';
         cell.appendChild(pill);
+        if (canStartTrade() && p._kind !== 'traded' && !p.frozen && !p.legacy) {
+          cell.appendChild(tradeButton(`${teamAbbr}|${p.year}|${p.round}|${p.orig}`,
+            `${teamAbbr}'s ${p.year} ${p.round === 1 ? '1st' : '2nd'}${p.orig === teamAbbr ? '' : ` (${p.orig} pick)`}`));
+        }
       } else if (col.key === 'orig' || col.key === 'owner') {
         cell.appendChild(teamMarks(col.value(p), p, teamAbbr));
       } else if (col.key === 'frozen') {
@@ -4834,6 +4841,19 @@ function hasAuthRole(role) {
   if (AUTH_ROLES.includes(role)) return true;
   if (role === 'rosters' && AUTH_ROLES.includes('bod')) return true;
   return false;
+}
+// Anyone in a front office can propose a trade. /trade adds their own team.
+const canStartTrade = () => AUTH_ROLES.includes('admin') || AUTH_ROLES.some(r => TEAMS[r.toUpperCase()]);
+// key: TEAM|slug, or TEAM|year|round|orig for a pick.
+const tradeHref = key => `/trade/?add=${encodeURIComponent(key)}`;
+function tradeButton(key, name) {
+  const a = document.createElement('a');
+  a.className = 'move-btn trade-btn';
+  a.href = tradeHref(key);
+  a.title = `Start a trade with ${name}`;
+  a.setAttribute('aria-label', a.title);
+  a.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4"/></svg>';
+  return a;
 }
 // Roster, picks, dead cap, and team state all gate on the 'rosters' role.
 const canEditRosters = () => hasAuthRole('rosters');
@@ -5840,6 +5860,10 @@ function openMovesMenu(anchor, slug, bio, abbr, blockState, afterBlockChange, po
     }
   };
 
+  if (canStartTrade()) {
+    addItem('Start a trade', { enabled: true, onClick: () => { location.href = tradeHref(`${abbr}|${slug}`); } });
+  }
+
   const onBlock = blockState.on;
   addItem(onBlock ? 'Remove from trade block' : 'Add to trade block', {
     enabled: canEditTradeBlock(abbr),
@@ -6233,8 +6257,17 @@ async function renderTradeRequestBanner(biosData) {
 // Builds the `rowActions` callback for the live roster table. Returns null when
 // the viewer has no move available at all, which keeps the extra column off
 // every public page load.
+// Another team's front office gets one button instead, which starts a trade.
 function makeRosterMoveActions(abbr, biosData, blockEntries, poextEligible) {
-  if (!canEditTradeBlock(abbr) && !canRenounce(abbr)) return null;
+  if (!canEditTradeBlock(abbr) && !canRenounce(abbr)) {
+    if (!canStartTrade()) return null;
+    const trade = (row, td) => {
+      const bio = row.SLUG && !row._erc && row._type !== 'dead' && (biosData || {})[row.SLUG];
+      if (bio) td.append(tradeButton(`${abbr}|${row.SLUG}`, displayNameFromBio(bio.name || row.SLUG)));
+    };
+    trade.inline = true;
+    return trade;
+  }
 
   // slug -> {on, notes}, seeded from the team's current block listing.
   // Keyed lowercase: older entries are hand-cased ("Jared McCain") where the bio
@@ -10521,6 +10554,7 @@ function buildHistoricalRoster(allSeasons, teamAbbr, season) {
   }
   // Same people as the trade block: the front office, and admins.
   document.getElementById('hero-notify').hidden = !canEditTradeBlock(abbr);
+  document.getElementById('hero-trade').hidden = !canStartTrade() || AUTH_ROLES.includes(abbr.toLowerCase());
   if (canViewCoachingSettings(abbr)) {
     document.getElementById('tab-coaching').hidden = false;
     showOfficeSub(location.hash === '#irl' ? 'irl' : 'coaching');

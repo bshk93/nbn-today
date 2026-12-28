@@ -66,6 +66,10 @@ other two on purpose, because the owner wants trade talks secret:
   team added later would read a chat it wasn't part of. Once every team has
   consented the trade can't be countered, only withdrawn.
 - The thread shows the first deal in full, then what each counter moved.
+- **A proposal or a counter can carry a note** (`note`, up to 2,000 characters).
+  It is saved as its author's message in the thread, right after the terms, and
+  quoted in the teams' notices. It is never on the request or in its stored
+  trade, so the TRC doesn't get it.
 
 The workbench opens on the current terms from the Counter button
 (`/trade/?counter=ID#workbench`).

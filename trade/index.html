@@ -960,6 +960,11 @@
       const p = new URLSearchParams(location.search);
       let teams = (p.get('teams') || '').split(',').map(s => s.trim().toUpperCase()).filter(Boolean);
       if (!teams.length) teams = [p.get('a'), p.get('b')].filter(Boolean).map(s => s.toUpperCase());
+      // ?with=LAL, or ?add=LAL|slug and ?add=LAL|year|round|orig (the trade links on
+      // team and player pages): your team, theirs, and that asset already in.
+      const add = p.get('d') || p.has('counter') ? null : p.get('add');
+      const other = (p.get('with') || (add || '').split('|')[0]).toUpperCase();
+      if (!teams.length && TEAMS[other]) teams = [myTeam, other].filter((t, i, a) => t && a.indexOf(t) === i);
       if (!teams.length && myTeam) teams = [myTeam];
       const host = document.getElementById('trade-builder-host');
       countering = await loadCounter(p);
@@ -972,19 +977,29 @@
         presetTeams: teams, state, syncUrl: true, counter: countering,
         onChange: s => { document.getElementById('th-count-workbench').textContent = s.assets ? String(s.assets) : ''; },
       });
+      if (add && TEAMS[other]) {
+        const { ok, name } = await putOnBench(bench, add);
+        if (!ok) toast(`${esc(name)} can't be traded right now`);
+      }
       return bench;
     }
-    async function addToWorkbench(key) {
+    // key: TEAM|slug, or TEAM|year|round|orig for a pick.
+    async function putOnBench(c, key) {
       const parts = key.split('|');
-      const team = parts[0];
+      const team = parts[0].toUpperCase();
+      const asset = parts.length === 2 ? { slug: parts[1] } : { year: +parts[1], round: +parts[2], orig: parts[3] };
+      const ok = await c.addAsset(team, asset);
+      const name = parts.length === 2 ? nbnPlayerName((bios[parts[1]] || {}).name || parts[1]) : pickLabel(team, asset.year, asset.round, asset.orig);
+      return { ok, name };
+    }
+    async function addToWorkbench(key) {
+      const team = key.split('|')[0];
       const c = await mountBench();
       if (countering && !countering.parties.includes(team)) {
         toast(`You're countering a trade between ${countering.parties.join(' and ')}, so ${esc(team)} can't be added <a href="/trade/#workbench">Start a new trade</a>`);
         return;
       }
-      const asset = parts.length === 2 ? { slug: parts[1] } : { year: +parts[1], round: +parts[2], orig: parts[3] };
-      const ok = await c.addAsset(team, asset);
-      const name = parts.length === 2 ? nbnPlayerName((bios[parts[1]] || {}).name || parts[1]) : pickLabel(team, asset.year, asset.round, asset.orig);
+      const { ok, name } = await putOnBench(c, key);
       toast(ok ? `${esc(name)} is on the workbench <a href="#workbench">Open it</a>`
                : `${esc(name)} can't be traded right now`);
     }
@@ -1455,7 +1470,7 @@
         await loadDesk(myTeam || ABBRS[0]);
       }
       const q = new URLSearchParams(location.search);
-      const want = location.hash.slice(1) || (q.has('d') || q.has('teams') || q.has('a') ? 'workbench' : myTeam ? 'desk' : 'market');
+      const want = location.hash.slice(1) || (q.has('d') || q.has('teams') || q.has('a') || q.has('with') || q.has('add') ? 'workbench' : myTeam ? 'desk' : 'market');
       showTab(want);
       loadExtras();
     })();

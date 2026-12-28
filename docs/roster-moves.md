@@ -30,6 +30,7 @@ Two permission tiers, and they are genuinely different:
 
 | Action | Gate | Endpoint |
 |---|---|---|
+| Start a trade | any front office, on any team's page (`canStartTrade`). A link, not a move: `/trade/?add=TEAM\|slug`. A viewer with no other move here gets it as a single button, not a menu | none |
 | Add/remove from trade block | team's own role **or** admin (`canEditTradeBlock`) | `PUT`/`DELETE /api/trading-block/{team}/player/{slug}` |
 | Renounce (§ 3.10) | **front-office tenure** (`canRenounce`, server: `auth.is_front_office`) | `POST /api/self/renounce` |
 | Stash draft rights (§ 7.1 / § 7.4) | **front-office tenure**, same as renounce | `POST /api/self/stash` |

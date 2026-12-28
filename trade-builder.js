@@ -162,6 +162,10 @@
       .tb-ext { padding: var(--space-4) var(--space-4) 0; font-size: var(--text-sm); color: var(--text-secondary); }
       .tb-ext label { display: flex; gap: var(--space-2); align-items: flex-start; cursor: pointer; }
       .tb-ext label + label { margin-top: var(--space-2); }
+      .tb-note { padding: var(--space-4) var(--space-4) 0; font-size: var(--text-sm); color: var(--text-secondary); }
+      .tb-note[hidden] { display: none; }
+      .tb-note span { color: var(--text-muted); }
+      .tb-note textarea { display: block; width: 100%; margin-top: var(--space-1); resize: vertical; }
       .tb-actions { position: relative; display: flex; gap: var(--space-2); padding: var(--space-4); }
       .tb-actions .ui-btn--primary, .tb-actions #tb-img-btn { flex: 1; justify-content: center; }
       .tb-actions #tb-trc-btn:not([hidden]) ~ #tb-img-btn { flex: 0 0 auto; }
@@ -261,6 +265,10 @@
           <div id="tb-deal-sides"></div>
           <div id="tb-deal-verdict"></div>
           <div class="tb-ext" id="tb-ext" hidden></div>
+          <div class="tb-note" id="tb-note-wrap" hidden>
+            <label for="tb-note">Note <span>(optional, only the teams in the trade see it)</span></label>
+            <textarea class="ui-textarea" id="tb-note" rows="2" maxlength="2000" placeholder="${counter ? 'What changed, and why' : 'What you’re after, or what you’d move on'}"></textarea>
+          </div>
           <div class="tb-actions" id="tb-actions">
             <button type="button" class="ui-btn ui-btn--primary" id="tb-trc-btn" hidden>${ICON('send')} ${sendLabel}</button>
             <button type="button" class="ui-btn" id="tb-img-btn" disabled title="Copy a picture of this trade to paste into Discord">${ICON('image')} Copy image</button>
@@ -1315,6 +1323,7 @@
         trc.hidden = !party && !counter;
         trc.disabled = checkState !== 'done';
       }
+      document.getElementById('tb-note-wrap').hidden = trc.hidden || trc.dataset.submitted === '1';
       abbrs.filter(ab => roles.includes('admin') || roles.includes(ab.toLowerCase())).forEach(loadExtDrafts);
       renderExt();
       const ready = checkState === 'done' && !!lastResult;
@@ -2110,12 +2119,15 @@
       btn.disabled = true;
       setExportStatus(counter ? 'Sending the counter…' : 'Proposing the trade…');
       let submitted = false;
+      const noteBox = document.getElementById('tb-note');
+      const note = noteBox.value.trim();
+      const sent = note ? { ...tradeBody, note } : tradeBody;
 
       try {
         const res = await fetch(counter ? `/api/trade-requests/${encodeURIComponent(counter.id)}/counter` : '/api/trade-requests', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-          body: JSON.stringify(counter ? { ...tradeBody, base_version: counter.version || 1 } : tradeBody),
+          body: JSON.stringify(counter ? { ...sent, base_version: counter.version || 1 } : sent),
         });
         if (res.status === 401) {
           localStorage.removeItem('nbn_token');
@@ -2141,6 +2153,8 @@
         btn.dataset.submitted = '1';
         btn.innerHTML = `${ICON('check')} ${counter ? 'Counter sent' : 'Proposed'}`;
         submitted = true;
+        noteBox.value = '';
+        document.getElementById('tb-note-wrap').hidden = true;
         if (typeof opts.onSubmitted === 'function') opts.onSubmitted(req);
       } catch (e) {
         setExportStatus('Network error. Nothing was sent.', true);

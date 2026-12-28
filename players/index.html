@@ -282,6 +282,8 @@
       .player-actions { position: absolute; top: 0; right: 0; }
       .ui-header[data-team] .player-actions { top: var(--space-3); right: var(--space-3); }
       .header-text { padding-right: 2.5rem; }
+      /* Trade sits there too for a front office, so the name wraps short of it. */
+      .ui-header:has(.player-trade) h1 { padding-right: 4rem; }
       /* One row on a phone: "PG / SG · ORL · 7 NBN seasons", the team as its
          abbreviation so the line fits. */
       .identity { flex-wrap: nowrap; white-space: nowrap; }
@@ -2781,6 +2783,16 @@
     }
     const actions = document.createElement('div');
     actions.className = 'player-actions';
+    // For anyone in a front office: the workbench with both teams and this player in it.
+    const tradeTeam = !(biosData[playerSlug] || {}).retired && teamMap[playerSlug];
+    if (tradeTeam && AUTH_ROLES.some(r => r === 'admin' || TEAM_NAMES[r.toUpperCase()])) {
+      const trade = document.createElement('a');
+      trade.href = `/trade/?add=${encodeURIComponent(`${tradeTeam}|${playerSlug}`)}`;
+      trade.className = 'player-trade';
+      trade.textContent = 'Trade';
+      trade.title = 'Start a trade with this player';
+      actions.appendChild(trade);
+    }
     const cmp = document.createElement('a');
     cmp.href = `/compare/?a=${playerSlug}`;
     // Just the mark: it's a recognisable icon, and on a phone it has to fit
