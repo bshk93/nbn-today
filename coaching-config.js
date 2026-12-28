@@ -419,6 +419,22 @@
 
   function renderReadOnly(container, record, opts) {
     opts = opts || {};
+    // `opts.detail(key)`: a node to sit under a setting's row (the Coaching
+    // tab's last-change line), or null.
+    const withDetail = (r, key) => {
+      // The label stays whole; only a long value may wrap.
+      r.firstChild.style.flex = '0 0 auto';
+      r.lastChild.style.flex = '1 1 0';
+      const n = opts.detail && opts.detail(key);
+      if (n) {
+        // Its own full-width line under the label and value.
+        r.style.flexWrap = 'wrap';
+        r.style.rowGap = '0';
+        n.style.flex = '1 0 100%';
+        r.appendChild(n);
+      }
+      return r;
+    };
     container.innerHTML = '';
 
     const status = document.createElement('div');
@@ -463,10 +479,11 @@
       container.appendChild(changesLine);
     }
 
-    const issues = validityIssues(record);
+    // Minutes are only flagged here when this view shows them.
+    const issues = opts.skipMinutesCard ? valuesIssues(record.values || {}) : validityIssues(record);
     if (issues.length) {
       const warn = document.createElement('div');
-      warn.style.cssText = 'font-size:var(--text-xs);font-weight:700;color:var(--gold,var(--gold));margin:-0.5rem 0 1rem';
+      warn.style.cssText = 'font-size:var(--text-xs);font-weight:700;color:var(--gold,var(--gold));margin:' + (opts.hideStatus ? '0' : '-0.5rem') + ' 0 1rem';
       warn.dataset.icon = 'warning';
       warn.textContent = 'Not balanced — ' + issues.join(' · ');
       container.appendChild(warn);
@@ -486,7 +503,7 @@
       group.fields.forEach(f => {
         const now = fieldValueLabel(f, values[f.key], group);
         const then = base && fieldValueLabel(f, base.values[f.key], group);
-        card.appendChild(row(f.label, now, f.note, was(now, then)));
+        card.appendChild(withDetail(row(f.label, now, f.note, was(now, then)), f.key));
       });
       cardsWrap.appendChild(card);
     });
@@ -498,7 +515,7 @@
       pool.fields.forEach(f => {
         const now = fieldValueLabel(f, poolValues[f.key]);
         const then = base && fieldValueLabel(f, basePool[f.key]);
-        card.appendChild(row(f.label, now, f.note, was(now, then)));
+        card.appendChild(withDetail(row(f.label, now, f.note, was(now, then)), `${pool.key}.${f.key}`));
       });
       card.appendChild(row('Total', `${poolTotal(pool, poolValues)} / ${pool.budget}`));
       cardsWrap.appendChild(card);
@@ -571,11 +588,11 @@
     const pv = prev.values || {}, nv = (next && next.values) || {};
     FIELD_GROUPS.forEach(group => group.fields.forEach(f => {
       const was = fieldValueLabel(f, pv[f.key], group), now = fieldValueLabel(f, nv[f.key], group);
-      if (was !== now) out.push({ label: f.label, was, now });
+      if (was !== now) out.push({ key: f.key, label: f.label, was, now });
     }));
     POINT_BUY_POOLS.forEach(pool => pool.fields.forEach(f => {
       const was = fieldValueLabel(f, (pv[pool.key] || {})[f.key]), now = fieldValueLabel(f, (nv[pool.key] || {})[f.key]);
-      if (was !== now) out.push({ label: `${pool.label}: ${f.label}`, was, now });
+      if (was !== now) out.push({ key: `${pool.key}.${f.key}`, label: `${pool.label}: ${f.label}`, was, now });
     }));
     const a = playerSpots(prev.minutes), b = playerSpots(next && next.minutes);
     const order = [];
@@ -586,7 +603,43 @@
     });
     const name = slug => (opts.resolveName && opts.resolveName(slug)) || slug;
     order.forEach(slug => {
-      if (a[slug] !== b[slug]) out.push({ label: name(slug), was: a[slug] || 'not listed', now: b[slug] || 'not listed', player: true });
+      if (a[slug] !== b[slug]) out.push({ key: slug, label: name(slug), was: a[slug] || 'not listed', now: b[slug] || 'not listed', player: true });
+    });
+    return out;
+  }
+
+  // The last change to each setting, and whether it is in 2K: `{last,
+  // waiting}`, both keyed like diffVersions' `key` (field or `pool.field`),
+  // with the whole rotation as one key, `rotation`. `last[key]` is {was, now, at, by}; `waiting[key]`
+  // is what 2K has instead. The rotation and the profile save to one record,
+  // so its `updated_by` can't say who changed which setting: `events`
+  // (GET /api/coaching-history/{team}, newest first, or null when it couldn't
+  // be read) can, back to 2026-11-24. A key with no `last` hasn't changed
+  // since. `firstEntry`: nothing has been entered yet, so all of it waits.
+  function settingChanges(record, events) {
+    const keyOf = d => (d.player ? 'rotation' : d.key);
+    const out = { last: {}, waiting: {}, firstEntry: false };
+    if (!record) return out;
+    if (record.pending) {
+      if (!record.entered_values) out.firstEntry = true;
+      else diffVersions({ values: record.entered_values, minutes: record.entered_minutes }, record)
+        .forEach(d => { out.waiting[keyOf(d)] = d.player ? {} : { in2k: d.was }; });
+    }
+    if (!events) return out;
+    const savedBy = { [record.updated_at]: record.updated_by };
+    events.forEach(e => { if (e.kind === 'saved') savedBy[e.at] = e.by; });
+    let newer = { values: record.values, minutes: record.minutes, at: record.updated_at, by: record.updated_by };
+    events.forEach(e => {
+      if (e.kind !== 'saved' && e.kind !== 'entered') return;
+      if (e.kind === 'saved' && e.at === record.updated_at) return;
+      diffVersions(e, newer).forEach(d => {
+        const key = keyOf(d);
+        if (key in out.last) return;
+        out.last[key] = { at: newer.at, by: newer.by, ...(d.player ? {} : { was: d.was, now: d.now }) };
+      });
+      // An entry's `by` is the streamer, who didn't choose the settings:
+      // credit the save he entered.
+      newer = e.kind === 'saved' ? e : { ...e, at: e.version || e.at, by: savedBy[e.version] || null };
     });
     return out;
   }
@@ -594,7 +647,7 @@
   global.CoachingSettings = {
     FIELD_GROUPS, POINT_BUY_POOLS, MINUTES_SLOTS, MINUTES_BUDGET,
     poolTotal, poolRemaining, poolIssues, fieldMax, valuesIssues, minutesTotal, minutesRemaining, validityIssues,
-    emptyValues, emptyFieldValue, emptyMinutes, renderReadOnly, labelWithNote, noteIcon, diffVersions,
+    emptyValues, emptyFieldValue, emptyMinutes, renderReadOnly, labelWithNote, noteIcon, diffVersions, settingChanges,
   };
 
   if (typeof module !== 'undefined' && module.exports) {

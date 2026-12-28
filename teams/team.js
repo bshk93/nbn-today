@@ -356,6 +356,14 @@ const coachingConfigReady = new Promise(resolve => {
   .sn-count { font-size: var(--text-xs); color: var(--text-dim); margin-right: auto; }
   .settings-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; min-height: 2rem; margin-bottom: 0.75rem; }
   .settings-head .settings-subtitle { margin-bottom: 0; }
+  .settings-by { display: flex; align-items: center; flex-wrap: wrap; gap: 0.3rem 0.5rem; min-height: 1.4rem; margin: -0.4rem 0 0.75rem; font-size: var(--text-xs); color: var(--text-muted); }
+  /* A profile setting's last change: the old value with its 2K status at the
+     right, then who and when. Text only wraps inside a long value. */
+  .set-change { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.1rem 0.75rem; margin-top: 0.15rem; font-size: var(--text-xs); font-weight: 400; line-height: 1.4; color: var(--text-muted); text-align: left; }
+  .set-change .in2k { grid-column: 2; grid-row: 1; white-space: nowrap; text-align: right; }
+  .set-change .who { grid-column: 1 / -1; }
+  .set-change .wait { color: var(--gold); font-weight: 600; }
+  .set-change .done { color: var(--success-light); }
   .settings-actions { display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; justify-content: flex-end; }
   .ts-status { font-size: var(--text-xs); color: var(--text-muted); }
 
@@ -602,18 +610,24 @@ const coachingConfigReady = new Promise(resolve => {
   body.ts-dragging, body.ts-dragging * { cursor: grabbing !important; -webkit-user-select: none; user-select: none; }
 
   .ts-pos-sub { display: none; }
-  /* A phone: the edit table has to fit the card, or the browser zooms the
-     whole page out to show it and every target shrinks (it was 641px wide
-     on a 390px screen). OVR rides by the name, positions go under it,
-     names wrap, the controls tighten; Details drops the slot, since its
-     rows are in lineup order anyway. */
+  /* A phone: the name has the first line of its cell to itself, and the
+     positions and any badges share the second. The rating keeps its column
+     in the read view. The edit table needs that width for its controls (too
+     wide and the browser zooms the whole page out), so there the rating
+     leads the second line. Details drops the slot, since its rows are in
+     lineup order anyway. */
   @media (max-width: 640px) {
-    .ts-ovr, .ts-minbar { display: none; }
-    .ts-ovr-inline { display: inline-block; }
+    .ts-minbar, .ts-table.editing .ts-ovr, .ts-table:not(.editing) .ts-num { display: none; }
+    .ts-who { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 0.5rem; }
+    .ts-who > * { order: 3; }
+    .ts-who > a { order: 0; flex: 1 0 100%; }
+    .ts-table.editing .ts-ovr-inline { display: inline-block; order: 1; }
+    .ts-who > :is(.ts-ovr-inline, .twoway-games, .ts-injury) { margin-left: 0; }
     .ts-table td, .ts-table th { padding-inline: 0.3rem; }
     .ts-table td.ts-name { white-space: normal; }
-    .ts-view-lineup .ts-pos { display: none; }
-    .ts-view-lineup .ts-pos-sub { display: block; margin-top: 0.1rem; font-family: var(--font-display); font-size: var(--text-sm); font-weight: 600; letter-spacing: 0.02em; color: var(--text-secondary); }
+    .ts-table:not(.ts-view-details) .ts-pos { display: none; }
+    .ts-table:not(.ts-view-details) .ts-pos-sub { display: block; order: 2; font-family: var(--font-display); font-size: var(--text-sm); font-weight: 600; letter-spacing: 0.02em; color: var(--text-secondary); }
+    .ts-sub-num { margin-right: 0.5rem; color: var(--text-muted); }
     .ts-view-details .ts-slot { display: none; }
     .ts-table.editing .ts-handle { width: 1.3rem; }
     .ts-slot { width: 2.3rem; }
@@ -1837,6 +1851,7 @@ document.body.innerHTML = `
               <h3 class="settings-subtitle" id="team-settings-title">Rotation</h3>
               <div class="settings-actions" id="team-settings-actions"></div>
             </div>
+            <div class="settings-by" id="rotation-by"></div>
             <div id="team-settings-wrap"><div class="status">Loading…</div></div>
           </div>
           <div class="settings-subsection">
@@ -1844,6 +1859,7 @@ document.body.innerHTML = `
               <h3 class="settings-subtitle" id="coaching-settings-title">Coaching Profile</h3>
               <div class="settings-actions" id="coaching-settings-actions"></div>
             </div>
+            <div class="settings-by" id="profile-by"></div>
             <div id="coaching-settings-wrap"><div class="status">Loading…</div></div>
           </div>
         </div>
@@ -7048,7 +7064,7 @@ function effectiveSecondary(bio, attrSnap) {
 // to reload the page on save, which threw away whatever was unsaved in the
 // other one. Both read the record from here, and a save that lands while the
 // other section is mid-edit updates it in place instead of reloading.
-const coachingTab = { record: undefined, editing: { roster: false, profile: false } };
+const coachingTab = { record: undefined, history: null, redraw: {}, editing: { roster: false, profile: false } };
 
 // Roster Settings — jersey #, secondary position (both from player-bios.json,
 // via /api/players/{slug}/team-settings) merged with Player Minutes (from the
@@ -7106,7 +7122,7 @@ function setupTeamSettingsTab(wrapId, rosterRows, biosData, attributesData, curr
   function addInjuryBadge(td, slug) {
     const inj = injuries[slug];
     if (!inj || td.querySelector('.ts-injury')) return;
-    td.appendChild(injuryBadge(inj, 'ts-injury'));
+    td.querySelector('.ts-who').appendChild(injuryBadge(inj, 'ts-injury'));
   }
   const jerseyWaiting = slug => (posChecks.items || []).some(i => i.slug === slug && i.jersey_changed);
 
@@ -7136,7 +7152,7 @@ function setupTeamSettingsTab(wrapId, rosterRows, biosData, attributesData, curr
     const bySlug = new Map(activeRows.map(r => [r.SLUG, r]));
     const used = new Set();
     const held = [];  // [slot index, row]; a vacated slot holds null for now
-    let filled = false;
+    const filled = [];  // {left, row}: who left, and who has his slot
     if (CS) {
       CS.MINUTES_SLOTS.forEach((slot, i) => {
         const slug = minutes[slot] && minutes[slot].slug;
@@ -7145,7 +7161,7 @@ function setupTeamSettingsTab(wrapId, rosterRows, biosData, attributesData, curr
           held.push([i, bySlug.get(slug)]);
           used.add(slug);
         } else if (!bySlug.has(slug)) {
-          held.push([i, null]);
+          held.push([i, null, slug]);
         }
       });
     }
@@ -7162,7 +7178,7 @@ function setupTeamSettingsTab(wrapId, rosterRows, biosData, attributesData, curr
       const pick = activeRows
         .filter(r => !used.has(r.SLUG))
         .sort((a, b) => (fits(b) - fits(a)) || (isTwoWay(a) - isTwoWay(b)) || (ovrOf(b) - ovrOf(a)))[0];
-      if (pick) { h[1] = pick; used.add(pick.SLUG); filled = true; }
+      if (pick) { h[1] = pick; used.add(pick.SLUG); filled.push({ left: h[2], row: pick }); }
     });
     const rows = held.filter(h => h[1]).map(h => h[1]);
     const slotted = rows.length;
@@ -7344,12 +7360,16 @@ function setupTeamSettingsTab(wrapId, rosterRows, biosData, attributesData, curr
     const a = document.createElement('a');
     a.href = `/players/?p=${encodeURIComponent(row.SLUG)}`;
     a.textContent = displayNameFromBio(bio.name || '') || row.SLUG || '—';
-    td.appendChild(a);
+    // .ts-who holds the name and what goes with it, so a phone can lay them
+    // out as two lines (CSS).
+    const who = document.createElement('div');
+    who.className = 'ts-who';
+    td.appendChild(who);
+    who.appendChild(a);
     const ovr = (currentOvr && currentOvr[row.SLUG]) || '';
-    // On a phone the OVR column is dropped for width, so the rating rides
-    // next to the name instead — a coach setting minutes still needs it.
-    if (ovr) td.appendChild(ovrBadge(ovr, 'ts-ovr-inline'));
-    if (bio.type === 'two-way') td.appendChild(twoWayGamesBadge(row.SLUG, '2W · '));
+    // The edit table has no OVR column on a phone; this copy shows instead.
+    if (ovr) who.appendChild(ovrBadge(ovr, 'ts-ovr-inline'));
+    if (bio.type === 'two-way') who.appendChild(twoWayGamesBadge(row.SLUG, '2W · '));
     td.dataset.slug = row.SLUG;
     addInjuryBadge(td, row.SLUG);
     const ovrTd = tr.insertCell();
@@ -7381,6 +7401,14 @@ function setupTeamSettingsTab(wrapId, rosterRows, biosData, attributesData, curr
     wrapEl.appendChild(gridWrap);
   }
 
+  const waitDot = () => {
+    const w = document.createElement('span');
+    w.className = 'ts-pos-wait';
+    w.textContent = '●';
+    w.title = 'Not set in 2K yet — waiting on the streamer';
+    return w;
+  };
+
   function renderReadView() {
     editing = coachingTab.editing.roster = false;
     const minutes = (coachingTab.record && coachingTab.record.minutes) || {};
@@ -7389,7 +7417,9 @@ function setupTeamSettingsTab(wrapId, rosterRows, biosData, attributesData, curr
     buildHead(table, false);
 
     const tbody = table.createTBody();
-    const { rows, line } = orderedRows(minutes);
+    const changes = coachingChanges();
+    renderRotationStatus(changes);
+    const { rows, line, filled } = orderedRows(minutes);
     const colCount = table.tHead.rows[0].cells.length;
     const split = CS ? splitMinutes(minutes) : null;
     rows.forEach((row, i) => {
@@ -7416,57 +7446,60 @@ function setupTeamSettingsTab(wrapId, rosterRows, biosData, attributesData, curr
       const numTd = tr.insertCell();
       numTd.className = 'ts-num';
       numTd.textContent = bio.jersey_number != null && bio.jersey_number !== '' ? bio.jersey_number : '';
-      if (jerseyWaiting(row.SLUG)) {
-        const w = document.createElement('span');
-        w.className = 'ts-pos-wait';
-        w.textContent = '●';
-        w.title = 'Not set in 2K yet — waiting on the streamer';
-        numTd.appendChild(w);
-      }
+      if (jerseyWaiting(row.SLUG)) numTd.appendChild(waitDot());
 
       nameCell(tr, row, bio);
 
       const primary = primaryPos(bio, attributesData[row.SLUG]);
+      const drawPos = into => {
+        into.append(primary);
+        const secondary = effectiveSecondary(bio, attributesData[row.SLUG]);
+        if (secondary) {
+          const sec = document.createElement('span');
+          sec.className = 'ts-pos2';
+          sec.textContent = ` / ${secondary}`;
+          if (!bio.secondary_pos) sec.title = "2K's secondary position when his positions were set";
+          into.appendChild(sec);
+          if (!secondaryIsLegal(bio, attributesData[row.SLUG], secondary)) {
+            const exc = posException(row.SLUG);
+            const ok = exc && exc.approved && exc.secondary === secondary;
+            sec.classList.add('ts-pos2-illegal');
+            sec.insertAdjacentHTML('beforeend', ' <i class="ui-icon ui-icon--warning" aria-hidden="true"></i>');
+            sec.title = ok ? `Outside § 2.3 (one step from ${primary}, or a position 2K has listed). A streamer OK'd it.`
+              : `Outside § 2.3 (one step from ${primary}, or a position 2K has listed). It counts once a streamer OKs it.`;
+            if (ok) sec.classList.add('ok');
+          }
+        }
+        // 2K has re-rated him since his positions were set. He keeps his own
+        // until the team takes 2K's, which the marker opens for an editor.
+        if (twoKDiffers(bio, attributesData[row.SLUG])) {
+          const hint = document.createElement(canEdit ? 'button' : 'span');
+          hint.className = 'ts-pos-2k';
+          hint.textContent = '2K changed';
+          hint.title = "2K lists him differently now. He keeps his own positions unless his team takes 2K's";
+          if (canEdit) {
+            hint.type = 'button';
+            hint.addEventListener('click', () => withToken(() => renderEditView({ openPos: row.SLUG })));
+          }
+          into.appendChild(hint);
+        }
+        if (posWaiting(row.SLUG)) into.appendChild(waitDot());
+      };
       const posTd = tr.insertCell();
       posTd.className = 'ts-pos';
-      posTd.textContent = primary;
-      const secondary = effectiveSecondary(bio, attributesData[row.SLUG]);
-      if (secondary) {
-        const sec = document.createElement('span');
-        sec.className = 'ts-pos2';
-        sec.textContent = ` / ${secondary}`;
-        if (!bio.secondary_pos) sec.title = "2K's secondary position when his positions were set";
-        posTd.appendChild(sec);
-        if (!secondaryIsLegal(bio, attributesData[row.SLUG], secondary)) {
-          const exc = posException(row.SLUG);
-          const ok = exc && exc.approved && exc.secondary === secondary;
-          sec.classList.add('ts-pos2-illegal');
-          sec.insertAdjacentHTML('beforeend', ' <i class="ui-icon ui-icon--warning" aria-hidden="true"></i>');
-          sec.title = ok ? `Outside § 2.3 (one step from ${primary}, or a position 2K has listed). A streamer OK'd it.`
-            : `Outside § 2.3 (one step from ${primary}, or a position 2K has listed). It counts once a streamer OKs it.`;
-          if (ok) sec.classList.add('ok');
-        }
+      drawPos(posTd);
+      // On a phone the # and Pos columns give way to this, under the name.
+      const posSub = document.createElement('div');
+      posSub.className = 'ts-pos-sub';
+      if (numTd.textContent) {
+        const num = document.createElement('span');
+        num.className = 'ts-sub-num';
+        num.textContent = bio.jersey_number != null && bio.jersey_number !== '' ? `#${bio.jersey_number}` : '#';
+        if (jerseyWaiting(row.SLUG)) num.appendChild(waitDot());
+        posSub.appendChild(num);
       }
-      // 2K has re-rated him since his positions were set. He keeps his own
-      // until the team takes 2K's, which the marker opens for an editor.
-      if (twoKDiffers(bio, attributesData[row.SLUG])) {
-        const hint = document.createElement(canEdit ? 'button' : 'span');
-        hint.className = 'ts-pos-2k';
-        hint.textContent = '2K changed';
-        hint.title = "2K lists him differently now. He keeps his own positions unless his team takes 2K's";
-        if (canEdit) {
-          hint.type = 'button';
-          hint.addEventListener('click', () => withToken(() => renderEditView({ openPos: row.SLUG })));
-        }
-        posTd.appendChild(hint);
-      }
-      if (posWaiting(row.SLUG)) {
-        const w = document.createElement('span');
-        w.className = 'ts-pos-wait';
-        w.textContent = '●';
-        w.title = 'Not set in 2K yet — waiting on the streamer';
-        posTd.appendChild(w);
-      }
+      drawPos(posSub);
+      tr.querySelector('.ts-who').appendChild(posSub);
 
       if (CS) {
         const m = slot ? minutes[slot] : null;
@@ -7487,6 +7520,21 @@ function setupTeamSettingsTab(wrapId, rosterRows, biosData, attributesData, curr
     let meter = null;
     if (CS) { meter = minutesMeter(); meter.update(minutes); }
     mountTable(table, meter);
+
+    // Things the table can't say for itself: a slot shown with someone the
+    // team didn't put there, and what the ● means (its title needs a mouse).
+    const addNote = text => {
+      const n = document.createElement('div');
+      n.className = 'sn-meta open';
+      n.textContent = text;
+      wrapEl.appendChild(n);
+    };
+    const nameOf = slug => displayNameFromBio((biosData[slug] || {}).name || '') || slug;
+    filled.forEach(({ left, row }) => addNote(
+      `${nameOf(left)} is in the saved rotation but has left the team. ${nameOf(row.SLUG)} is shown in the open slot until the rotation is saved again.`));
+    if (rows.some(r => posWaiting(r.SLUG) || jerseyWaiting(r.SLUG))) {
+      addNote('● Position or jersey number not set in 2K yet. Waiting for the streamer.');
+    }
 
     if (canEdit) {
       const btn = button('Edit');
@@ -8193,7 +8241,7 @@ function setupTeamSettingsTab(wrapId, rosterRows, biosData, attributesData, curr
 
     const { rows: startRows, line: startLine, filled } = orderedRows(startMinutes);
     // A vacated slot was given to someone else, so Save has to send it.
-    if (filled) minutesDirty = true;
+    if (filled.length) minutesDirty = true;
     let divider = null;
     const colCount = table.tHead.rows[0].cells.length;
     const startersHdr = sectionRow(colCount, 'Starters');
@@ -8279,7 +8327,7 @@ function setupTeamSettingsTab(wrapId, rosterRows, biosData, attributesData, curr
       // shows instead (CSS).
       const posSub = document.createElement('div');
       posSub.className = 'ts-pos-sub';
-      tr.querySelector('.ts-name').appendChild(posSub);
+      tr.querySelector('.ts-who').appendChild(posSub);
       const posLabel = () => {
         const sec = pos.sec === 'none' ? '' : (pos.sec || curDefaultSec());
         const f = document.createDocumentFragment();
@@ -8556,6 +8604,7 @@ function setupTeamSettingsTab(wrapId, rosterRows, biosData, attributesData, curr
     });
   }
 
+  coachingTab.redraw.roster = () => { if (!editing) renderReadView(); };
   renderReadView();
 }
 
@@ -8689,6 +8738,75 @@ function setupStreamerNote() {
 // CoachingSettings.renderReadOnly as the profile above, with the changes
 // highlighted.
 let refreshCoachingHistory = () => {};
+
+// What changed last, who by and when, and whether it is in 2K yet
+// (CoachingSettings.settingChanges): one line under each profile setting, and
+// one for the rotation as a whole. History has the player-by-player detail.
+// `coachingTab.history` lands after the first draw, and again after every save
+// on the tab, so both sections redraw then unless they are being edited.
+const coachingWhen = iso => new Date(iso).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+
+function coachingChanges() {
+  const CS = window.CoachingSettings;
+  return CS ? CS.settingChanges(coachingTab.record, coachingTab.history) : { last: {}, waiting: {} };
+}
+
+function settingChangeLine(changes, key) {
+  const last = changes.last[key], waiting = changes.waiting[key];
+  if (!last && !waiting) return null;
+  const el = document.createElement('span');
+  el.className = 'set-change';
+  const add = (text, cls) => {
+    const n = document.createElement('span');
+    if (cls) n.className = cls;
+    n.textContent = text;
+    el.appendChild(n);
+  };
+  // What 2K has is only worth saying when it isn't the "was" value.
+  const behind = waiting && !(last && last.was === waiting.in2k) ? `2K has ${waiting.in2k}` : '';
+  add([last && `was ${last.was}`, behind].filter(Boolean).join(' · '), 'was');
+  const waits = waiting || changes.firstEntry;
+  add(waits ? 'Not in 2K yet' : 'In 2K', `in2k ${waits ? 'wait' : 'done'}`);
+  if (last) add(`${last.by || 'unknown'} · ${coachingWhen(last.at)}`, 'who');
+  return el;
+}
+
+// The line under a section's heading: a 2K badge, then who did what and when.
+function drawSettingsBy(id, waits, label, text) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.innerHTML = '';
+  if (!coachingTab.record) return;
+  const badge = document.createElement('span');
+  badge.className = `ui-badge ui-badge--${waits ? 'warning' : 'success'}`;
+  badge.textContent = label;
+  el.appendChild(badge);
+  if (!text) return;
+  const by = document.createElement('span');
+  by.textContent = text;
+  el.appendChild(by);
+}
+
+function renderRotationStatus(changes) {
+  const waits = !!changes.waiting.rotation || !!changes.firstEntry;
+  const last = changes.last.rotation;
+  drawSettingsBy('rotation-by', waits, waits ? 'Not in 2K yet' : 'In 2K',
+    last ? `Changed ${coachingWhen(last.at)} by ${last.by || 'unknown'}` : '');
+}
+
+function renderProfileStatus(changes) {
+  const record = coachingTab.record || {};
+  const n = Object.keys(changes.waiting).filter(k => k !== 'rotation').length;
+  drawSettingsBy('profile-by', n || changes.firstEntry,
+    changes.firstEntry ? 'Not in 2K yet' : n ? `${n} change${n === 1 ? '' : 's'} not in 2K yet` : 'In 2K',
+    record.entered_at ? `Last entered ${coachingWhen(record.entered_at)} by ${record.entered_by || 'unknown'}` : '');
+}
+
+function setCoachingHistory(events) {
+  coachingTab.history = events;
+  Object.values(coachingTab.redraw).forEach(fn => fn());
+}
+
 const COACHING_HISTORY_PAGE = 15;
 const COACHING_HISTORY_CHANGES = 4;   // listed per version before "+N more"
 
@@ -8720,8 +8838,10 @@ function setupCoachingHistory(biosData) {
       data = await r.json();
     } catch {
       wrapEl.innerHTML = '<div class="status">Couldn’t load the history.</div>';
+      setCoachingHistory(null);
       return;
     }
+    setCoachingHistory(data.events || []);
     render();
   }
   refreshCoachingHistory = load;
@@ -8871,7 +8991,10 @@ function setupCoachingSettingsTab(wrapId, biosData) {
     // Minutes render merged into the roster table in the Roster Settings
     // section above (setupTeamSettingsTab) — skip the standalone card here
     // so a player's minutes aren't shown twice on the same team page.
-    CS.renderReadOnly(wrapEl, record, { resolveName, skipMinutesCard: true });
+    const changes = coachingChanges();
+    renderProfileStatus(changes);
+    CS.renderReadOnly(wrapEl, record, { resolveName, skipMinutesCard: true, hideStatus: true,
+      detail: key => settingChangeLine(changes, key) });
     if (actionsEl) actionsEl.innerHTML = '';
     if (canEdit && actionsEl) {
       const btn = document.createElement('button');
@@ -9105,6 +9228,7 @@ function setupCoachingSettingsTab(wrapId, biosData) {
     });
   }
 
+  coachingTab.redraw.profile = () => { if (!coachingTab.editing.profile) renderReadView(); };
   renderReadView();
 }
 
