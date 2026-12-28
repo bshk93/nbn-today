@@ -174,6 +174,7 @@
   <script src="/names.js"></script>
   <script src="/contract.js"></script>
   <script src="/cap-health.js"></script>
+  <script src="/glossary.js"></script>
   <script src="/ratings-popup.js"></script>
   <script src="/picks-view.js"></script>
   <script src="/transaction-sim/xlsx.js"></script>
@@ -1046,6 +1047,7 @@
             <div class="th-stat-val">${esc(String(s.val ?? ''))}</div>
             <div class="th-stat-note" data-tone="${esc(s.tone || '')}">${esc(s.note || '')}</div>
           </div>`).join('')}</div>`;
+      Glossary.mark(el, '.th-stat-label');
       el.hidden = false;
     }
 
@@ -1262,12 +1264,13 @@
         <section class="th-stand" id="th-stand"><h2 class="ui-section-title">Where you stand</h2></section>
         <section class="th-desk-section" id="th-matches"></section>
         <section class="th-desk-section"><h2 class="ui-section-title">Players</h2><div class="ui-table-wrap"><table class="ui-table th-table"><thead><tr>
-          <th>Player</th><th>Pos</th><th class="num">OVR</th><th class="num">Age</th><th class="num">Salary</th><th>Contract</th><th>Stance</th><th>Note</th>
+          <th>Player</th><th>Pos</th><th class="num">OVR</th><th class="num">Age</th><th class="num">Salary</th><th class="th-term">Contract</th><th>Stance</th><th>Note</th>
         </tr></thead><tbody id="th-desk-players"></tbody></table></div></section>
         <section class="th-desk-section"><h2 class="ui-section-title">Picks</h2><div class="ui-table-wrap"><table class="ui-table th-table"><thead><tr>
           <th>Pick</th><th>Detail</th><th>Stance</th><th>Note</th>
         </tr></thead><tbody id="th-desk-picks"></tbody></table></div></section>`;
       if (isAdmin) document.getElementById('th-desk-team').addEventListener('change', e => loadDesk(e.target.value));
+      Glossary.mark(document.getElementById('th-desk-players').closest('table'), '.th-term');
       document.getElementById('th-announce-btn').addEventListener('click', e => postAnnounce(e.currentTarget));
       renderAnnounce();
 

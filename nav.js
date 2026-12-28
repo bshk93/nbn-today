@@ -1892,6 +1892,9 @@ const NAV_SECTIONS = [
   { label: 'League Office', icon: 'briefcase', hub: '/office/', items: [
     { title: 'League Office', href: '/office/', icon: 'briefcase', searchOnly: true },
     { title: 'Rulebook', href: '/rulebook/', icon: 'book', desc: 'The salary cap, trades, free agency, extensions and the draft.' },
+    { title: 'Cap Glossary', short: 'Glossary', href: '/glossary/', icon: 'question',
+      keywords: ['terms', 'definitions', 'apron', 'bird rights', 'cap hold', 'mle', 'exception', 'player option', 'what does it mean'],
+      desc: 'What the cap and contract terms mean, in plain words.' },
     { title: 'League Settings', href: '/cap-settings/', icon: 'gear',
       keywords: ['cap settings', 'salary cap', 'apron', 'minimum salary', 'league year'],
       desc: 'The cap, aprons and minimum salaries by season, and the rookie scale.' },

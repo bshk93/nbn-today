@@ -133,6 +133,8 @@ const PAGES = [
   { path: '/committees/',             selector: '.cmte',           min: 4,  what: 'a card per committee' },
   // Hub pages draw their cards from NAV_SECTIONS (hub.js); gated cards don't count.
   { path: '/office/',                 selector: '.ui-hub-card:not([hidden])', min: 7, what: 'a card per League Office page' },
+  { path: '/glossary/',               selector: 'dt[id]', min: 35, what: 'the cap terms' },
+  { path: '/teams/WAS/',              selector: '.ch-row-label .ui-term', min: 4, what: 'definitions on the Cap Health labels' },
   { path: '/about/',                  selector: '.ui-hub-card:not([hidden])', min: 2, what: 'a card per About page' },
   { path: '/media/',                  selector: '.ui-hub-card:not([hidden])', min: 4, what: 'a card per Media page' },
   { path: '/games/',                  selector: '.ui-hub-card:not([hidden])', min: 4, what: 'a card per game' },
