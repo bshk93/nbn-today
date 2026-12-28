@@ -68,7 +68,6 @@
     <header class="ui-header">
       <div>
         <h1 class="ui-title">Trade Votes</h1>
-        <p class="ui-subtitle">Who won each trade? Voting runs for 7 days, here or on the #transactions post in Discord.</p>
       </div>
     </header>
 
@@ -148,7 +147,7 @@
         : trades.filter(t => !season.value || t.league_year === season.value);
       const shown = all.slice(0, limit);
       list.innerHTML = (shown.map(trade).join('')
-          || `<p class="ui-empty">${ID ? "There's no vote on this trade." : 'No votes yet. Voting opens with the next trade.'}</p>`)
+          || `<p class="ui-empty">${ID ? "There's no vote on this trade." : 'No votes yet. Voting opens with the next trade and runs for 7 days.'}</p>`)
         + (all.length > limit ? `<button class="ui-btn" data-more>Show more (${all.length - limit} left)</button>` : '')
         + (ID ? '<p><a href="/trades/">All trade votes</a></p>' : '');
     }
