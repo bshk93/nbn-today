@@ -6126,7 +6126,9 @@ function renderSeasonTop(home, { openOffers, poextEligible, myBlockEntries, cale
   // Starting five as cards, above the full roster table.
   const age = dob => { if (!dob) return ''; const d = new Date(dob), n = new Date(); return n.getFullYear() - d.getFullYear() - ((n.getMonth() < d.getMonth() || (n.getMonth() === d.getMonth() && n.getDate() < d.getDate())) ? 1 : 0); };
   document.getElementById('starter-cards').innerHTML = myFive.map((p, k) => {
-    if (!p) return '';
+    // A saved rotation can still name a player who has left the team.
+    if (!p) return `<div class="tn-pc"><div class="top"><span class="slot">${DEPTH_SLOTS[k]}</span></div>
+      <div class="body"><div class="nm">No ${DEPTH_SLOTS[k]} set</div></div></div>`;
     const b = bios[p.slug] || {}, l = lines[p.slug] || {};
     const deal = summarizeContract({ salaries: b.salaries || {}, cap_holds: b.cap_holds || {} }, currentSeasonYr());
     return `<a class="tn-pc" href="/players/?p=${p.slug}"><div class="top"><span class="slot">${DEPTH_SLOTS[k]}</span><span class="ovr">${currentOvr[p.slug] ?? p.ovr ?? '—'}</span>

@@ -190,7 +190,7 @@
       });
 
       // Earlier seasons, from before the ballot: winners only.
-      const rows = historyText ? parseCSV(historyText) : [];
+      const rows = historyText ? NBN.parseCSV(historyText) : [];
       rows.filter(r => /^\d\d-\d\d$/.test(r.SEASON) && !(r.SEASON in config) && r.MVP && r.MVP !== 'NA')
         .forEach(r => {
           const winners = { MVP: r.MVP, DPOY: r.DPOY, ROTY: r.ROTY, MIP: r.MIP, FOTY: r.FOTY, COTY: r.COTY };
