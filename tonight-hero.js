@@ -42,14 +42,23 @@
   const initials = name => String(name || '?').split(' ').filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
   const logo = t => `/logos/sm/logo-${esc(String(t).toLowerCase())}.webp`;
 
-  // A face in its team's accent ring; the initials stay underneath, so a
-  // missing headshot (a 404) just leaves them showing.
+  // The team's secondary mark, faded behind its star. The filter is the team
+  // page's #tn-wm: white, weighted by the mark's own light and dark, so every
+  // mark shows on every band colour.
+  const WM_FILTER = '<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><filter id="th-wm" color-interpolation-filters="sRGB">'
+    + '<feColorMatrix type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  -0.138 -0.465 -0.047 1 0"/></filter></svg>';
+  const mark = t => `<img class="th-mark" src="/logos/secondary/logo-${esc(String(t).toLowerCase())}.webp" alt="" onerror="this.remove()">`;
+
+  // A face in its team's accent ring: the cut-out on the team's colour (the
+  // API serves the plain headshot when he has none), else the initials that
+  // sit underneath.
   function face(star, team, cls) {
     if (!star) {
       return `<span class="${cls} th-face--logo" data-team="${esc(team)}"><img src="${logo(team)}" alt=""></span>`;
     }
     return `<span class="${cls}" data-team="${esc(team)}"><span class="th-init">${esc(initials(star.name))}</span>`
-      + `<img src="${esc(star.headshot)}" alt="" loading="lazy" onerror="this.remove()"></span>`;
+      + `<img src="/api/players/${encodeURIComponent(star.slug)}/cutout" data-headshot="${esc(star.headshot)}" alt="" loading="lazy"`
+      + ` onerror="if(this.dataset.headshot){this.src=this.dataset.headshot;delete this.dataset.headshot}else this.remove()"></span>`;
   }
 
   function starLine(star) {
@@ -126,7 +135,7 @@
       + ln.top.map(x => {
         const extra = [['stl', 'STL'], ['blk', 'BLK']].filter(([k]) => x[k] >= 3).map(([k, l]) => ` · ${x[k]} ${l}`).join('');
         return `<a class="th-last-row" href="/players/?p=${encodeURIComponent(x.slug)}">`
-          + face({ name: x.name, headshot: `/api/players/${encodeURIComponent(x.slug)}/headshot` }, x.team, 'th-mini th-mini--sm')
+          + face({ slug: x.slug, name: x.name, headshot: `/api/players/${encodeURIComponent(x.slug)}/headshot` }, x.team, 'th-mini th-mini--sm')
           + `<span class="th-last-text"><b>${esc(x.name)}</b>`
           + `<small>${x.pts} PTS · ${x.reb} REB · ${x.ast} AST${extra}</small>`
           + `<small class="th-last-game"><img src="${logo(x.team)}" alt="">${esc(x.team)} ${x.home ? 'vs' : '@'} ${esc(x.opp)} · ${esc(x.wl)} ${esc(x.score)}</small></span></a>`;
@@ -241,7 +250,8 @@
     el.classList.add('th');
     el.innerHTML =
       `<section class="th-poster${hol ? ' th-poster--holiday' : ''}" aria-label="${esc(`${hol ? `${hol.greeting.join(' ')}. ` : ''}${n} ${unit} ${opts.label || 'tonight'}`)}">`
-      + `<span class="th-half th-half--a" data-team="${esc(feat.away)}"></span><span class="th-half th-half--h" data-team="${esc(feat.home)}"></span>`
+      + WM_FILTER
+      + `<span class="th-half th-half--a" data-team="${esc(feat.away)}">${mark(feat.away)}</span><span class="th-half th-half--h" data-team="${esc(feat.home)}">${mark(feat.home)}</span>`
       + '<span class="th-hatch"></span>'
       + holidayBits(hol)
       + '<div class="th-top">'
