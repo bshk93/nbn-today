@@ -304,7 +304,7 @@ a.ui-leader:hover { text-decoration: none; }
    A figure that filters is a <button class="ui-stat"> with aria-pressed.
    ui-stats--lead: one or two figures that open a page.                      */
 .ui-stats {
-  display: grid; grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr)); gap: 0 var(--space-5);
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: 0 var(--space-5);
   margin-bottom: var(--space-6); border-top: 2px solid var(--text-primary); border-bottom: 1px solid var(--border);
 }
 .ui-stat {
@@ -331,7 +331,7 @@ button.ui-stat[aria-pressed="true"] > span { color: var(--text-primary); }
 .ui-stats--lead { grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); }
 .ui-stats--lead .ui-stat > b { font-size: var(--text-2xl); }
 @media (max-width: 480px) {
-  .ui-stats { grid-template-columns: repeat(auto-fit, minmax(6.25rem, 1fr)); gap: 0 var(--space-4); }
+  .ui-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--space-4); }  /* three across, and NB¥ amounts collide */
   .ui-stats--lead { grid-template-columns: 1fr; }
 }
 

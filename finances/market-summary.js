@@ -29,6 +29,7 @@
   /* Five cards across; on a phone they keep their size and scroll sideways. */
   .ms-grid { display: grid; grid-template-columns: repeat(5, minmax(84px, 1fr)); gap: 0.35rem; overflow-x: auto; scrollbar-width: none; }
   .ms-grid::-webkit-scrollbar { display: none; }
+  @media (max-width: 600px) { .ms-grid { grid-template-columns: repeat(5, 8.25rem); } }
   .ms-card { display: flex; flex-direction: column; align-items: center; gap: 0.2rem; padding: 0.45rem 0.4rem; background: var(--bg-hover); text-align: center; }
   .ms-card .logo { width: 22px; height: 22px; object-fit: contain; }
   .ms-card .abbr { font-size: var(--text-xs); font-weight: 700; }
@@ -36,7 +37,7 @@
   .ms-card .pct.up, .ms-spark.up { color: var(--market-positive); }
   .ms-card .pct.dn, .ms-spark.dn { color: var(--danger); }
   .ms-card .sub { font-size: var(--text-xs); color: var(--text-muted); font-variant-numeric: tabular-nums; }
-  .ms-card .note { font-size: var(--text-xs); color: var(--text-muted); line-height: 1.25; }
+  .ms-card .note { font-size: var(--text-xs); color: var(--text-muted); line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
   .ms-spark { width: 100%; height: 22px; margin: 0.1rem 0; overflow: visible; }
   .ms-spark path { fill: none; stroke: currentColor; stroke-width: 1.5; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
   `;

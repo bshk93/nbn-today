@@ -45,7 +45,7 @@
     .dim { color: var(--text-muted); }
     .ts { color: var(--text-muted); font-size: var(--text-xs); white-space: nowrap; }
     .kind { font-size: var(--text-xs); color: var(--text-secondary); white-space: nowrap; }
-    .reason { color: var(--text-secondary); }
+    .ui-table td.reason { color: var(--text-secondary); white-space: normal; }
     .member-link { color: inherit; cursor: pointer; text-decoration: none; font-weight: 500; }
     .member-link:hover { text-decoration: underline; }
     tr.me td { background: color-mix(in srgb, var(--gold) 7%, transparent); }
@@ -67,8 +67,14 @@
     tfoot td { font-weight: 600; border-top: 1px solid var(--border); }
     .ui-table td.sticky, .ui-table th.sticky { position: sticky; left: 0; background: var(--bg-page); z-index: 1; }
     th.group { text-align: center; font-size: var(--text-xs); color: var(--text-muted); border-bottom: 1px solid var(--border); }
+    .only-sm { display: none; }
     @media (max-width: 560px) {
+      /* Net worth and an entry's amount have to fit without a sideways scroll. */
+      #content .ui-table :is(th, td) { padding-inline: 0.4rem; }
+      #content .ui-table :is(th, td):first-child { padding-left: 0; }
+      #content .ui-table td.reason { overflow-wrap: break-word; }
       .hide-sm { display: none; }
+      .only-sm { display: block; font-size: var(--text-xs); color: var(--text-muted); }
     }
   </style>
 </head>
@@ -218,15 +224,15 @@ function renderBalances() {
   const content = document.getElementById('content');
   content.innerHTML = `<div class="ui-table-wrap"><table class="ui-table">
     <thead>
-      <tr><th colspan="5"></th><th class="group hide-sm" colspan="3">P&amp;L</th></tr>
-      <tr><th class="num">#</th><th>Member</th><th class="num">Wallet</th><th class="num">Held</th>
+      <tr class="hide-sm"><th colspan="5"></th><th class="group" colspan="3">P&amp;L</th></tr>
+      <tr><th class="num hide-sm">#</th><th>Member</th><th class="num">Wallet</th><th class="num hide-sm">Held</th>
       <th class="num sortable ${sortKey === 'net_worth' ? 'sorted' : ''}" data-sort="net_worth">Net worth</th>
       ${GAMES.map(g => th(g.key, g.label)).join('')}</tr></thead>
     <tbody>${rows.map((r, i) => `<tr class="${me && r.name === me ? 'me' : ''}">
-      <td class="num dim">${i + 1}</td>
-      <td><a class="member-link" data-m="${esc(r.name)}">${esc(r.name)}</a></td>
+      <td class="num dim hide-sm">${i + 1}</td>
+      <td><a class="member-link" data-m="${esc(r.name)}">${esc(r.name)}</a>${heldOf(r) ? `<span class="only-sm">${fmt(heldOf(r))} held</span>` : ''}</td>
       <td class="num">${fmt(r.balance)}</td>
-      <td class="num ${heldOf(r) ? '' : 'dim'}" title="${esc(heldTip(r))}">${heldOf(r) ? fmt(heldOf(r)) : '—'}</td>
+      <td class="num hide-sm ${heldOf(r) ? '' : 'dim'}" title="${esc(heldTip(r))}">${heldOf(r) ? fmt(heldOf(r)) : '—'}</td>
       <td class="num bal">${fmt(r.net_worth)}</td>
       ${GAMES.map(g => pnlCell(r.pnl?.[g.key])).join('')}</tr>`).join('')}</tbody>
   </table></div>
@@ -314,13 +320,13 @@ async function renderHistory() {
     const more = data.total > data.entries.length
       ? `<p class="note">Showing the latest ${data.entries.length.toLocaleString()} of ${data.total.toLocaleString()}.</p>` : '';
     hist.innerHTML = head + `<div class="ui-table-wrap"><table class="ui-table">
-      <thead><tr><th>Date</th>${member ? '' : '<th>Member</th>'}<th class="hide-sm">Kind</th><th>What</th>
+      <thead><tr><th>Date</th>${member ? '' : '<th class="hide-sm">Member</th>'}<th class="hide-sm">Kind</th><th>What</th>
         <th class="num">Change</th>${member ? '<th class="num">Balance</th>' : ''}</tr></thead>
       <tbody>${data.entries.map(e => `<tr>
-        <td class="ts">${when(e.ts)}</td>
-        ${member ? '' : `<td><a class="member-link" data-m="${esc(e.member)}">${esc(e.member)}</a></td>`}
+        <td class="ts">${when(e.ts).replace(/, \d+$/, '<span class="hide-sm">$&</span>')}</td>
+        ${member ? '' : `<td class="hide-sm"><a class="member-link" data-m="${esc(e.member)}">${esc(e.member)}</a></td>`}
         <td class="kind hide-sm">${esc(KIND_LABEL[e.kind] || e.kind)}</td>
-        <td class="reason">${esc(e.reason)}</td>
+        <td class="reason">${member ? '' : `<a class="member-link only-sm" data-m="${esc(e.member)}">${esc(e.member)}</a>`}${esc(e.reason)}</td>
         <td class="num ${e.delta > 0 ? 'pos' : 'neg'}">${signed(e.delta)}</td>
         ${member ? `<td class="num bal">${fmt(e.balance)}</td>` : ''}</tr>`).join('')}</tbody>
     </table></div>` + more;

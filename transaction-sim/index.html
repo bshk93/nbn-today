@@ -39,32 +39,40 @@
   <!-- /NBN:og -->
   <style>
     /* Live status line */
-    .check-status { text-align: center; font-size: var(--text-sm); color: var(--text-muted); margin-bottom: 1.25rem; min-height: 1.1rem; }
+    .check-status { font-size: var(--text-sm); color: var(--text-muted); margin-bottom: 1.25rem; min-height: 1.1rem; }
     .check-status.evaluating { color: var(--text-muted); }
     .check-status.err { color: var(--danger); }
 
-    /* Transaction-type tabs */
-
     /* Signing / offer-sheet form */
     .sign-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 1rem 1.25rem; margin-bottom: 0.75rem; }
-    .sign-row { display: flex; flex-wrap: wrap; gap: 0.75rem 1rem; align-items: flex-end; margin-bottom: 0.85rem; }
+    /* Every row is the same four columns, so fields line up down the form.
+       Fields sit at the top of their cell: a hint grows down, never pushes
+       its neighbour's input out of line. */
+    .sign-row, .salary-years { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.85rem 1rem; align-items: start; }
+    .sign-row { margin-bottom: 1rem; }
     .sign-row:last-child { margin-bottom: 0; }
-    .sign-field { display: flex; flex-direction: column; gap: 0.25rem; flex: 1 1 190px; min-width: 150px; }
+    .sign-row[hidden] { display: none; }
+    .sign-field { display: flex; flex-direction: column; gap: 0.25rem; min-width: 0; }
+    .sign-field.wide { grid-column: span 2; }
+    .sign-field.full { grid-column: 1 / -1; }
+    @media (max-width: 700px) {
+      .sign-row, .salary-years { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .sign-field { grid-column: span 2; }
+      .sign-field.narrow { grid-column: span 1; }
+    }
     /* An explicit display: flex beats the UA stylesheet's [hidden] rule, so the
        mode-specific fields need this or they stay visible in the wrong mode. */
     .sign-field[hidden] { display: none; }
-    .sign-field.narrow { flex: 0 1 130px; }
     .sign-field label { font-size: var(--text-xs); font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; color: var(--text-dim); }
     .sign-field select, .sign-field input { background: var(--bg-page); border: 1px solid var(--border); border-radius: var(--radius-sm); color: var(--text-primary); font-family: inherit; font-size: var(--text-sm); padding: 0.4rem 0.5rem; outline: none; width: 100%; }
     .sign-field select:focus, .sign-field input:focus { border-color: var(--accent); }
     .sign-field .hint { font-size: var(--text-xs); color: var(--text-muted); }
-    .salary-years { display: flex; flex-wrap: wrap; gap: 0.6rem; }
-    .salary-year { display: flex; flex-direction: column; gap: 0.2rem; }
+    .salary-year { display: flex; flex-direction: column; gap: 0.25rem; min-width: 0; }
     .salary-year label { font-size: var(--text-xs); font-weight: 700; color: var(--text-dim); letter-spacing: 0.05em; }
-    .salary-year input { width: 130px; background: var(--bg-page); border: 1px solid var(--border); border-radius: var(--radius-sm); color: var(--text-primary); font-family: inherit; font-size: var(--text-sm); padding: 0.35rem 0.5rem; outline: none; }
+    .salary-year input { width: 100%; background: var(--bg-page); border: 1px solid var(--border); border-radius: var(--radius-sm); color: var(--text-primary); font-family: inherit; font-size: var(--text-sm); padding: 0.35rem 0.5rem; outline: none; }
     .salary-year input:focus { border-color: var(--accent); }
     .salary-year .raise { font-size: var(--text-xs); color: var(--text-muted); }
-    .salary-year .year-opt { width: 130px; background: var(--bg-page); border: 1px solid var(--border); border-radius: var(--radius-sm); color: var(--text-muted); font-family: inherit; font-size: var(--text-xs); padding: 0.15rem 0.3rem; outline: none; cursor: pointer; }
+    .salary-year .year-opt { width: 100%; background: var(--bg-page); border: 1px solid var(--border); border-radius: var(--radius-sm); color: var(--text-muted); font-family: inherit; font-size: var(--text-xs); padding: 0.25rem 0.5rem; outline: none; cursor: pointer; }
     .salary-year .year-opt:focus { border-color: var(--accent); }
     .sign-presets { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
     .preset-btn { background: var(--bg-page); border: 1px solid var(--border); border-radius: var(--radius-sm); color: var(--text-muted); font-family: inherit; font-size: var(--text-xs); padding: 0.25rem 0.55rem; cursor: pointer; }
@@ -146,16 +154,13 @@
             <option value="matched">Matched — current team retains</option>
           </select>
         </div>
-        <div class="sign-field" style="flex:2 1 260px">
+        <div class="sign-field wide">
           <label for="sign-player">Player</label>
           <input id="sign-player" list="player-list" autocomplete="off" placeholder="Type a name…">
           <datalist id="player-list"></datalist>
           <span class="hint" id="player-hint"></span>
           <span class="hint" id="player-count"></span>
         </div>
-      </div>
-
-      <div class="sign-row">
         <div class="sign-field narrow">
           <label for="sign-type">Contract</label>
           <select id="sign-type">
@@ -203,7 +208,7 @@
       </div>
 
       <div class="sign-row">
-        <div class="sign-field" style="flex:1 1 100%">
+        <div class="sign-field full">
           <label>Salary by season</label>
           <div class="salary-years" id="salary-years"></div>
           <div class="sign-presets">
@@ -241,7 +246,7 @@
   <section id="mode-extension" hidden>
     <div class="sign-card">
       <div class="sign-row">
-        <div class="sign-field" style="flex:2 1 260px">
+        <div class="sign-field wide">
           <label for="ext-player">Player</label>
           <input id="ext-player" list="ext-player-list" autocomplete="off" placeholder="Type a name…">
           <datalist id="ext-player-list"></datalist>
@@ -266,7 +271,7 @@
       </div>
 
       <div class="sign-row" id="ext-existing" hidden>
-        <div class="sign-field" style="flex:1 1 100%">
+        <div class="sign-field full">
           <label>Existing contract on file</label>
           <span class="hint" id="ext-existing-text"></span>
         </div>
@@ -294,7 +299,7 @@
       </div>
 
       <div class="sign-row">
-        <div class="sign-field" style="flex:1 1 100%">
+        <div class="sign-field full">
           <label>New-money salary by season (starts the season after the existing deal's final guaranteed year)</label>
           <div class="salary-years" id="ext-salary-years"></div>
           <div class="sign-presets">
