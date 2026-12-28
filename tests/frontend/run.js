@@ -128,13 +128,13 @@ const PAGES = [
   { path: '/teams/rosters/#payrolls', selector: '.lr-pay a',      min: 30, what: 'a payroll bar per team' },
   { path: '/teams/rosters/#okc-picks', selector: '.lr-tok',        min: 5,  what: "a team's draft picks" },
   { path: '/committees/',             selector: '.cmte',           min: 4,  what: 'a card per committee' },
-  // Hub pages draw their cards from NAV_SECTIONS (hub.js); gated cards don't count.
-  { path: '/office/',                 selector: '.ui-hub-card:not([hidden])', min: 7, what: 'a card per League Office page' },
+  // Hub pages draw their rows from NAV_SECTIONS (hub.js); gated rows don't count.
+  { path: '/office/',                 selector: '.ui-hub-row:not([hidden])', min: 7, what: 'a row per League Office page' },
   { path: '/glossary/',               selector: 'dt[id]', min: 35, what: 'the cap terms' },
   { path: '/teams/WAS/',              selector: '.ch-row-label .ui-term', min: 4, what: 'definitions on the Cap Health labels' },
-  { path: '/about/',                  selector: '.ui-hub-card:not([hidden])', min: 2, what: 'a card per About page' },
-  { path: '/media/',                  selector: '.ui-hub-card:not([hidden])', min: 4, what: 'a card per Media page' },
-  { path: '/games/',                  selector: '.ui-hub-card:not([hidden])', min: 4, what: 'a card per game' },
+  { path: '/about/',                  selector: '.ui-hub-row:not([hidden])', min: 2, what: 'a row per About page' },
+  { path: '/media/',                  selector: '.ui-hub-row:not([hidden])', min: 4, what: 'a row per Media page' },
+  { path: '/games/',                  selector: '.ui-hub-row:not([hidden])', min: 4, what: 'a row per game' },
   { path: '/committees/rosters/',      selector: '#comp-body tr',   min: 30, what: 'a row per team on the Compliance tab' },
   // A published power-rankings edition, by id — the only stable way to reach
   // one, since /news/ lists whatever is newest. Editions are never deleted.

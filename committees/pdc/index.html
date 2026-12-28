@@ -230,9 +230,8 @@
   <script src="/names.js"></script>
 </head>
 <body data-mine-off>
-  <nav class="nav"><a href="/" id="home-link">← nbn.today</a></nav>
-
   <div class="page ui-page">
+    <nav class="nav"><a class="nav-kicker" href="/committees/" id="home-link">Committees</a></nav>
     <header class="top-bar ui-header">
       <div>
         <h1 class="ui-title">Player Decision Committee</h1>
@@ -414,8 +413,8 @@
 
   (async function boot() {
     if (location.hostname.startsWith('pdc.')) {
-      // Under the subdomain "/" is this dashboard, so Home has to be spelled out.
-      document.getElementById('home-link').href = 'https://nbn.today/';
+      // Under the subdomain "/" is this dashboard, so the way back has to be spelled out.
+      document.getElementById('home-link').href = 'https://nbn.today/committees/';
     }
     try {
       ME = await api('/auth/me');

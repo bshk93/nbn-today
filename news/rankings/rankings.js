@@ -910,8 +910,8 @@ async function fillDrawer(abbr, host) {
 
   const f1 = v => v == null ? '' : Number(v).toFixed(1);
   host.innerHTML = `
-    ${kpis.length ? `<div class="dr-kpis">${kpis.map(([k, v, sub]) =>
-      `<div class="dr-kpi"><span class="k">${k}</span><span class="v">${v}</span><span class="s">${sub}</span></div>`).join('')}</div>` : ''}
+    ${kpis.length ? `<div class="ui-stats ui-stats--sm">${kpis.map(([k, v, sub]) =>
+      `<div class="ui-stat"><b>${v}</b><span>${k}</span><small>${sub}</small></div>`).join('')}</div>` : ''}
     ${results ? `<div class="dr-line"><span class="dr-lbl">Last 5</span>${results}</div>` : ''}
     ${inj ? `<div class="dr-line"><span class="dr-lbl">Injured</span>${inj}</div>` : ''}
     ${rows.length ? `<table>

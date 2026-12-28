@@ -52,9 +52,16 @@
     .gate { max-width: 480px; margin: 4rem auto; text-align: center; }
     .gate p { color: var(--text-muted); font-size: var(--text-base); line-height: 1.6; margin-bottom: 1rem; }
 
-    .pane { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 1rem; }
+    .pane { margin-bottom: var(--space-6); }
+    #form-pane { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); }
     .pane-head { padding: 0.6rem 0.9rem; border-bottom: 1px solid var(--border-subtle); font-size: var(--text-md); color: var(--text-primary); font-weight: 600; }
-    .prow { padding: 0.6rem 0.9rem; border-bottom: 1px solid var(--border-subtle); display: flex; gap: 0.6rem; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+    .rows { border-top: 2px solid var(--text-primary); }
+    .not-yet { margin-top: var(--space-4); }
+    .not-yet > summary { cursor: pointer; font-size: var(--text-sm); color: var(--text-secondary); }
+    .not-yet > p { margin: var(--space-2) 0; font-size: var(--text-sm); color: var(--text-muted); line-height: 1.5; }
+    .not-yet .prow { justify-content: flex-start; align-items: baseline; gap: 0 var(--space-3); padding: 0.4rem 0; }
+    .not-yet .prow-name { flex: 0 1 14rem; font-weight: 500; }
+    .prow { padding: 0.6rem 0; border-bottom: 1px solid var(--border-subtle); display: flex; gap: 0.6rem; align-items: center; justify-content: space-between; flex-wrap: wrap; }
     .prow:last-child { border-bottom: none; }
     .prow-name { font-size: var(--text-base); font-weight: 600; }
     .prow-meta { font-size: var(--text-xs); color: var(--text-muted); margin-top: 0.1rem; }
@@ -109,12 +116,17 @@
   <div id="gate" style="display:none" class="gate"></div>
   <div id="app" style="display:none">
     <div class="pane" id="eligible-pane">
-      <div class="pane-head">Your eligible players</div>
-      <div id="eligible-list"></div>
+      <h2 class="ui-section-title">Ready to extend</h2>
+      <div id="eligible-list" class="rows"></div>
+      <details class="not-yet" id="not-yet" hidden>
+        <summary></summary>
+        <p>A player can be extended in the last year of his contract, or in Year 4 of a 5-year one, if the contract is at least 3 years long (<a href="/rulebook/">Rulebook § 6.2</a>).</p>
+        <div></div>
+      </details>
     </div>
     <div class="pane" id="proposals-pane">
-      <div class="pane-head">Your proposals</div>
-      <div id="proposals-list"></div>
+      <h2 class="ui-section-title">Your proposals</h2>
+      <div id="proposals-list" class="rows"></div>
     </div>
     <div class="pane" id="form-pane" style="display:none"></div>
   </div>
@@ -211,25 +223,50 @@ async function reload() {
   renderProposals();
 }
 
+// The API's reason is written for the office: rule numbers, and which record
+// the start date came from. A team needs where the contract stands.
+function reasonText(e) {
+  const r = String(e.reason || '');
+  if (/^No acquisition record/.test(r)) return "No start date on file. You'll be asked when the contract began";
+  const parts = [];
+  const len = r.match(/contract length is (\d+) years?/), at = r.match(/currently Year (\d+) of (\d+)/);
+  const full = r.match(/^(\d+)-year contract \((\S+?)–(\S+?)\)/);
+  if (full) parts.push(`${full[1]}-year contract, ${full[2]} to ${full[3]}`);
+  if (at) parts.push(`Year ${at[1]} of ${at[2]}`);
+  else if (len) parts.push(`${len[1]}-year contract, too short`);
+  if (/can't confirm/.test(r)) parts.push('start date not certain, so ask the office if it looks wrong');
+  return parts.join(' · ') || r.replace(/\s*\(basis: \w+\)/g, '');
+}
+
+function eligibleRow(e) {
+  const row = el('div', 'prow');
+  row.appendChild(el('div', 'prow-name', displayName((BIOS[e.player] || {}).name || e.player)));
+  row.appendChild(el('div', 'prow-meta', (MY_TEAMS.length > 1 ? `${e.team} · ` : '') + reasonText(e)));
+  return row;
+}
+
 function renderEligible() {
   const box = document.getElementById('eligible-list');
   box.innerHTML = '';
   const proposed = new Set(PROPOSALS.filter(p => ['draft','submitted','returned'].includes(p.status)).map(p => p.player));
   const rows = ELIGIBLE.filter(e => !proposed.has(e.player));
-  if (!rows.length) { box.appendChild(el('div', 'empty', 'No eligible players without a live proposal right now.')); return; }
-  rows.forEach(e => {
-    const row = el('div', 'prow');
+  const ready = rows.filter(e => e.eligible), notYet = rows.filter(e => !e.eligible);
+  if (!ready.length) box.appendChild(el('div', 'empty', 'Nobody to extend right now.'));
+  ready.forEach(e => {
+    const row = eligibleRow(e);
     const body = el('div');
-    body.appendChild(el('div', 'prow-name', displayName((BIOS[e.player] || {}).name || e.player)));
-    const meta = el('div', 'prow-meta', `${e.team} · ${e.eligible ? '' : 'not yet eligible — '}${e.reason}`);
-    body.appendChild(meta);
+    body.style.cssText = 'flex:1 1 0;min-width:0';
+    body.append(...row.children);
     row.appendChild(body);
     const btn = el('button', 'btn-primary', 'New proposal');
-    btn.disabled = !e.eligible;
     btn.addEventListener('click', () => openForm(e.player));
     row.appendChild(btn);
     box.appendChild(row);
   });
+  const later = document.getElementById('not-yet');
+  later.hidden = !notYet.length;
+  later.querySelector('summary').textContent = `${notYet.length} not eligible yet`;
+  later.querySelector('div').replaceChildren(...notYet.map(eligibleRow));
 }
 
 const STATUS_CHIP = { draft: 'ui-chip ui-chip--sm', submitted: 'ui-chip ui-chip--sm ui-chip--accent', returned: 'ui-chip ui-chip--sm ui-chip--warning',
@@ -525,7 +562,7 @@ async function fetchFactSheetAndRevalidate() {
     FORM.attestNeeded = ec.basis === 'unknown';
     FORM.limitsNote = limitsNote(f);
     FORM.existingNote = (ec.start || ec.end)
-      ? `Existing contract ${ec.start || '?'}–${ec.end || '?'} · final guaranteed year ${ec.final_guaranteed_year || '?'} (basis: ${ec.basis}) · new money should start ${FORM.firstSeason || '?'}` +
+      ? `Existing contract ${ec.start || '?'}–${ec.end || '?'} · final guaranteed year ${ec.final_guaranteed_year || '?'} · new money should start ${FORM.firstSeason || '?'}` +
         limitsNote(f)
       : 'No acquisition record on file — state below when the team believes the deal began.';
     renderForm();

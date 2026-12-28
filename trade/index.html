@@ -632,7 +632,7 @@
         : 'Nothing matches these filters.';
       const wrap = document.getElementById('th-market-table');
       wrap.innerHTML = rows.length
-        ? `<table class="ui-table th-table"><thead><tr>${thead}</tr></thead><tbody>${body}</tbody></table>${more}`
+        ? `<table class="ui-table ui-table--sticky-first th-table"><thead><tr>${thead}</tr></thead><tbody>${body}</tbody></table>${more}`
         : `<p class="ui-empty">${empty}</p>`;
       if (window.RatingsPopup) wrap.querySelectorAll('.ui-ovr[data-slug]').forEach(el => {
         if (el.dataset.slug) RatingsPopup.attach(el, el.dataset.slug, { name: (bios[el.dataset.slug] || {}).name ? nbnPlayerName(bios[el.dataset.slug].name) : '' });

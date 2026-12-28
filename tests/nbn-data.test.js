@@ -40,6 +40,7 @@ for (const [raw, shown] of [
   ['Released to make room for signing 8c842974a86cf931 (FA round ffa-7b2e26 — offer #246 won the ballot)', 'Released to make room for a signing'],
   ['Released to make room for signing 0fce6dd0d96909e6 (MIA sign Bryce McGowens (two-way))', 'Released to make room for a signing (MIA sign Bryce McGowens (two-way))'],
   ['Exercised by the league office, reversing the automatic decline (2a0a9018aa0f6538): the owner overlooked it (§ 6.1)', 'Exercised by the league office, reversing the automatic decline: the owner overlooked it (§ 6.1)'],
+  ['he was not eligible. Undoes signing 875cdee102f37f1b (FA round ffa-9cb83e, offer #247).', 'he was not eligible. Undoes the signing.'],
   ['Trade 59', 'Trade 59'], ['', ''], [null, ''],
 ]) assert.strictEqual(NBN.publicNote(raw), shown);
 

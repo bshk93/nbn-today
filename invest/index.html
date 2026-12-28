@@ -113,6 +113,23 @@
     .pc-pin.injury { color: var(--warning); }
     .pc-foot .pc-pin { margin-left: 0.5rem; }
     .pc-key { display: inline-block; width: 0.8rem; height: 0.6rem; border-radius: var(--radius-sm); background: color-mix(in srgb, var(--purple) 18%, transparent); }
+    /* A phone keeps team, price, move and the buttons; who holds what is in the
+       row it opens (.row-more). */
+    .row-more { display: none; }
+    @media (max-width: 700px) {
+      :is(#market-table, #index-table) :is(th, td):is(:nth-child(3), :nth-child(5), :nth-child(6), :nth-child(7), :nth-child(8)) { display: none; }
+      :is(#market-table, #index-table) :is(th, td) { padding-left: 0.3rem; padding-right: 0.3rem; }
+      :is(#market-table, #index-table) .chart-row td { padding-left: 0; padding-right: 0; }
+      :is(#market-table, #index-table) th { width: auto !important; }
+      :is(#market-table, #index-table) :is(.price-val, .team-abbr) { font-size: var(--text-sm); }
+      :is(#market-table, #index-table) .buy-btn { padding-left: 0.45rem; padding-right: 0.45rem; }
+      #index-table .idx-badge { display: none; }
+      .row-more { display: block; padding: var(--space-2) 0.6rem 0; font-size: var(--text-xs); color: var(--text-muted); }
+    }
+    @media (max-width: 380px) { #market-table .team-logo { display: none; }
+      :is(#market-table, #index-table) :is(th, td) { padding-left: 0.15rem; padding-right: 0.15rem; font-size: var(--text-xs); }
+      :is(#market-table, #index-table) :is(.price-val, .buy-btn) { font-size: var(--text-xs); padding-left: 0.35rem; padding-right: 0.35rem; }
+    }
     @media (max-width: 600px) {
       .pc-plot { height: 180px; }
       .chart-wrap { padding: 0.6rem 0.6rem 0.5rem; }
@@ -505,6 +522,11 @@ const INDEX_GROUPS = [
 
 // ── Market table ──────────────────────────────────────────────────────────────
 
+function heldLine(t) {
+  const side = (n, w) => n > 0 ? `${n.toFixed(2)} shares ${w} (${fmtNBY(n * t.price)})` : `nobody ${w}`;
+  return `<div class="row-more">Held: ${side(t.total_shares, 'long')} · ${side(t.total_short, 'short')}</div>`;
+}
+
 function renderMarketTable() {
   const tbody = document.getElementById('market-tbody');
   if (!marketData || !marketData.teams.length) {
@@ -548,7 +570,7 @@ function renderMarketTable() {
     const cRow = document.createElement('tr');
     cRow.className = 'chart-row';
     cRow.id = `chart-row-${t.team}`;
-    cRow.innerHTML = `<td colspan="9"><div class="chart-wrap" id="chart-${t.team}"></div></td>`;
+    cRow.innerHTML = `<td colspan="9">${heldLine(t)}<div class="chart-wrap" id="chart-${t.team}"></div></td>`;
     tbody.appendChild(cRow);
   });
 
@@ -608,7 +630,7 @@ function renderIndexTable() {
       const cRow = document.createElement('tr');
       cRow.className = 'chart-row';
       cRow.id = `chart-row-${ticker}`;
-      cRow.innerHTML = `<td colspan="9"><div class="chart-wrap" id="chart-${ticker}"></div></td>`;
+      cRow.innerHTML = `<td colspan="9">${heldLine(idx)}<div class="chart-wrap" id="chart-${ticker}"></div></td>`;
       tbody.appendChild(cRow);
     }
   }

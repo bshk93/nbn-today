@@ -100,14 +100,6 @@
     .row-error { font-size: var(--text-xs); color: var(--danger-light); margin-top: 0.3rem; }
     .actions-cell { text-align: right; white-space: nowrap; }
 
-    .total-card {
-      background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius);
-      padding: 1rem 1.25rem; display: flex; align-items: baseline; justify-content: space-between;
-      margin-bottom: 1.25rem;
-    }
-    .total-card .label { font-size: var(--text-sm); color: var(--text-muted); }
-    .total-card .amount { font-size: var(--text-lg); font-weight: 700; color: var(--success-light, var(--success-light)); }
-
             thead th.sortable { cursor: pointer; user-select: none; }
     thead th.sortable:hover { color: var(--text-secondary); }
     thead th .sort-arrow { margin-left: 4px; opacity: 0; font-size: var(--text-xs); }
@@ -147,9 +139,8 @@
     <button class="add-donation-btn" id="add-donation-btn" style="display:none">+ Add Donation</button>
   </div>
 
-  <div class="total-card">
-    <span class="label">Total raised</span>
-    <span class="amount" id="donations-total"></span>
+  <div class="ui-stats ui-stats--lead">
+    <div class="ui-stat"><b id="donations-total"></b><span>Total raised</span></div>
   </div>
 
   <div class="ui-table-wrap"><table class="ui-table">

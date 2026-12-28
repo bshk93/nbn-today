@@ -365,7 +365,7 @@
         colMax[c.sortField] = Math.max(0, ...rows.map(r => parseFloat(r[c.sortField])).filter(n => !isNaN(n)));
       });
       const wrap = document.getElementById('table-wrap');
-      const table = document.createElement('table'); table.className = 'ui-table';
+      const table = document.createElement('table'); table.className = 'ui-table ui-table--sticky-second';
 
       // Two-row header: group labels + column headers
       const thead = table.createTHead();

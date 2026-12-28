@@ -510,10 +510,11 @@ function _initNav() {
   // keeps "← Home".
   if (!nav.children.length && !nav.textContent.trim() && !nav.hasAttribute('data-no-home')) {
     const sec = _activeSection();
-    // On a page a hub lists, the kicker is the way back to the hub.
+    // On a page a hub (or Committees) lists, the kicker is the way back to it.
+    const up = sec && (sec.hub || sec.href);
     nav.innerHTML = !sec ? '<a href="/">← Home</a>'
-      : sec.hub && _normPath(sec.hub) !== _normPath(location.pathname)
-        ? `<a class="nav-kicker" href="${sec.hub}">${sec.label}</a>`
+      : up && _normPath(up) !== _normPath(location.pathname)
+        ? `<a class="nav-kicker" href="${up}">${sec.label}</a>`
         : `<span class="nav-kicker">${sec.label}</span>`;
   }
   if (_sidebarEnabled() && !nav.querySelector('.nav-menu-btn')) nav.prepend(_buildMenuButton());
@@ -1808,7 +1809,7 @@ const NAV_SECTIONS = [
     { title: 'Hall of Champions', href: '/champions/', icon: 'trophy' },
     { title: 'Hall of Fame', href: '/hof', icon: 'star' },
     // Past award winners are Season Summary's second tab (/awards/YY-YY/ too).
-    { title: 'Season Summary', href: '/season-summary', icon: 'scroll', also: ['/awards'] },
+    { title: 'Season Summary', href: '/season-summary', icon: 'scroll', also: ['/awards', '/recap'] },
     { title: 'Award Winners', href: '/awards/', icon: 'medal', searchOnly: true, keywords: ['past awards', 'mvp history', 'all-nbn'] },
     // A recap is one team's season: team pages link each season's.
     { title: 'Season Recaps', href: '/recap/', icon: 'tape', searchOnly: true },

@@ -509,7 +509,7 @@
       if (extra.length) body += group('Dead cap and charges', extra.length) + extra.join('');
       const foot = `<tfoot><tr><td>Total</td><td></td><td></td>${full ? '<td></td>' : ''}`
         + ks.map(k => `<td class="num">${fmtM(x.totals[k])}</td>`).join('') + '<td></td></tr></tfoot>';
-      return `<div class="ui-table-wrap"><table class="ui-table lr-table${full ? ' full' : ''}">${head}<tbody>${body}</tbody>${foot}</table></div>`;
+      return `<div class="ui-table-wrap"><table class="ui-table ui-table--sticky-first lr-table${full ? ' full' : ''}">${head}<tbody>${body}</tbody>${foot}</table></div>`;
     }
     const KEY = '<div class="lr-key"><span class="cap-player-opt">PO player option</span><span class="cap-team-opt">TO team option</span>'
       + '<span class="cap-ufa">UFA hold</span><span class="cap-rfa">RFA hold</span>'

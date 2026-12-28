@@ -437,28 +437,23 @@
 
     table {
       width: 100%;
-      min-width: 1020px;
+      min-width: 860px;
       border-collapse: collapse;
       font-size: var(--text-base);
       table-layout: fixed;
     }
 
     /* Fixed px, not %: the Type badges (e.g. "Renounce" at ~118px incl. padding)
-       are unbreakable single words in an inline-block pill, so a column that's
-       merely a small percentage of the table (and shrinks further on narrow
-       viewports) makes the pill bleed past its cell and overlap the next
-       column instead of wrapping. Pixel widths give every column a fixed
-       floor that's never squeezed below the badge/name's own minimum — on
-       viewports narrower than the 952px sum, .table-wrap's horizontal scroll
-       takes over instead of squeezing. Details still gets by far the most
-       room for trade give/get breakdowns and contract terms. */
-    col.col-date    { width: 110px; }
+       are unbreakable single words, so a column squeezed below them lets the
+       badge overlap the next one. Details takes everything left; the note sits
+       under it, not in a narrow column that made one long note a page tall.
+       Below 760px a row is a block instead (see the media query). */
+    col.col-date    { width: 122px; }
     col.col-type    { width: 130px; }
-    col.col-team    { width: 85px; }
-    col.col-player  { width: 130px; }
-    col.col-details { width: 320px; }
-    col.col-note    { width: 147px; }
-    col.col-del     { width: 98px; }
+    col.col-team    { width: 100px; }
+    col.col-player  { width: 170px; }
+    col.col-del     { width: 0; }
+    .admin-mode col.col-del { width: 98px; }
 
     thead th {
       text-align: left;
@@ -477,7 +472,7 @@
 
     tbody td {
       padding: 0.625rem 0.75rem;
-      vertical-align: middle;
+      vertical-align: top;
       color: var(--text-secondary);
       overflow-wrap: break-word;
     }
@@ -501,8 +496,8 @@
     .badge-guarantee { background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent-light); }
 
     /* ── Trade details (log view, grouped per team) ── */
-    .trade-log-team { margin-bottom: 0.4rem; }
-    .trade-log-team:last-child { margin-bottom: 0; }
+    /* The teams side by side, so a trade is as tall as its longest side. */
+    .trade-log { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: var(--space-3) var(--space-5); }
     .trade-log-team-name { font-weight: 700; color: var(--text-secondary); font-size: var(--text-xs); margin-bottom: 0.1rem; }
     .trade-log-asset-out { color: var(--danger-light); font-size: var(--text-sm); }
     .trade-log-asset-in  { color: var(--success-light); font-size: var(--text-sm); }
@@ -554,6 +549,8 @@
     .offer-btn.match { border-color: var(--accent); color: var(--link); }
     .offer-btn.pass  { border-color: var(--danger); color: var(--danger); }
     .offer-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .note-cell { margin-top: 0.25rem; max-width: 46rem; font-size: var(--text-sm); color: var(--text-muted); }
+    .txn-table:not(.admin-mode) .note-cell.empty { display: none; }
     .txn-table.admin-mode .note-cell { cursor: pointer; }
     .txn-table.admin-mode .note-cell:hover { background: var(--bg-subtle); }
     .txn-table.admin-mode .note-cell.empty::before { content: "+ Add note"; color: var(--text-dim); font-style: italic; }
@@ -698,6 +695,22 @@
       margin-left: 0.5rem;
     }
 
+    @media (max-width: 760px) {
+      #txn-table { display: block; min-width: 0; }
+      #txn-table thead, #txn-table colgroup { display: none; }
+      #txn-table tbody { display: block; border-top: 2px solid var(--text-primary); }
+      #txn-table tr { display: grid; grid-template-columns: auto auto minmax(0, 1fr); gap: 0.35rem var(--space-3); align-items: center; padding: var(--space-3) 0; border-bottom: 1px solid var(--border); }
+      #txn-table td { padding: 0; min-width: 0; }
+      #txn-table .txn-date { order: 1; font-size: var(--text-sm); color: var(--text-muted); }
+      #txn-table .txn-type { order: 0; }
+      #txn-table .txn-team { order: 2; text-align: right; }
+      #txn-table .txn-player { order: 3; grid-column: 1 / -1; font-weight: 600; }
+      #txn-table .txn-details, #txn-table .empty-state { order: 4; grid-column: 1 / -1; }
+      #txn-table .del-col { order: 5; grid-column: 1 / -1; }
+      #txn-table:not(.admin-mode) .del-col { display: none; }
+      #txn-table.admin-mode .del-col { display: block; }
+      .trade-log { grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: var(--space-3); }
+    }
     @media (max-width: 640px) {
       .form-grid { grid-template-columns: 1fr; }
       .form-field.full { grid-column: 1; }
@@ -724,7 +737,7 @@
 
 <main class="ui-page ui-page--wide">
   <nav class="nav"></nav>
-  <h1 class="ui-title">Transactions</h1>
+  <header class="ui-header"><h1 class="ui-title">Transactions</h1></header>
 
   <div class="auth-bar" id="auth-bar">
     <span id="auth-status">Sign in to record transactions.</span>
@@ -1274,7 +1287,7 @@
     <table id="txn-table" class="txn-table">
       <colgroup>
         <col class="col-date"><col class="col-type"><col class="col-team">
-        <col class="col-player"><col class="col-details"><col class="col-note">
+        <col class="col-player"><col class="col-details">
         <col class="col-del">
       </colgroup>
       <thead>
@@ -1284,12 +1297,11 @@
           <th>Team</th>
           <th>Player</th>
           <th>Details</th>
-          <th>Note</th>
           <th class="del-col"></th>
         </tr>
       </thead>
       <tbody id="txn-tbody">
-        <tr><td colspan="6" class="empty-state">Loading…</td></tr>
+        <tr><td colspan="5" class="empty-state">Loading…</td></tr>
       </tbody>
     </table>
   </div>
@@ -4299,7 +4311,7 @@ function renderTable() {
   if (!txns.length) {
     const msg = (activeTypeFilter || activeTeamFilter || activeSeasonFilter || activeSearchQuery)
       ? 'No transactions match these filters.' : 'No transactions yet.';
-    tbody.innerHTML = `<tr><td colspan="6" class="empty-state">${msg}</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="5" class="empty-state">${msg}</td></tr>`;
     pagination.style.display = 'none';
     return;
   }
@@ -4339,14 +4351,14 @@ function renderRow(t) {
   const sep = (t.type === 'offer_sheet' || t.type === 'offer_sheet_decision'
     || (t.type === 'waiver_clear' && d.claimed_by)) ? ' → ' : ' · ';
   teamCell = teams.length ? teams.map(tm => `<a href="/teams/${tm}">${escHtml(tm)}</a>`).join(sep) : '—';
-  playerCell = t.type === 'trade' ? '—' : renderPlayerCell(d.player);
+  playerCell = renderPlayerCell(d.player);
   const detailsCell = renderDetailsCell(t)
     + (t.voided ? `<div class="voided-reason">${escHtml(t.voided_reason || 'Voided by the league office.')}</div>` : '');
   // Without the system's ids; hovering shows the note as stored, which is what editing it opens.
   const shown = NBN.publicNote(t.description);
   const note = escHtml(shown);
   const noteTitle = shown !== (t.description || '').trim() ? ` title="${escHtml(t.description)}"` : '';
-  const noteCell = `<td class="note-cell${t.description ? '' : ' empty'}" data-id="${escHtml(t.id)}"${noteTitle} style="color:var(--text-muted)">${note}</td>`;
+  const noteCell = `<div class="note-cell${t.description ? '' : ' empty'}" data-id="${escHtml(t.id)}"${noteTitle}>${note}</div>`;
   // A renounce carries a snapshot of everything it erased, which is the only
   // thing that makes an undo possible — renounces predating snapshotting get no
   // button, since there'd be nothing to restore from.
@@ -4355,7 +4367,7 @@ function renderRow(t) {
     ? `<button class="rescind-txn-btn" data-id="${escHtml(t.id)}" title="Restore this player to ${escHtml(d.team || 'their team')} (§ 3.10 rescission)">undo</button>`
     : '';
   const delCell = `<td class="del-col">${rescindBtn}<button class="delete-txn-btn" data-id="${escHtml(t.id)}" title="Delete transaction">×</button></td>`;
-  return `<tr${t.voided ? ' class="txn-voided"' : ''}><td>${dateStr}</td><td>${badge}</td><td>${teamCell}</td><td>${playerCell}</td><td>${detailsCell}</td>${noteCell}${delCell}</tr>`;
+  return `<tr${t.voided ? ' class="txn-voided"' : ''}><td class="txn-date">${dateStr}</td><td class="txn-type">${badge}</td><td class="txn-team">${teamCell}</td>${t.type === 'trade' ? `<td class="txn-details" colspan="2">` : `<td class="txn-player">${playerCell}</td><td class="txn-details">`}${detailsCell}${noteCell}</td>${delCell}</tr>`;
 }
 
 function renderPlayerCell(slug) {
@@ -4478,8 +4490,8 @@ function renderDetailsCell(t) {
     return `${escHtml(contractStr)}${contractStr ? ' · ' : ''}${escHtml(outcomeStr)}${signedBy}`;
   }
   if (t.type === 'void_player') {
-    if (d.keep_rights) return `Voided — went overseas, draft rights kept (§ 7.4)${d.reason ? ` · ${escHtml(d.reason)}` : ''}`;
-    return d.reason ? `Voided — ${escHtml(d.reason)}` : 'Voided — no cap hit';
+    if (d.keep_rights) return `Voided — went overseas, draft rights kept (§ 7.4)${d.reason ? ` · ${escHtml(NBN.publicNote(d.reason))}` : ''}`;
+    return d.reason ? `Voided — ${escHtml(NBN.publicNote(d.reason))}` : 'Voided — no cap hit';
   }
   if (t.type === 'stash') {
     const why = d.basis === '7.4' ? 'overseas contract' : 'not in 2K, sitting out';
@@ -4553,9 +4565,9 @@ function renderDetailsCell(t) {
       return `<div class="trade-log-team"><div class="trade-log-team-name">${escHtml(abbr)}</div>${lines}</div>`;
     }).join('');
 
-    return d.is_sign_and_trade
-      ? teamsStr + '<div style="color:var(--gold);margin-top:0.25rem">S&amp;T — acquiring team(s) hard-capped at First Apron</div>'
-      : teamsStr;
+    return `<div class="trade-log">${teamsStr}</div>` + (d.is_sign_and_trade
+      ? '<div style="color:var(--gold);margin-top:0.25rem">S&amp;T — acquiring team(s) hard-capped at First Apron</div>'
+      : '');
   }
   return '';
 }

@@ -243,7 +243,7 @@
             + '</tr>';
         }).join('');
       }
-      wrap.innerHTML = `<table class="ui-table ui-table--dense gh-table"><thead>${head}</thead><tbody>${body}</tbody></table>`;
+      wrap.innerHTML = `<table class="ui-table ui-table--sticky-second ui-table--dense gh-table"><thead>${head}</thead><tbody>${body}</tbody></table>`;
       wrap.querySelectorAll('th[data-cat]').forEach(th => th.addEventListener('click', () => select(th.dataset.cat)));
       // A full page means there may be more; the API caps a board at MAX.
       more.hidden = b.rows.length < state.limit || state.limit >= MAX;

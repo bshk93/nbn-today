@@ -302,7 +302,8 @@ a.ui-leader:hover { text-decoration: none; }
      </div>
    A tone (--good, --bad, --warn) only when the number is good or bad news.
    A figure that filters is a <button class="ui-stat"> with aria-pressed.
-   ui-stats--lead: one or two figures that open a page.                      */
+   ui-stats--lead: one or two figures that open a page. ui-stats--sm: a set
+   inside a panel.                                                           */
 .ui-stats {
   display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: 0 var(--space-5);
   margin-bottom: var(--space-6); border-top: 2px solid var(--text-primary); border-bottom: 1px solid var(--border);
@@ -334,6 +335,11 @@ button.ui-stat[aria-pressed="true"] > span { color: var(--text-primary); }
   .ui-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--space-4); }  /* three across, and NB¥ amounts collide */
   .ui-stats--lead { grid-template-columns: 1fr; }
 }
+/* Smaller figures, for a set inside a panel or beside something else. */
+.ui-stats--sm { grid-template-columns: repeat(auto-fit, minmax(6rem, 1fr)); gap: 0 var(--space-4); margin-bottom: var(--space-4); border-top-width: 1px; }
+.ui-stats--sm .ui-stat { padding: var(--space-2) 0; }
+.ui-stats--sm .ui-stat > b { font-size: var(--text-lg); }
+.ui-stats--sm .ui-stat > span { font-size: var(--text-xs); }
 
 /* ── Card ───────────────────────────────────────────────────────────────── */
 /* A surface, for things that are one object (a game, a player, a form).
@@ -345,22 +351,40 @@ button.ui-stat[aria-pressed="true"] > span { color: var(--text-primary); }
   padding: var(--space-4) var(--space-5);
 }
 
+/* Views that don't fit a phone scroll inside the control, not with the page. */
+@media (max-width: 760px) { .ui-segmented { max-width: 100%; overflow-x: auto; scrollbar-width: none; } :where(.ui-segmented > *) { flex: none; } }
+@media (max-width: 480px) { .ui-segmented > :is(a, button) { padding-left: 0.6rem; padding-right: 0.6rem; } }
+
 /* ── Hub ────────────────────────────────────────────────────────────────── */
-/* A page of cards, one per page in a sidebar hub section (hub.js fills
-   <div class="ui-hub"></div> from NAV_SECTIONS). Stat Lab's look. */
-.ui-hub { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.25rem; }
-.ui-hub-card {
-  display: flex; flex-direction: column; gap: 0.6rem;
-  background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius);
-  padding: 1.75rem; color: inherit; text-decoration: none;
-  transition: background 0.15s, border-color 0.15s;
+/* A ruled directory, one row per page in a sidebar hub section (hub.js fills
+   <div class="ui-hub"></div> from NAV_SECTIONS): the page's name, its line,
+   and what is on it right now. */
+.ui-hub { border-top: 2px solid var(--text-primary); }
+.ui-hub-row {
+  display: grid; grid-template-columns: minmax(11rem, 15rem) minmax(0, 1fr) minmax(8rem, 13rem); gap: var(--space-1) var(--space-5);
+  align-items: baseline; padding: var(--space-4) 0; border-bottom: 1px solid var(--border);
+  color: inherit; text-decoration: none;
 }
-.ui-hub-card:hover { background: var(--bg-hover); border-color: var(--muted-border); text-decoration: none; }
-.ui-hub-card[hidden] { display: none; }
-.ui-hub-icon .ni { width: 1.6rem; height: 1.6rem; }
-.ui-hub-title { font-size: var(--text-md); font-weight: 600; }
-.ui-hub-desc { font-size: var(--text-sm); color: var(--text-muted); line-height: 1.5; }
-@media (max-width: 480px) { .ui-hub { grid-template-columns: 1fr; } }
+.ui-hub-row:hover { text-decoration: none; }
+.ui-hub-row:hover .ui-hub-title { color: var(--link); }
+.ui-hub-row[hidden] { display: none; }
+.ui-hub-title {
+  font-family: var(--font-display); font-size: var(--text-lg); font-weight: 700; line-height: 1.1;
+  letter-spacing: 0.02em; text-transform: uppercase; color: var(--text-primary);
+}
+.ui-hub-desc { font-size: var(--text-base); color: var(--text-secondary); line-height: 1.5; }
+.ui-hub-fact { text-align: right; }
+.ui-hub-fact b {
+  display: block; font-family: var(--font-display); font-size: var(--text-lg); font-weight: 700; line-height: 1.1;
+  font-variant-numeric: tabular-nums; color: var(--text-primary);
+}
+.ui-hub-fact small { font-size: var(--text-xs); color: var(--text-muted); }
+@media (max-width: 640px) {
+  .ui-hub-row { grid-template-columns: minmax(0, 1fr); }
+  .ui-hub-fact { display: flex; align-items: baseline; gap: var(--space-2); text-align: left; }
+  .ui-hub-fact:empty { display: none; }
+  .ui-hub-fact b { font-size: var(--text-md); }
+}
 
 /* ── Table ──────────────────────────────────────────────────────────────── */
 /*   <div class="ui-table-wrap"><table class="ui-table">…</table></div>
@@ -412,6 +436,13 @@ button.ui-stat[aria-pressed="true"] > span { color: var(--text-primary); }
 /* First column stays put while a wide table scrolls on a phone. */
 .ui-table--sticky-first th:first-child,
 .ui-table--sticky-first td:first-child { position: sticky; left: 0; background: var(--bg-page); z-index: 1; }
+/* The same for a table whose first column is a rank: the rank scrolls away and
+   the name in the second stays. Phones only; elsewhere the table fits. */
+@media (max-width: 760px) {
+  .ui-table--sticky-second th:nth-child(2),
+  .ui-table--sticky-second td:nth-child(2) { position: sticky; left: 0; background: var(--bg-page); z-index: 1; }
+  :is(.ui-table--sticky-first td:first-child, .ui-table--sticky-second td:nth-child(2)) { max-width: 46vw; overflow: hidden; text-overflow: ellipsis; }
+}
 /* Every table header on the site, ui-table or not, in the display face at one
    size. ~40 pages still carry their own th rule, sized between 0.62 and
    0.72rem for Inter; condensed type at those sizes is unreadable. Those rules
