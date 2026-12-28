@@ -76,7 +76,7 @@
     { id: 'non-guaranteed', group: 3, term: 'Non-guaranteed', aka: ['NG', 'Non-Gtd'], rule: '6.1',
       def: 'A year the team can get out of by releasing the player before a set date, owing him little or nothing. After that date it owes the full salary.' },
     { id: 'two-way', group: 3, term: 'Two-way contract', aka: ['Two-way', '2W', 'Two-way eligible', 'Two-Way Contracts'], rule: '2.2',
-      def: 'A contract with no salary, for a player with 3 or fewer years of experience. Each team can have 3, outside the 15-man roster, and each can play up to 50 games a season.' },
+      def: 'A contract with no salary, for a player with 3 or fewer years of experience in every season it covers. Each team can have 3, outside the 15-man roster, and each can play up to 50 games a season.' },
     { id: 'minimum', group: 3, term: 'Minimum contract', aka: ['Minimum'], rule: '3.12',
       def: 'The least a player can be paid. It goes up with experience, and a team can offer it even when it is over the cap.' },
     { id: 'maximum', group: 3, term: 'Maximum contract', aka: ['Maximum'], rule: '3.11',
