@@ -499,8 +499,8 @@
     /* The teams side by side, so a trade is as tall as its longest side. */
     .trade-log { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: var(--space-3) var(--space-5); }
     .trade-log-team-name { font-weight: 700; color: var(--text-secondary); font-size: var(--text-xs); margin-bottom: 0.1rem; }
-    .trade-log-asset-out { color: var(--danger-light); font-size: var(--text-sm); }
-    .trade-log-asset-in  { color: var(--success-light); font-size: var(--text-sm); }
+    .trade-log-asset { color: var(--text); font-size: var(--text-sm); }
+    .trade-log-from { color: var(--text-muted); }
 
     .del-col { display: none; }
     .txn-table.admin-mode .del-col { display: table-cell; }
@@ -4349,7 +4349,7 @@ function renderRow(t) {
   let teamCell, playerCell;
   const teams = txnTeams(t);
   const sep = (t.type === 'offer_sheet' || t.type === 'offer_sheet_decision'
-    || (t.type === 'waiver_clear' && d.claimed_by)) ? ' → ' : ' · ';
+    || (t.type === 'waiver_clear' && d.claimed_by)) ? ' to ' : ' · ';
   teamCell = teams.length ? teams.map(tm => `<a href="/teams/${tm}">${escHtml(tm)}</a>`).join(sep) : '—';
   playerCell = renderPlayerCell(d.player);
   const detailsCell = renderDetailsCell(t)
@@ -4414,7 +4414,7 @@ function renderDetailsCell(t) {
     if (d.decision === 'accept') {
       return `${yearStr} ${escHtml(optLabel)} — accepted`;
     } else {
-      return `${yearStr} ${escHtml(optLabel)} — declined → ${escHtml(d.cap_hold_type || 'UFA')} hold`;
+      return `${yearStr} ${escHtml(optLabel)} declined, ${escHtml(d.cap_hold_type || 'UFA')} hold`;
     }
   }
   if (t.type === 'guarantee') {
@@ -4518,7 +4518,7 @@ function renderDetailsCell(t) {
         if (a.swap_with) mods.push(`swap w/ ${a.swap_with}`);
         if (a.ladder_fallback && a.ladder_fallback.length) {
           const fb = a.ladder_fallback.map(f => `${f.year} R${f.round} ${f.orig}`).join(' / ');
-          mods.push(`if protected → ${fb}`);
+          mods.push(`if protected, ${fb}`);
         }
         // This transaction's own asset record carries no protection/swap terms
         // of its own — e.g. a plain retrade of a pick that already carries a
@@ -4542,27 +4542,24 @@ function renderDetailsCell(t) {
       return '';
     };
 
-    // Group by team rather than by leg, so a team that appears in multiple
-    // legs (3+-team trades) shows one consolidated give/get block.
-    const teams = {};
-    const ensure = tm => teams[tm] || (teams[tm] = { out: [], in: [] });
+    // Group by the team that receives, so every asset is listed exactly once.
+    // With two teams "gets" already says where it came from; with three or more
+    // each line names the sender.
+    const gets = {};
     transfers.forEach(({ from_team, to_team, assets }) => {
-      const out = ensure(from_team), inn = ensure(to_team);
+      gets[from_team] = gets[from_team] || [];
+      gets[to_team] = gets[to_team] || [];
       (assets || []).forEach(a => {
         const label = assetLabel(a, to_team);
-        if (!label) return;
-        out.out.push(`${label} → ${escHtml(to_team)}`);
-        inn.in.push(`${label} ← ${escHtml(from_team)}`);
+        if (label) gets[to_team].push({ label, from: from_team });
       });
     });
-
-    const teamsStr = Object.keys(teams).sort().map(abbr => {
-      const t = teams[abbr];
-      const lines = [
-        ...t.out.map(s => `<div class="trade-log-asset-out">− ${s}</div>`),
-        ...t.in.map(s => `<div class="trade-log-asset-in">+ ${s}</div>`),
-      ].join('');
-      return `<div class="trade-log-team"><div class="trade-log-team-name">${escHtml(abbr)}</div>${lines}</div>`;
+    const abbrs = Object.keys(gets).sort();
+    const teamsStr = abbrs.map(abbr => {
+      const lines = gets[abbr].map(({ label, from }) => `<div class="trade-log-asset">${label}${
+        abbrs.length > 2 ? ` <span class="trade-log-from">from ${escHtml(from)}</span>` : ''}</div>`).join('')
+        || '<div class="trade-log-asset trade-log-from">Nothing</div>';
+      return `<div class="trade-log-team"><div class="trade-log-team-name">${escHtml(abbr)} gets</div>${lines}</div>`;
     }).join('');
 
     return `<div class="trade-log">${teamsStr}</div>` + (d.is_sign_and_trade
