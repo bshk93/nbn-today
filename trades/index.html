@@ -44,6 +44,8 @@
   <!-- /NBN:og -->
   <style>
     .vote-trade { padding: var(--space-4); margin-bottom: var(--space-4); }
+    .vote-filters { margin-bottom: var(--space-4); }
+    .vote-filters[hidden] { display: none; }
     .vote-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-2) var(--space-3); flex-wrap: wrap; }
     .vote-head h2 { font-size: var(--text-md); }
     .vote-head h2 a { color: var(--text-primary); text-decoration: none; }
@@ -70,6 +72,10 @@
       </div>
     </header>
 
+    <div id="filters" class="vote-filters" hidden>
+      <select id="season" class="ui-select" aria-label="Season"></select>
+    </div>
+
     <main id="list" aria-live="polite"><p class="ui-loading">Loading trades…</p></main>
   </div>
 
@@ -80,8 +86,12 @@
     // are the same record: nbn-api/routers/trade_votes.py.
     const ID = new URLSearchParams(location.search).get('id') || '';
     const list = document.getElementById('list');
+    const season = document.getElementById('season');
+    season.addEventListener('change', () => { limit = PAGE; render(); });
     const { esc: h } = NBN;
-    let trades = [];
+    // The league's whole trade history is here, so the list grows a page at a time.
+    const PAGE = 20;
+    let trades = [], limit = PAGE;
 
     const day = iso => new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 
@@ -107,6 +117,8 @@
       const label = choice === 'even' ? 'Even' : choice;
       const mine = me.name && t.votes[me.name] === choice;
       const who = Object.keys(t.votes).filter(m => t.votes[m] === choice).sort((a, b) => a.localeCompare(b));
+      const others = t.unlinked[choice] || 0;
+      if (others) who.push(who.length ? `and ${others} more` : `${others} without a linked account`);
       return `<div class="vote-row"${choice === 'even' ? '' : ` data-team="${h(choice)}"`}>
         ${t.open && me.name
           ? `<button class="ui-btn ui-btn--sm${mine ? ' ui-btn--primary' : ''}" aria-pressed="${!!mine}" data-txn="${h(t.txn_id)}" data-choice="${h(choice)}">${h(label)}</button>`
@@ -121,24 +133,28 @@
       const teams = t.sides.map(s => s.team);
       return `<section class="ui-card vote-trade">
         <div class="vote-head">
-          <h2><a href="/trades/?id=${encodeURIComponent(t.txn_id)}">Trade ${h(t.number)} · ${teams.map(h).join(' ⇄ ')}</a></h2>
-          <span class="vote-when">${day(t.opened_at)} · ${t.open ? `voting ends ${day(t.closes_at)}` : 'voting closed'}</span>
+          <h2><a href="/trades/?id=${encodeURIComponent(t.txn_id)}">Trade ${t.number ? `${h(t.number)} · ` : ''}${teams.map(h).join(' ⇄ ')}</a></h2>
+          <span class="vote-when">${day(t.opened_at)}, ${new Date(t.opened_at).getFullYear()} · ${t.open ? `voting ends ${day(t.closes_at)}` : 'voting closed'}</span>
         </div>
         <div class="teams">${t.sides.map(side).join('')}</div>
         <div class="vote-q">Who won?</div>
-        ${[...teams, 'even'].map(c => choiceRow(t, c)).join('')}
+        ${[...teams, ...(t.imported ? [] : ['even'])].map(c => choiceRow(t, c)).join('')}
         ${t.open && !me.name ? '<p class="vote-note">Sign in to vote.</p>' : ''}
       </section>`;
     }
 
     function render() {
-      const shown = ID ? trades.filter(t => t.txn_id === ID) : trades;
+      const all = ID ? trades.filter(t => t.txn_id === ID)
+        : trades.filter(t => !season.value || t.league_year === season.value);
+      const shown = all.slice(0, limit);
       list.innerHTML = (shown.map(trade).join('')
           || `<p class="ui-empty">${ID ? "There's no vote on this trade." : 'No votes yet. Voting opens with the next trade.'}</p>`)
+        + (all.length > limit ? `<button class="ui-btn" data-more>Show more (${all.length - limit} left)</button>` : '')
         + (ID ? '<p><a href="/trades/">All trade votes</a></p>' : '');
     }
 
     list.addEventListener('click', async e => {
+      if (e.target.closest('[data-more]')) { limit += PAGE; render(); return; }
       const b = e.target.closest('button[data-choice]');
       if (!b) return;
       b.disabled = true;
@@ -161,6 +177,9 @@
         const [res] = await Promise.all([fetch('/api/trade-votes'), loadMe()]);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         trades = await res.json();
+        const seasons = [...new Set(trades.map(t => t.league_year).filter(Boolean))].sort().reverse();
+        season.innerHTML = '<option value="">All seasons</option>' + seasons.map(s => `<option>${h(s)}</option>`).join('');
+        document.getElementById('filters').hidden = !!ID || seasons.length < 2;
         render();
       } catch (e) {
         list.innerHTML = `<p class="ui-empty">Trade votes couldn't be loaded. Try again in a minute.</p>`;
