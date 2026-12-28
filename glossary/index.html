@@ -41,6 +41,7 @@
     .gl-group { margin-bottom: var(--space-6); }
     .gl-group dl { margin: 0; }
     .gl-row { display: grid; grid-template-columns: 14rem minmax(0, 1fr); gap: 0.2rem var(--space-5); padding: var(--space-3) 0; border-top: 1px solid var(--border); }
+    .gl-row[hidden] { display: none; }
     .gl-row dt { font-weight: 600; color: var(--text-primary); scroll-margin-top: var(--space-6); }
     .gl-row dt:target { color: var(--accent); }
     .gl-aka { display: block; font-size: var(--text-sm); font-weight: 400; color: var(--text-muted); }
@@ -56,7 +57,7 @@
     <header class="ui-header">
       <div>
         <h1 class="ui-title">Cap Glossary</h1>
-        <p class="ui-subtitle">What the cap and contract terms mean, in plain words. The <a href="/rulebook/">rulebook</a> has the full rules, and <a href="/cap-settings/">League Settings</a> has this season’s figures.</p>
+        <p class="ui-subtitle">The <a href="/rulebook/">rulebook</a> has the full rules, and <a href="/cap-settings/">League Settings</a> has this season’s figures.</p>
       </div>
     </header>
     <input class="ui-input gl-find" id="gl-find" type="search" placeholder="Find a term" aria-label="Find a term" autocomplete="off">

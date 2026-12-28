@@ -31,7 +31,7 @@
     { id: 'dead-cap', group: 0, term: 'Dead cap', aka: ['Dead money'], rule: '5.2',
       def: 'Salary still owed to a player the team has released. It counts against the team until those seasons pass.' },
     { id: 'empty-roster-charge', group: 0, term: 'Empty roster charge', aka: [], rule: '2.1a',
-      def: 'A rookie-minimum salary charged for each open spot when a team has fewer than 12 standard players.' },
+      def: 'A rookie-minimum salary charged for each player a team is short of 12 on its standard roster.' },
 
     { id: 'exception', group: 1, term: 'Exception', aka: ['Cap exceptions'], rule: '3.2',
       def: 'A way to sign a player while over the salary cap. Each has its own salary and length limits, and can’t be added to cap room to make a bigger offer.' },
