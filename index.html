@@ -1910,8 +1910,9 @@
       const [[rotations, ovr], slugs, bios] = await Promise.all([loadFivesData(), rosterSlugs(team), rosterBios(team)]);
       const pool = slugs.filter(s => bios[s] && ['player', 'two-way'].includes(bios[s].type))
         .map(s => ({ slug: s, type: bios[s].type, name: bios[s].name || s, _posList: bios[s].pos || [], OVR: ovr[s] || 0 }));
-      const set = rotationFive(pool, rotations[team]);
-      return { set: !!set, five: set || computeStartingFive(pool.filter(p => p.type === 'player')) };
+      const std = pool.filter(p => p.type === 'player');
+      const set = rotationFive(pool, rotations[team], std);
+      return { set: !!set, five: set || computeStartingFive(std) };
     }
 
     // `wide`: the team card's Matchup tab, which has the room for full names

@@ -19,7 +19,7 @@
 //
 //   DEPTH_SLOTS           the five lineup slots, PG→C
 //   computeStartingFive   best legal one-player-per-slot assignment
-//   rotationFive          the team's saved starting five, or null
+//   rotationFive          the team's saved starting five, open slots filled, or null
 // =============================================================================
 
 const DEPTH_SLOTS = ['PG', 'SG', 'SF', 'PF', 'C'];
@@ -105,7 +105,12 @@ function computeStartingFive(players) {
 // no starter among `players`. Callers fall back to computeStartingFive on null.
 // Players match on `slug` (or `SLUG`). Unlike computeStartingFive, positions
 // are not checked: where a player starts is the team's call.
-function rotationFive(players, rotation) {
+//
+// A slot whose saved starter has left the roster goes to the best of `fillers`
+// at that position until the team saves a new rotation, and stays null only
+// when none is eligible. `fillers` is the pool the caller gives
+// computeStartingFive. nbn-api's discord._rotation_five is a port of this.
+function rotationFive(players, rotation, fillers = []) {
   if (!rotation) return null;
   const bySlug = new Map(players.map(p => [p.slug || p.SLUG, p]));
   const used = new Set();
@@ -115,5 +120,13 @@ function rotationFive(players, rotation) {
     used.add(p);
     return p;
   });
-  return five.some(Boolean) ? five : null;
+  if (!five.some(Boolean)) return null;
+  const open = DEPTH_SLOTS.filter((_, i) => !five[i]);
+  if (!open.length) return five;
+  const fill = computeStartingFive(fillers.filter(p => !used.has(p)).map(p => ({
+    OVR: p.OVR, _player: p,
+    _posList: (p._posList || []).filter(pos => open.includes(pos)),
+    _primary: p._primary || (p._posList || [])[0],
+  })));
+  return five.map((p, i) => p || (fill[i] ? fill[i]._player : null));
 }
