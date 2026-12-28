@@ -113,12 +113,8 @@
 
     async function loadItems() {
       // Signed in only: the API answers each member with the requests they may see.
+      // Don't filter again here: a second rule hid the committee's trades from admins.
       ITEMS = storedToken() ? await authedFetch('/api/trade-requests').catch(() => []) : [];
-      // Committee members see everything; a team member sees only their own trades.
-      if (!isTrc()) {
-        const mine = new Set(myTeams());
-        ITEMS = ITEMS.filter(i => i.parties.some(p => mine.has(p)));
-      }
       render();
     }
 
