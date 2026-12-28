@@ -117,6 +117,12 @@ stays if the API fails.
   game; a star missing from the box keeps his last 5.
 - **No games on the date:** it asks `/api/tonight?date=` for the `next`
   slate and shows that under "Next up", with this date's last night.
+- **Holidays.** `holiday` in the answer (`nbn-api/routers/holidays.py`, the one
+  list of days) puts a greeting and its art at the top of the count's column
+  and drifts the small pictures behind the matchup. On a holiday with no games
+  (Thanksgiving, Christmas Eve) today's greeting goes over the "Next up"
+  slate, never the next date's own holiday. The art is `icons/holidays/`: SVG
+  here, PNG on the Discord card, both written by `build/make_holiday_art.js`.
 - **The rail** moves only when someone moves it (swipe, Prev/Next, a dot);
   it doesn't advance by itself. A dot is a place the rail can stop, not a
   card, so the last few cards share the final dot. Next at the end goes back
