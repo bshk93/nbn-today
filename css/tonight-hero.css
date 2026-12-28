@@ -48,6 +48,24 @@
 .th-date { display: block; margin-top: var(--space-3); font-size: var(--text-md); letter-spacing: 0.12em; }
 .th-num, .th-unit, .th-name, .th-vs span { text-shadow: 0 0.06em 0.4em color-mix(in srgb, black 45%, transparent); }
 
+/* ── Holidays (nbn-api routers/holidays.py) ──
+   The greeting takes the count's place at the top of the column, and the
+   count drops to one line under it. */
+/* Capped, so a long greeting wraps instead of pushing the matchup down. */
+.th-holiday { max-width: 18rem; margin-bottom: var(--space-4); }
+.th-holiday-art { display: block; width: 7.5rem; height: 7.5rem; margin-bottom: var(--space-3); }
+.th-greeting { font-size: 3.2em; font-weight: 800; line-height: 0.95; text-shadow: 0 0.06em 0.4em color-mix(in srgb, black 45%, transparent); }
+.th-greeting b { display: block; color: var(--gold); font-weight: inherit; }
+/* The light themes' gold is a dark one meant for white pages, and the poster
+   is always the teams' own dark colours, so there the greeting is all white. */
+:root:is([data-theme="nbn-today-light"], [data-theme="lavender-rose"]) .th-greeting b { color: white; }
+.th-poster--holiday .th-num { display: inline; font-size: 2.2em; letter-spacing: 0; }
+.th-poster--holiday .th-unit { display: inline; margin-left: 0.25em; font-size: 2.2em; }
+.th-poster--holiday .th-unit br { display: none; }
+.th-bits { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.th-bits > span { position: absolute; left: var(--x); top: 0; height: 100%; width: var(--size); opacity: 0.4; }
+.th-bits img { position: absolute; top: var(--y); left: 0; width: 100%; transform: rotate(var(--turn)); }
+
 .th-feat {
   flex: 1 1 26rem; min-width: 0;
   display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: start;
@@ -90,6 +108,7 @@
   font-family: var(--font-display); font-size: var(--text-xl); font-weight: 800; line-height: 1;
   text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
+.th-name--long { font-size: var(--text-lg); line-height: 1.3; }   /* Antetokounmpo */
 .th-line { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 0.6em; margin-top: var(--space-1); font-size: var(--text-sm); }
 .th-line > span { white-space: nowrap; }
 .th-line b { font-family: var(--font-display); font-size: var(--text-lg); }
@@ -205,6 +224,10 @@
   .th-name, .th-line, .th-team { animation: th-rise 0.6s ease-out 0.35s both; }
   .th-vs span { animation: th-slam 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) 0.55s both; }
   .th-count { animation: th-rise 0.6s ease-out both; }
+  .th-holiday-art { animation: th-slam 0.6s cubic-bezier(0.3, 1.6, 0.5, 1) 0.2s both; }
+  /* The span is the poster's height, so its own 100% is the whole fall. */
+  .th-bits > span { animation: th-fall var(--dur) linear var(--from) infinite; }
+  .th-bits img { top: 0; }
   .th-hatch { animation: th-pan 14s linear infinite; }
   .th-live-dot::after {
     content: ''; position: absolute; inset: 0; border-radius: 50%; background: white;
@@ -225,6 +248,7 @@
 @keyframes th-rise { from { transform: translateY(1.2rem); opacity: 0; } }
 @keyframes th-slam { from { transform: scale(2.4); opacity: 0; } }
 @keyframes th-pan { to { background-position: 240px 0; } }
+@keyframes th-fall { from { transform: translateY(-3rem); } to { transform: translateY(100%); } }
 @keyframes th-ping { from { transform: scale(1); opacity: 0.8; } to { transform: scale(2.6); opacity: 0; } }
 @keyframes th-scroll { to { transform: translateX(-50%); } }
 @keyframes th-shine { from { background-position: 100% 0; } to { background-position: 0 0; } }
@@ -235,8 +259,13 @@
   .th-count { display: grid; grid-template-columns: auto 1fr; align-items: end; column-gap: var(--space-3); }
   .th-kicker, .th-date { grid-column: 1 / -1; }
   .th-cup-night { grid-column: 1 / -1; justify-self: start; }
+  .th-holiday { grid-column: 1 / -1; max-width: none; display: flex; align-items: center; gap: var(--space-3); margin-bottom: var(--space-3); }
+  .th-holiday-art { width: 5rem; height: 5rem; margin-bottom: 0; }
+  .th-greeting { font-size: 2.4em; }
+  .th-bits > span:nth-child(even) { display: none; }
   .th-num { font-size: 5.5em; }
   .th-unit { font-size: 1.7em; }
+  .th-poster--holiday .th-num, .th-poster--holiday .th-unit { font-size: 1.7em; margin-left: 0; }
   .th-feat { flex-basis: 100%; }
   .th-label { font-size: var(--text-sm); letter-spacing: 0.1em; }
   .th-face { width: 6rem; height: 6rem; border-width: 4px; }

@@ -2542,7 +2542,7 @@
         if (!t.next) return null;
         const nx = await tonightJson(t.next.date).catch(() => null);
         return nx && nx.games && nx.games.length
-          && TonightHero.mount(hero, nx, { previewHref: href, lastNight: t.last_night, label: 'Next up' }) ? nx : null;
+          && TonightHero.mount(hero, nx, { previewHref: href, lastNight: t.last_night, holiday: t.holiday || null, label: 'Next up' }) ? nx : null;
       }).catch(() => null).then(t => {
         hero.classList.remove('th-pending');
         if (!t) return plain();
