@@ -72,12 +72,11 @@
     .cl-fig > b > i { font-size: 0.5em; font-style: normal; margin-left: 0.25em; letter-spacing: 0.04em; }
     .cl-fig.long > b > span { font-size: 1.5em; }   /* 46.5 or 1024: room for the face */
     /* Head and neck only. The photo wears his real-life team's jersey, so the
-       bottom quarter hangs below the band and the mask fades the shoulders. */
+       bottom quarter hangs below the band and the mask fades the shoulders, not the neck. */
     .cl-face {
-      --h: 11.5rem; position: absolute; right: calc(var(--h) * -0.2); bottom: calc(var(--h) * -0.25);
+      --h: 11.5rem; position: absolute; right: calc(var(--h) * -0.2); bottom: calc(var(--h) * -0.285);
       height: var(--h); aspect-ratio: 600 / 436; object-fit: contain; object-position: bottom;
-      -webkit-mask-image: radial-gradient(ellipse 27% 56% at 50% 38%, black 72%, transparent), linear-gradient(black 64%, transparent 75%); -webkit-mask-composite: source-in;
-      mask-image: radial-gradient(ellipse 27% 56% at 50% 38%, black 72%, transparent), linear-gradient(black 64%, transparent 75%); mask-composite: intersect;
+      -webkit-mask-image: radial-gradient(ellipse 26% 52% at 50% 36%, black 88%, transparent); mask-image: radial-gradient(ellipse 26% 52% at 50% 36%, black 88%, transparent);
     }
 
     .cl-info { padding: var(--space-3) var(--space-4) var(--space-4); min-width: 0; }
@@ -130,7 +129,7 @@
     .cl-back { margin: 0 0 var(--space-4); font-size: var(--text-sm); }
     .dt-hero { position: relative; overflow: hidden; display: flex; align-items: flex-end; justify-content: space-between; gap: var(--space-4); margin-top: var(--space-4); padding: var(--space-5) 0 0 var(--space-5); min-height: 17rem; color: white; background: var(--team-primary); border-bottom: 5px solid var(--team-accent); }
     .dt-hero .cl-mark { width: 30rem; height: 30rem; }
-    .dt-hero .cl-face { --h: 21rem; position: relative; right: auto; bottom: auto; flex: none; margin: 0 -2rem calc(var(--h) * -0.25) calc(var(--h) * -0.3); }
+    .dt-hero .cl-face { --h: 21rem; position: relative; right: auto; bottom: auto; flex: none; margin: 0 -2rem calc(var(--h) * -0.285) calc(var(--h) * -0.3); }
     .dt-main { position: relative; padding-bottom: var(--space-5); min-width: 0; }
     .dt-main > p { margin: 0; font-size: var(--text-base); }
     .dt-main h2 { font-family: var(--font-display); font-size: var(--text-2xl); font-weight: 700; line-height: 1; text-transform: uppercase; margin: var(--space-2) 0 var(--space-3); }
@@ -182,7 +181,10 @@
       .cl-poster--1 .cl-info { padding: var(--space-3) var(--space-4) var(--space-4); }
       .cl-poster--1 .cl-name { font-size: var(--text-lg); }
       .dt-hero { padding: var(--space-4) 0 0 var(--space-4); min-height: 0; }
-      .dt-hero .cl-face { --h: 10rem; position: absolute; right: calc(var(--h) * -0.22); top: 0; margin: 0; }
+      .dt-hero .cl-face { --h: 10rem; position: absolute; right: calc(var(--h) * -0.22); top: 0; margin: 0;
+        /* No band under the neck here, so it needs a bottom edge of its own. */
+        -webkit-mask-image: radial-gradient(ellipse 26% 52% at 50% 36%, black 88%, transparent), linear-gradient(black 70%, transparent 76%); -webkit-mask-composite: source-in;
+        mask-image: radial-gradient(ellipse 26% 52% at 50% 36%, black 88%, transparent), linear-gradient(black 70%, transparent 76%); mask-composite: intersect; }
       .sr-side img { width: 2.75rem; height: 2.75rem; }
       .dt-main > p:first-child, .dt-main h2 { padding-right: 8.5rem; }
       .dt-main { padding-right: var(--space-4); }
