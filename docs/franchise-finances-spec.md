@@ -655,6 +655,15 @@ on `/standings`, its price −7.7%; every other team moved between −2.6% and
 +2.2%. Nobody's odds of making the playoffs changed. Refit it when a
 postseason is added.
 
+**fv12, 2026-12-27: bench pay is a mean, not a median.** The UTA/BOS trade
+(Irving) took CLE, TOR and PHX down 8%, and none of them were in it. A later
+season's empty roster spots are filled at what the league's 6th to 8th men earn
+(`replacement`), which was their median salary. It sat at a gap, and the trade
+moved it from ¥8M to ¥9M, for every spot on every team, with tax on top for the
+teams over the line. It is now the mean of the middle half: ¥7.86M to ¥8.04M.
+The same day's moves: CLE −8.2% → −1.9%, TOR −7.7% → −0.9%, PHX −7.6% → −1.4%,
+BOS +4.9% → +2.8%, UTA −3.9% → −5.4%. The season's rows were rebuilt.
+
 ## Open
 
 - The constants above are first guesses. Tune them against the sanity checks
