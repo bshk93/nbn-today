@@ -1,4 +1,5 @@
 [
+  { "version": "0.27.70", "date": "2026-12-29", "changes": ["Tradeblock on Discord: one live board of every team's block, with position, OVR, salary and notes. A fresh one goes up at 11am ET each day and it updates within about a minute of any change, trades and releases included.", "Trade hub: the Post to Discord button is gone from Your desk. Your changes reach the board on their own."] },
   { "version": "0.27.69", "date": "2026-12-28", "changes": ["Two-way contracts: the 3-year experience limit now covers every season of the deal, so a player with 3 years can only sign for one (§ 2.2). Pete Nance (SAS) and Sharife Cooper (BKN) now run through 26-27 only."] },
   { "version": "0.27.68", "date": "2026-12-28", "changes": ["News: an article's byline can say how it was written, like \"Nelson (via Claude)\"."] },
   { "version": "0.27.67", "date": "2026-12-28", "changes": ["Trade Votes: the league's votes on past trades are in, and a ⚖️ reaction on an old post counts as a vote for Even."] },
