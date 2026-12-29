@@ -28,7 +28,8 @@
     ['/rookie-scale/',  '/cap-settings/#rookie-scale', ''],
     ['/invest/fair/',   '/finances/',                'search'],
     ['/nbyen-economy/', '/nbyen/',                   ''],
-    ['/nbnfl/CIN/',     '/nbnfl/',                   ''],
+    ['/nbnfl/',         'https://nfl.nbn.today/',    ''],
+    ['/nbnfl/CIN/',     'https://nfl.nbn.today/',    ''],
   ];
   for (const [k, v] of Object.entries(STAT_HIGHS)) TABLE.push([`/stats/highs/${k}/`, `/stats/highs/?stat=${v}`, 'hash']);
   for (const [k, v] of Object.entries(STAT_TOTALS)) TABLE.push([`/stats/totals/${k}/`, `/stats/totals/?stat=${v}`, 'hash']);

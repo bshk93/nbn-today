@@ -25,7 +25,8 @@ const CASES = [
   ['/rookie-scale/', '', '', '/cap-settings/#rookie-scale'],
   ['/invest/fair/', '?team=ATL', '', '/finances/?team=ATL'],
   ['/nbyen-economy/', '', '', '/nbyen/'],
-  ['/nbnfl/CIN/', '', '', '/nbnfl/'],
+  ['/nbnfl/', '', '', 'https://nfl.nbn.today/'],
+  ['/nbnfl/CIN/', '', '', 'https://nfl.nbn.today/'],
   ['/players/curry', '', '', null],
   ['/', '', '', null],
 ];

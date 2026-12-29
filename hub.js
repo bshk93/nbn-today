@@ -30,16 +30,6 @@
       const c = d.categories.find(x => x.key === 'GMSC'), r = c && c.rows[0];
       return r && [Number(r.value).toFixed(1), `best game score, ${name(r.player)}`];
     },
-    '/nbnfl/': async () => {
-      const all = await get('/api/nbnfl/games');
-      const season = Math.max(...all.map(g => g.season));
-      const rec = { W: 0, L: 0, T: 0 };
-      all.filter(g => g.season === season).forEach(g => {
-        const d = (g.home_score - g.away_score) * (g.home === 'CIN' ? 1 : -1);
-        rec[d > 0 ? 'W' : d < 0 ? 'L' : 'T']++;
-      });
-      return [`${rec.W}–${rec.L}${rec.T ? `–${rec.T}` : ''}`, `Bengals, ${season}`];
-    },
     '/members/': async () => [(await get('/api/members/public')).filter(m => m.tenures.some(t => !t.end)).length, 'on a team now'],
     '/join/': async () => {
       const owned = new Set((await get('/api/members/public')).flatMap(m => m.tenures)
