@@ -830,6 +830,30 @@ const coachingConfigReady = new Promise(resolve => {
   .tn-subnav button { white-space: nowrap; }
   #history section[data-sub].sub-off { display: none !important; }
   #office [data-osub].sub-off { display: none !important; }
+  #office-subnav > [hidden] { display: none; }
+  /* Front Office's Trade Block and Staffing (renderTradeBlockTab, renderStaffingTab). */
+  .tb-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-4); }
+  .tb-head .section-title { margin-bottom: 0; }
+  .tb-stand { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); margin: var(--space-4) 0; font-size: var(--text-sm); color: var(--text-secondary); }
+  .tb-stand-label { font-weight: 700; color: var(--text-primary); }
+  .tb-save { font-size: var(--text-xs); color: var(--text-muted); margin-left: auto; }
+  .tb-save.err { color: var(--danger); }
+  .tb-table select { min-width: 8.5rem; }
+  .tb-table .ui-input { width: 100%; min-width: 12rem; }
+  .tb-table td.num, .tb-table th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .tb-list { list-style: none; padding: 0; margin: 0 0 var(--space-5); border-top: 1px solid var(--border); }
+  .tb-list li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.3rem 0.6rem; padding: 0.55rem 0; border-bottom: 1px solid var(--border-subtle, var(--border)); font-size: var(--text-sm); }
+  .tb-list li .tb-note { color: var(--text-muted); flex-basis: 100%; }
+  .tb-list li a { font-weight: 600; color: var(--text-primary); text-decoration: none; }
+  .tb-list li a:hover { color: var(--accent-light); text-decoration: underline; }
+  .tb-h3 { font-size: var(--text-sm); font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); margin: var(--space-5) 0 var(--space-2); }
+  .tb-empty { color: var(--text-muted); font-size: var(--text-sm); }
+  .staff-form { display: flex; flex-direction: column; gap: var(--space-3); max-width: 34rem; }
+  .staff-form .staff-roles { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); font-size: var(--text-sm); }
+  .staff-form label { display: inline-flex; align-items: center; gap: 0.4rem; }
+  .staff-form .staff-actions { display: flex; align-items: center; gap: var(--space-3); }
+  .staff-open { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-bottom: var(--space-2); }
+  .tn-hiring { border-color: var(--gold); color: var(--gold); }
   .tn-owner li.none { color: var(--text-muted); }
   .tn-owner li a { color: var(--text-primary); text-decoration: none; }
   .tn-owner li a:hover { color: var(--accent-light); text-decoration: underline; }
@@ -1677,6 +1701,7 @@ document.body.innerHTML = `
         <div class="tn-hero-btns">
           <a class="tn-share" id="hero-trade" href="/trade/?with=${abbr}" title="Open the trade workbench with your team and this one" hidden>Trade</a>
           <a class="tn-share" href="/teams/compare/?a=${abbr}" title="Compare this team with another">Compare</a>
+          <a class="tn-share tn-hiring" id="hero-hiring" href="#staffing" hidden>Hiring</a>
           <a class="tn-share" id="hero-notify" href="/teams/notifications/?team=${abbr}" title="What the bot posts in this front office's Discord thread" hidden>Notifications</a>
           <button type="button" class="tn-share" id="team-share-btn" title="Share this team">Share</button>
         </div>
@@ -1843,8 +1868,8 @@ document.body.innerHTML = `
 
     <section class="tn-section" id="office" hidden>
       <h2 class="tn-h2">Front Office</h2>
-      <div class="ui-segmented tn-subnav" id="office-subnav" role="group" aria-label="Front Office" hidden>
-        <button type="button" data-osub="coaching">Coaching</button><button type="button" data-osub="irl">IRL</button>
+      <div class="ui-segmented tn-subnav" id="office-subnav" role="group" aria-label="Front Office">
+        <button type="button" data-osub="coaching" hidden>Coaching</button><button type="button" data-osub="tradeblock">Trade Block</button><button type="button" data-osub="staffing">Staffing</button><button type="button" data-osub="irl">IRL</button>
       </div>
       <div class="tab-panel" id="tab-coaching" data-osub="coaching" hidden>
       <section>
@@ -1885,6 +1910,17 @@ document.body.innerHTML = `
         </div>
       </section>
       </div>
+      <section data-osub="tradeblock" id="tab-tradeblock">
+        <div class="tb-head">
+          <h2 class="section-title">Trade Block</h2>
+          <a class="ui-btn ui-btn--sm" id="tb-full" href="/trade/#teams">Open in the trade hub</a>
+        </div>
+        <div id="tb-wrap"><div class="status">Loading…</div></div>
+      </section>
+      <section data-osub="staffing" id="tab-staffing">
+        <h2 class="section-title">Staffing</h2>
+        <div id="staffing-wrap"><div class="status">Loading…</div></div>
+      </section>
       <section data-osub="irl">
         <h2 class="section-title">IRL</h2>
         <p class="section-sub">This roster's real NBA games and injury news, kept apart from NBN's own stats.</p>
@@ -1956,12 +1992,13 @@ function showSub(name) {
   subnav.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.sub === name)));
   document.querySelectorAll('#history section[data-sub]').forEach(sec => sec.classList.toggle('sub-off', sec.dataset.sub !== name));
 }
-// Front Office's sub-tabs, Coaching and IRL. A visitor sees only IRL, so the
-// bar shows only once Coaching does (the team's own staff).
+// Front Office's sub-tabs: Coaching, Trade Block, Staffing and IRL. Coaching
+// is the team's own staff only; everyone else opens on the Trade Block.
+const OFFICE_SUBS = ['coaching', 'tradeblock', 'staffing', 'irl'];
 function showOfficeSub(name) {
   const coaching = !document.getElementById('tab-coaching').hidden;
-  if (!coaching) name = 'irl';
-  document.getElementById('office-subnav').hidden = !coaching;
+  document.querySelector('#office-subnav [data-osub="coaching"]').hidden = !coaching;
+  if (!OFFICE_SUBS.includes(name) || (name === 'coaching' && !coaching)) name = 'tradeblock';
   document.querySelectorAll('#office-subnav button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.osub === name)));
   document.querySelectorAll('#office [data-osub]:not(button)').forEach(el => el.classList.toggle('sub-off', el.dataset.osub !== name));
 }
@@ -1994,7 +2031,7 @@ function goToSection(name, smooth) {
   const sec = el && el.closest('.tn-section');
   if (!sec || (el !== sec && el.hidden)) return false;
   showSection(sec);
-  if (name === 'coaching' || name === 'irl') { showOfficeSub(name); }
+  if (OFFICE_SUBS.includes(name)) showOfficeSub(name);
   const nav = document.getElementById('tn-nav');
   // A section's first panel (#schedule, #franchise) opens the tab from its
   // top; only a panel further in (#draft, #coaching) scrolls to itself.
@@ -2029,7 +2066,7 @@ document.querySelectorAll('#tn-nav a').forEach(a => a.addEventListener('click', 
 }));
 document.querySelector('#tn-nav a[href="#season"]')?.classList.add('on');
 showSub('franchise');
-showOfficeSub('irl');
+showOfficeSub('tradeblock');
 document.querySelectorAll('#office-subnav button').forEach(b => b.addEventListener('click', () => {
   showOfficeSub(b.dataset.osub);
   history.replaceState(null, '', '#' + b.dataset.osub);
@@ -6048,6 +6085,250 @@ function renderOfferSheetBanner(offers) {
 // card's one request) plus the bios and OVRs the page already loaded. The
 // cap figures are cap history's, computed by the API's own helpers, so this
 // does no cap math.
+// ── Front Office: Trade Block and Staffing ───────────────────────────────────
+// The Trade Block tab is the quick version of /trade's desk: each player's
+// stance and note, and the team's direction. One player is saved at a time
+// (PUT/DELETE /api/trading-block/{team}/player|off-limits/{slug}), so it can
+// never wipe what the desk saved. Picks and what the team wants back stay on
+// /trade. A visitor sees what is listed, read-only.
+const TB_STANCES = [['', 'Not listed'], ['listening', 'Listening'], ['shopping', 'Shopping'], ['off_limits', 'Off limits']];
+const TB_DIRECTIONS = { buying: 'Buying', retooling: 'Retooling', selling: 'Selling' };
+const TB_CHIP = { shopping: 'ui-chip ui-chip--accent', listening: 'ui-chip', off_limits: 'ui-chip ui-chip--danger' };
+
+function renderTradeBlockTab({ abbr, block, biosData, rosterRows, currentOvr, attributesData }) {
+  const wrap = document.getElementById('tb-wrap');
+  const canEdit = canEditTradeBlock(abbr);
+  document.getElementById('tb-full').href = canEdit ? '/trade/#desk' : '/trade/#teams';
+  document.getElementById('tb-full').textContent = canEdit ? 'Open the full desk' : 'Open in the trade hub';
+  block = block || {};
+  const listed = block.players || [];
+  const off = (block.off_limits && block.off_limits.players) || [];
+  const picks = block.picks || [];
+  const motive = block.motive || null;
+
+  // Display name (lowercased, as the API matches) -> {stance, notes}.
+  const byName = new Map();
+  listed.forEach(e => byName.set((e.player || '').toLowerCase(), { stance: e.stance || 'listening', notes: e.notes || '' }));
+  off.forEach(e => byName.set((e.player || '').toLowerCase(), { stance: 'off_limits', notes: e.notes || '' }));
+  const players = rosterRows
+    .map(r => r.SLUG && biosData[r.SLUG] ? { slug: r.SLUG, bio: biosData[r.SLUG] } : null)
+    .filter(p => p && p.bio.type !== 'dead')
+    .map(p => ({ ...p, name: displayNameFromBio(p.bio.name || p.slug), ovr: currentOvr[p.slug] ?? null,
+      pos: primaryPos(p.bio, attributesData[p.slug]),
+      state: byName.get(blockNameFor(p.bio).toLowerCase()) || { stance: '', notes: '' } }))
+    .sort((a, b) => (b.ovr ?? 0) - (a.ovr ?? 0));
+  const pickLabel = p => `${p.year} ${p.round}${p.team && p.team !== 'Own' && p.team !== abbr ? ` (from ${p.team})` : ''}`;
+
+  wrap.replaceChildren();
+  if (!canEdit) {
+    const stand = document.createElement('div');
+    stand.className = 'tb-stand';
+    if (motive && (motive.direction || motive.note)) {
+      if (motive.direction) {
+        const c = document.createElement('span'); c.className = 'ui-chip ui-chip--accent';
+        c.textContent = TB_DIRECTIONS[motive.direction] || motive.direction;
+        stand.append(c);
+      }
+      if (motive.note) { const n = document.createElement('span'); n.textContent = motive.note; stand.append(n); }
+      wrap.append(stand);
+    }
+    const section = (title, rows) => {
+      if (!rows.length) return;
+      const h = document.createElement('h3'); h.className = 'tb-h3'; h.textContent = title;
+      const ul = document.createElement('ul'); ul.className = 'tb-list';
+      rows.forEach(({ link, label, stance, notes }) => {
+        const li = document.createElement('li');
+        const name = link ? document.createElement('a') : document.createElement('span');
+        if (link) name.href = link;
+        name.textContent = label;
+        const chip = document.createElement('span'); chip.className = TB_CHIP[stance] || 'ui-chip';
+        chip.textContent = (TB_STANCES.find(s => s[0] === stance) || [, ''])[1];
+        li.append(name, chip);
+        if (notes) { const n = document.createElement('span'); n.className = 'tb-note'; n.textContent = notes; li.append(n); }
+        ul.append(li);
+      });
+      wrap.append(h, ul);
+    };
+    const playerRow = p => ({ link: `/players/?p=${encodeURIComponent(p.slug)}`, label: p.name, ...p.state });
+    section('Available', players.filter(p => p.state.stance && p.state.stance !== 'off_limits').map(playerRow));
+    section('Picks', picks.map(p => ({ label: pickLabel(p), stance: p.stance || 'listening', notes: p.notes || '' })));
+    section('Off limits', players.filter(p => p.state.stance === 'off_limits').map(playerRow));
+    if (!wrap.querySelector('.tb-list')) {
+      const e = document.createElement('p'); e.className = 'tb-empty'; e.textContent = 'Nothing on the block.';
+      wrap.append(e);
+    }
+    return;
+  }
+
+  // The team's own front office (or an admin): edit in place.
+  const stand = document.createElement('div');
+  stand.className = 'tb-stand';
+  const label = document.createElement('span'); label.className = 'tb-stand-label'; label.textContent = 'Direction';
+  const seg = document.createElement('div');
+  seg.className = 'ui-segmented'; seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', 'Direction');
+  const save = document.createElement('span');
+  save.className = 'tb-save'; save.setAttribute('role', 'status');
+  save.textContent = 'Changes save as you make them';
+  const said = (text, err) => { save.textContent = text; save.classList.toggle('err', !!err); };
+  let current = (motive && motive.direction) || null;
+  const drawSeg = () => seg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.v || null) === current)));
+  [['', 'Not set'], ...Object.entries(TB_DIRECTIONS)].forEach(([v, text]) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.dataset.v = v; b.textContent = text;
+    b.addEventListener('click', () => {
+      const was = current;
+      current = v || null;
+      drawSeg();
+      said('Saving…');
+      withToken(async token => {
+        try {
+          // The motive PUT replaces it whole, so send back what /trade set too.
+          const m = block.motive || {};
+          const res = await apiFetch(`/api/trading-block/${abbr}/motive`, { method: 'PUT', body: JSON.stringify({
+            direction: current, salary: m.salary || null, wants_positions: m.wants_positions || [],
+            wants_assets: m.wants_assets || [], note: m.note || '' }) }, token);
+          block.motive = res.motive;
+          said('Saved');
+        } catch (e) { current = was; drawSeg(); said(e.message || 'Couldn’t save', true); }
+      });
+    });
+    seg.append(b);
+  });
+  drawSeg();
+  stand.append(label, seg, save);
+
+  const tw = document.createElement('div'); tw.className = 'ui-table-wrap';
+  const table = document.createElement('table'); table.className = 'ui-table tb-table';
+  table.innerHTML = '<thead><tr><th>Player</th><th>Pos</th><th class="num">OVR</th><th>Stance</th><th>Note</th></tr></thead>';
+  const tbody = table.createTBody();
+  players.forEach(p => {
+    const tr = tbody.insertRow();
+    const tdN = tr.insertCell();
+    const a = document.createElement('a'); a.href = `/players/?p=${encodeURIComponent(p.slug)}`; a.textContent = p.name;
+    tdN.append(a);
+    tr.insertCell().textContent = p.pos;
+    const tdO = tr.insertCell(); tdO.className = 'num'; tdO.textContent = p.ovr ?? '—';
+    const sel = document.createElement('select');
+    sel.className = 'ui-select';
+    sel.setAttribute('aria-label', `Stance for ${p.name}`);
+    TB_STANCES.forEach(([v, text]) => { const o = new Option(text, v); o.selected = v === p.state.stance; sel.add(o); });
+    tr.insertCell().append(sel);
+    const note = document.createElement('input');
+    note.className = 'ui-input'; note.type = 'text'; note.maxLength = 120;
+    note.placeholder = 'Note for other teams';
+    note.setAttribute('aria-label', `Note on ${p.name}`);
+    note.value = p.state.notes;
+    note.disabled = !p.state.stance;
+    tr.insertCell().append(note);
+
+    const write = (stance, notes) => {
+      const prev = { ...p.state };
+      p.state = { stance, notes };
+      note.disabled = !stance;
+      said('Saving…');
+      withToken(async token => {
+        try {
+          const slug = encodeURIComponent(p.slug);
+          if (!stance) await apiFetch(`/api/trading-block/${abbr}/player/${slug}`, { method: 'DELETE' }, token);
+          else if (stance === 'off_limits') await apiFetch(`/api/trading-block/${abbr}/off-limits/${slug}`, { method: 'PUT', body: JSON.stringify({ notes }) }, token);
+          else await apiFetch(`/api/trading-block/${abbr}/player/${slug}`, { method: 'PUT', body: JSON.stringify({ stance, notes }) }, token);
+          said(`Saved ${p.name}`);
+        } catch (e) {
+          p.state = prev; sel.value = prev.stance; note.value = prev.notes; note.disabled = !prev.stance;
+          said(e.message || 'Couldn’t save', true);
+        }
+      });
+    };
+    sel.addEventListener('change', () => write(sel.value, note.value.trim()));
+    note.addEventListener('change', () => { if (p.state.stance) write(p.state.stance, note.value.trim()); });
+  });
+  tw.append(table);
+  wrap.append(stand, tw);
+
+  const pk = document.createElement('p');
+  pk.className = 'tb-empty';
+  pk.textContent = picks.length
+    ? `Picks on the block: ${picks.map(pickLabel).join(', ')}. Picks, payroll and what you want back are on the full desk.`
+    : 'Picks, payroll and what you want back are on the full desk.';
+  wrap.append(pk);
+}
+
+const STAFF_ROLES = [['gm', 'General Manager'], ['coach', 'Coach']];
+const staffingText = entry => STAFF_ROLES.filter(([k]) => entry && entry[k]).map(([, l]) => l);
+
+function renderHiringChip(entry) {
+  const chip = document.getElementById('hero-hiring');
+  const roles = staffingText(entry);
+  chip.hidden = !roles.length;
+  chip.title = roles.length ? `Hiring: ${roles.join(' and ')}` : '';
+}
+
+// Staffing: a team marks itself as hiring a GM or a coach, with a note. A
+// notice only; it changes no one's tenure. Everyone can see it.
+function renderStaffingTab(abbr, entry, owners) {
+  const wrap = document.getElementById('staffing-wrap');
+  renderHiringChip(entry);
+  wrap.replaceChildren();
+  const roles = staffingText(entry);
+  if (!canEditTradeBlock(abbr)) {
+    if (!roles.length) {
+      const p = document.createElement('p'); p.className = 'tb-empty'; p.textContent = 'Not hiring right now.';
+      wrap.append(p);
+      return;
+    }
+    const open = document.createElement('div'); open.className = 'staff-open';
+    roles.forEach(r => { const c = document.createElement('span'); c.className = 'ui-chip ui-chip--warning'; c.textContent = `Hiring: ${r}`; open.append(c); });
+    wrap.append(open);
+    if (entry.note) { const n = document.createElement('p'); n.textContent = entry.note; wrap.append(n); }
+    if (owners.length) {
+      const c = document.createElement('p'); c.className = 'tb-empty';
+      c.textContent = `Interested? Message ${owners.join(' or ')}.`;
+      wrap.append(c);
+    }
+    return;
+  }
+
+  const form = document.createElement('form');
+  form.className = 'staff-form';
+  const intro = document.createElement('p'); intro.className = 'tb-empty';
+  intro.textContent = 'Mark an opening and it shows on this page for everyone. It hires no one by itself.';
+  const boxes = document.createElement('div'); boxes.className = 'staff-roles';
+  const checks = {};
+  STAFF_ROLES.forEach(([k, l]) => {
+    const lab = document.createElement('label');
+    const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = !!(entry && entry[k]);
+    checks[k] = cb;
+    lab.append(cb, document.createTextNode(`Hiring a ${l}`));
+    boxes.append(lab);
+  });
+  const note = document.createElement('textarea');
+  note.className = 'ui-textarea'; note.rows = 3; note.maxLength = 300;
+  note.placeholder = 'What you’re looking for, and how to reach you (optional)';
+  note.setAttribute('aria-label', 'Note on the opening');
+  note.value = (entry && entry.note) || '';
+  const actions = document.createElement('div'); actions.className = 'staff-actions';
+  const btn = document.createElement('button'); btn.type = 'submit'; btn.className = 'ui-btn ui-btn--primary ui-btn--sm'; btn.textContent = 'Save';
+  const status = document.createElement('span'); status.className = 'tb-save'; status.setAttribute('role', 'status');
+  status.style.marginLeft = '0';
+  actions.append(btn, status);
+  form.append(intro, boxes, note, actions);
+  form.addEventListener('submit', e => {
+    e.preventDefault();
+    btn.disabled = true; status.textContent = 'Saving…'; status.classList.remove('err');
+    withToken(async token => {
+      try {
+        const res = await apiFetch(`/api/staffing/${abbr}`, { method: 'PUT', body: JSON.stringify({
+          gm: checks.gm.checked, coach: checks.coach.checked, note: note.value }) }, token);
+        renderHiringChip(res.staffing);
+        note.value = (res.staffing && res.staffing.note) || '';
+        status.textContent = res.staffing ? 'Saved. The opening shows on this page.' : 'Saved. Not hiring.';
+      } catch (err) { status.textContent = err.message || 'Couldn’t save'; status.classList.add('err'); }
+      btn.disabled = false;
+    });
+  });
+  wrap.append(form);
+}
+
 const _etDate = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' });
 const _shortDay = d => new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' });
 const _ordinal = n => n + (['th', 'st', 'nd', 'rd'][(n % 100 - 20) % 10] || ['th', 'st', 'nd', 'rd'][n % 100] || 'th');
@@ -10517,7 +10798,7 @@ function buildHistoricalRoster(allSeasons, teamAbbr, season) {
 
   // Only what the Roster tab and the header need. The other tabs fetch their
   // own data the first time they're opened (whenTabShown).
-  const [sr, pr, rr, pkr, biosr, capr, psr, ovrr, tsr, dcr, allpkr, memr, gamesr, lyr, authr, ter, attrr, blockr, offersr, poextr, coachr, rotr, gsr, birdr, injr] = await Promise.allSettled([
+  const [sr, pr, rr, pkr, biosr, capr, psr, ovrr, tsr, dcr, allpkr, memr, gamesr, lyr, authr, ter, attrr, blockr, offersr, poextr, coachr, rotr, gsr, birdr, injr, staffr] = await Promise.allSettled([
     fetch(`/data/${slug}-seasons.csv`).then(r => { if (!r.ok) throw r; return r.text(); }),
     fetch(`/data/${slug}-players.csv`).then(r => { if (!r.ok) throw r; return r.text(); }),
     fetch(`/data/${slug}-roster.csv`).then(r => { if (!r.ok) throw r; return r.text(); }),
@@ -10543,6 +10824,7 @@ function buildHistoricalRoster(allSeasons, teamAbbr, season) {
     fetch('/api/game-starters/counts').then(r => r.ok ? r.json() : null),
     fetch(`/api/bird-rights?team=${abbr}`).then(r => r.ok ? r.json() : null),
     fetch('/api/injuries').then(r => r.ok ? r.json() : null),
+    fetch('/api/staffing').then(r => r.ok ? r.json() : {}),
   ]);
 
   await namesReady;
@@ -10583,7 +10865,8 @@ function buildHistoricalRoster(allSeasons, teamAbbr, season) {
   document.getElementById('hero-trade').hidden = !canStartTrade() || AUTH_ROLES.includes(abbr.toLowerCase());
   if (canViewCoachingSettings(abbr)) {
     document.getElementById('tab-coaching').hidden = false;
-    showOfficeSub(location.hash === '#irl' ? 'irl' : 'coaching');
+    const sub = location.hash.slice(1);
+    showOfficeSub(OFFICE_SUBS.includes(sub) ? sub : 'coaching');
     watchPanel(document.getElementById('tab-coaching'));
     if (location.hash === '#coaching' || location.hash === '#coaching-history') goToSection(location.hash.slice(1));
   }
@@ -10632,6 +10915,11 @@ function buildHistoricalRoster(allSeasons, teamAbbr, season) {
   }));
   const currentRosterRowsParsed = rr.status === 'fulfilled' ? parseCSV(rr.value) : [];
   const currentSlugs = computeCurrentSlugSet(currentRosterRowsParsed);
+  const rawBlock = (blockr.status === 'fulfilled' ? blockr.value : {})[abbr];
+  renderTradeBlockTab({ abbr, block: Array.isArray(rawBlock) ? { players: rawBlock } : rawBlock,
+    biosData, rosterRows: currentRosterRowsParsed, currentOvr, attributesData });
+  const owners = membersData.filter(m => (m.tenures || []).some(t => t.team === abbr && t.position === 'owner' && t.end === null)).map(m => m.name);
+  renderStaffingTab(abbr, (staffr.status === 'fulfilled' && staffr.value || {})[abbr] || null, owners);
 
   let seasonRows = [];
   if (sr.status === 'fulfilled') {

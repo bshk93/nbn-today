@@ -258,6 +258,7 @@ Where to start for a change. Each row names the files and symbols to open; **the
 | Change the stats committee dashboard (the day-by-day box score worklist, screenshot upload, the day's VOD link, build health) | `committees/stats/index.html`, `nbn-api/routers/boxscore_shots.py`, `tests/frontend/run.js` |
 | Change the committees index | `committees/index.html`, `cap-health.js` |
 | Change edit mode behavior | `enterEditMode`, `setupEditable` in `teams/team.js` |
+| Change the team page's Front Office Trade Block or Staffing tab (stance and note per player, direction; hiring a GM or coach) | `renderTradeBlockTab`, `renderStaffingTab` in `teams/team.js`, `nbn-api/routers/staffing.py` |
 | Change the Roster Settings section (jersey #, secondary position, player minutes) | `setupTeamSettingsTab` in `teams/team.js`, `nbn-api/routers/coaching_settings.py`, `docs/pages.md` |
 | Change the archetype radar (axes, archetypes, tiers) on a player or team page | `radar.js`, `players/index.html`, `teams/team.js` |
 | Change the single-game highs page (categories, feats, floors, filters) | `nbn-api/routers/game_highs.py`, `tests/test_game_highs.py`, `stats/highs/index.html` |
@@ -433,6 +434,7 @@ The token itself never enters the cookie, which is what makes a session revocabl
 |---|---|---|
 | `GET /api/trading-block` | Public | Returns `{ "ATL": {players: [{player, notes, stance, added_at, snoozed_until?}], picks: [...], off_limits: {players, picks}, motive}, … }` for all 30 teams |
 | `PUT /api/trading-block/{team}` | Team role or admin | Replaces that team's block; body is `{players: [{player, notes, stance}], picks, off_limits?}`. `added_at` and `snoozed_until` are server-set and kept across saves; leaving out `off_limits` keeps what is stored |
+| `PUT /api/trading-block/{team}/off-limits/{slug}` | Team role or admin | One player off limits, the rest untouched (the team page's Trade Block tab). Clearing it is `DELETE …/player/{slug}` |
 | `PUT /api/trading-block/{team}/motive` | Team role or admin | `{direction: buying\|retooling\|selling\|null, salary: take_on\|shed\|null, wants_positions: [PG..C], wants_assets: [picks\|young\|vets\|expiring\|cap_relief], note}`; all unset clears it |
 
 A listed asset's `stance` is `shopping` or `listening` (the default; old entries read as it). Off-limits assets are **not** a stance on a listed entry: they live in `off_limits`, so everything that reads `players`/`picks` as "available" (the stale-block nudge, the Discord board, the team page's on-block badge) never sees them. An asset can't be in both (422). `/trade`'s desk sets all three; it is the one page that edits a whole block (`/tradeblock` was retired into it 2026-12-16 and redirects there).

@@ -77,6 +77,7 @@ const PAGES = [
   { path: '/teams/UTA/#cap',          selector: '.cc svg path',   min: 1, what: 'the salary-by-day chart' },
   { path: '/teams/UTA/',              selector: '#season-grid .tn-card', min: 4, what: 'the season grid (form, standings, leaders, fives)' },
   { path: '/teams/UTA/',              selector: '#starter-cards .tn-pc', min: 5, what: 'the five starter cards' },
+  { path: '/teams/UTA/#tradeblock',  selector: '#tb-wrap .tb-list li, #tb-wrap .tb-empty', min: 1, what: 'the Front Office trade block' },
   { path: '/h2h/',                    selector: 'table tbody tr',  min: 30, what: 'the head-to-head matrix' },
   { path: '/hof/',                    selector: 'table tbody tr',  min: 100, what: 'the HOF board' },
   { path: '/stats/highs/',            selector: 'table tbody tr',  min: 50, what: 'single-game points highs' },
