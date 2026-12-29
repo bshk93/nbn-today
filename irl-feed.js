@@ -1,15 +1,13 @@
 // IRL feed — real-world game logs and injury news for the players on one
 // fantasy roster, from ESPN via /api/irl (nbn-api routers/irl.py). Kept apart
 // from NBN's own stats on purpose: it shares no data, table or build step
-// with them. Mounted in an IRL tab by /nbnfl and by every NBN team page:
+// with them. Mounted in an IRL tab by every NBN team page:
 //
-//   IrlFeed.mount(container, { sport: 'nfl', roster: 'CIN' })   // nbnfl/index.html
 //   IrlFeed.mount(container, { sport: 'nba', roster: 'BOS' })   // teams/team.js
 //
 // Views, picked from a switch above the content:
-//  - Overview (basketball only, and its default): one row per player, with
-//    their status, recent and season averages and last game. A football
-//    player's columns depend on their role, so football has no such table.
+//  - Overview (the default): one row per player, with their status, recent
+//    and season averages and last game.
 //  - Game log: a newest-first feed of one-line summaries, filtered to the
 //    last 7 days, 30 days or the whole season.
 //  - Injuries: only the players with injury news.
@@ -17,8 +15,7 @@
 (function () {
   const DAYS_PER_PAGE = 21;
   const TZ = 'America/New_York';   // US leagues date their games in Eastern time
-  const POS_ORDER = ['QB', 'RB', 'FB', 'WR', 'TE', 'DE', 'DT', 'NT', 'LB', 'OLB', 'ILB', 'MLB', 'CB', 'S', 'FS', 'SS', 'DB', 'PK', 'K', 'P',
-                     'PG', 'SG', 'G', 'SF', 'PF', 'F', 'C'];
+  const POS_ORDER = ['PG', 'SG', 'G', 'SF', 'PF', 'F', 'C'];
   const TYPE_LABEL = { post: 'Playoffs', playin: 'Play-In' };
 
   const CSS = `
@@ -104,36 +101,6 @@
     const parts = [];
     const has = k => k in s;
     const add = (k, unit) => { if (num(s[k])) parts.push(`${s[k]} ${unit}`); };
-    // A passer's `sacks` and `interceptions` are ones taken or thrown; a
-    // defender's are ones made. Same keys, so tell them apart here.
-    const isPasser = has('passingAttempts');
-
-    // football
-    if (isPasser && num(s.passingAttempts)) {
-      parts.push(`${s.completions}/${s.passingAttempts}, ${s.passingYards} pass yds`);
-      add('passingTouchdowns', 'pass TD'); add('interceptions', 'INT');
-    }
-    if (num(s.rushingAttempts)) {
-      parts.push(`${s.rushingAttempts} car, ${s.rushingYards} rush yds`);
-      add('rushingTouchdowns', 'rush TD');
-    }
-    if (num(s.receptions) || num(s.receivingTargets)) {
-      parts.push(`${s.receptions} rec, ${s.receivingYards} yds` + (has('receivingTargets') ? ` (${s.receivingTargets} tgt)` : ''));
-      add('receivingTouchdowns', 'rec TD');
-    }
-    if (!isPasser) {
-      add('totalTackles', 'tkl'); add('sacks', 'sk'); add('interceptions', 'INT');
-      add('interceptionTouchdowns', 'INT TD'); add('passesDefended', 'PD');
-      add('fumblesForced', 'FF'); add('fumblesRecovered', 'FR');
-    }
-    const fg = s['fieldGoalsMade-fieldGoalAttempts'];
-    if (fg != null && pair(fg)[1]) parts.push(`FG ${fg.replace('-', '/')}` + (num(s.longFieldGoalMade) ? ` (long ${s.longFieldGoalMade})` : ''));
-    const xp = s['extraPointsMade-extraPointAttempts'];
-    if (xp != null && pair(xp)[1]) parts.push(`XP ${xp.replace('-', '/')}`);
-    if (num(s.punts)) parts.push(`${s.punts} punts, ${s.grossAvgPuntYards} avg` + (num(s.puntsInside20) ? `, ${s.puntsInside20} inside 20` : ''));
-    add('fumblesLost', 'fum lost');
-
-    // basketball
     if (has('points')) {
       parts.push(`${s.points} pts, ${s.totalRebounds} reb, ${s.assists} ast`);
       add('steals', 'stl'); add('blocks', 'blk');
@@ -146,9 +113,9 @@
 
   const posRank = p => { const i = POS_ORDER.indexOf(p); return i < 0 ? 99 : i; };
 
-  function weekLabel(g) {
-    if (g.type !== 'reg') return g.note || TYPE_LABEL[g.type] || '';
-    return g.week ? `Week ${g.week}` : '';
+  // A day's sub-heading names any playoff round or play-in on it.
+  function roundLabel(g) {
+    return g.type === 'reg' ? '' : g.note || TYPE_LABEL[g.type] || '';
   }
 
   function gameCell(g) {
@@ -200,19 +167,18 @@
         <div class="ui-segmented irl-views" role="group" aria-label="View" data-irl="views"></div>
         <select class="ui-select" data-irl="player" aria-label="Player"></select>
         <select class="ui-select" data-irl="range" aria-label="Dates">
-          <option value="7"${sport === 'nba' ? ' selected' : ''}>Last 7 days</option><option value="30"${sport === 'nba' ? '' : ' selected'}>Last 30 days</option><option value="0">Whole season</option>
+          <option value="7" selected>Last 7 days</option><option value="30">Last 30 days</option><option value="0">Whole season</option>
         </select>
         <span class="irl-updated" data-irl="updated"></span>
       </div>
       <div data-irl="content"><div class="ui-loading">Loading…</div></div>
       <p class="irl-source">Real-world stats and injury news from ESPN, refreshed hourly. Nothing here touches the league’s own stats.</p>`;
     const $ = k => root.querySelector(`[data-irl="${k}"]`);
-    const VIEWS = sport === 'nba' ? [['overview', 'Overview'], ['feed', 'Game log'], ['injuries', 'Injuries']]
-                                  : [['feed', 'Game log'], ['injuries', 'Injuries']];
-    const state = { data: null, player: '', days: DAYS_PER_PAGE, open: new Set(), view: VIEWS[0][0], range: sport === 'nba' ? 7 : 30 };   // football is weekly
+    const VIEWS = [['overview', 'Overview'], ['feed', 'Game log'], ['injuries', 'Injuries']];
+    const state = { data: null, player: '', days: DAYS_PER_PAGE, open: new Set(), view: VIEWS[0][0], range: 7 };
 
-    // Players with a stat line, in position order. A lineman or long snapper
-    // never has one; they stay in the roster file but not on the page.
+    // Players with a stat line, in position order. One with no ESPN games
+    // stays on the roster but not on the page.
     const shown = () => state.data.players.filter(p => p.has_stats && p.bio)
       .sort((a, b) => posRank(a.bio.pos) - posRank(b.bio.pos) || a.bio.name.localeCompare(b.bio.name));
 
@@ -275,9 +241,9 @@
         days[days.length - 1].items.push(it);
       }
       const html = days.slice(0, state.days).map(d => {
-        const weeks = [...new Set(d.items.filter(i => i.kind === 'game').map(i => weekLabel(i.g)).filter(Boolean))];
+        const rounds = [...new Set(d.items.filter(i => i.kind === 'game').map(i => roundLabel(i.g)).filter(Boolean))];
         return `<section class="irl-day">
-          <div class="irl-day-head">${esc(dayLabelFmt.format(new Date(d.date)))}${weeks.length ? `<span class="sub">${esc(weeks.join(' · '))}</span>` : ''}</div>
+          <div class="irl-day-head">${esc(dayLabelFmt.format(new Date(d.date)))}${rounds.length ? `<span class="sub">${esc(rounds.join(' · '))}</span>` : ''}</div>
           ${d.items.map(it => it.kind === 'game' ? gameItem(it) : injuryItem(it)).join('')}
         </section>`;
       }).join('');

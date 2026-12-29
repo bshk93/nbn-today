@@ -811,9 +811,9 @@ function _openGroups() { return new Set(_readJson(SIDEBAR_GROUPS_KEY, [])); }
 const SIDEBAR_PINS_KEY = 'nbn_sidebar_pins';
 const _ICON_STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,3 14.7,8.6 20.8,9.4 16.3,13.6 17.5,19.7 12,16.7 6.5,19.7 7.7,13.6 3.2,9.4 9.3,8.6"></polygon></svg>';
 
-// A hub section's pages have no sidebar row, so they can't be pinned.
+// A one-row hub section's pages have no sidebar row, so they can't be pinned.
 function _navItemFor(href) {
-  return NAV_SECTIONS.filter(sec => !sec.hub).flatMap(sec => sec.items)
+  return NAV_SECTIONS.filter(sec => !sec.hub || sec.expand).flatMap(sec => sec.items)
     .find(p => p.href === href && !p.searchOnly) || null;
 }
 
@@ -1665,8 +1665,9 @@ function _buildSidebar() {
   nav.appendChild(personal);
   for (const sec of NAV_SECTIONS) {
     if (guest && sec.membersOnly && _activeSection() !== sec) continue;
-    if (sec.hub) { nav.appendChild(_buildHubEntry(sec)); continue; }
-    const rows = sec.items.filter(p => !p.searchOnly);
+    if (sec.hub && !sec.expand) { nav.appendChild(_buildHubEntry(sec)); continue; }
+    // A visitor already has Join at the top, so About doesn't repeat it.
+    const rows = sec.items.filter(p => !p.searchOnly && !(guest && p.href === '/join/'));
     if (rows.length) nav.appendChild(_sidebarGroup(sec.label, sec.label, rows, active, open, sec.icon));
   }
   aside.appendChild(nav);
@@ -1854,8 +1855,9 @@ const NAV_SECTIONS = [
     { title: 'Wall Street', href: '/invest', icon: 'candles' },
     { title: 'Donations', href: '/donations/', icon: 'heart' },
   ] },
-  // A section with a `hub` is one row in the sidebar, opening a page of cards
-  // for its items (hub.js); each item's `desc` is its card's line.
+  // A section with a `hub` has a page of cards for its items (hub.js); each
+  // item's `desc` is its card's line. In the sidebar it is one row opening
+  // that page, unless `expand` draws it as a folding group like the rest.
   { label: 'Games', icon: 'controller', hub: '/games/', items: [
     { title: 'Games', href: '/games/', icon: 'controller', searchOnly: true },
     { title: 'Daily Perry Game', href: '/perry/', icon: 'hoop', desc: 'One guess a day at the day\'s Perry.' },
@@ -1863,11 +1865,10 @@ const NAV_SECTIONS = [
     { title: 'Trivia', href: '/trivia', icon: 'question', desc: 'How well do you actually know this league?' },
     { title: 'Tetris', href: '/tetris/', icon: 'blocks', desc: 'For the wait between games, with a members\' leaderboard.' },
   ] },
-  { label: 'Media', icon: 'tv', hub: '/media/', items: [
+  { label: 'Media', icon: 'tv', hub: '/media/', expand: true, items: [
     { title: 'Media', href: '/media/', icon: 'tv', searchOnly: true },
     { title: 'News', href: '/news/', icon: 'newspaper', desc: 'League news, power rankings and columns, written by NBN members.' },
     { title: 'NBNTV Classics', href: '/nbntv-classics', icon: 'tv', desc: 'The greatest playoff performances in NBN history, ranked and annotated.' },
-    { title: 'NBNFL', href: '/nbnfl/', icon: 'football', noSearch: true, desc: 'The Bengals in NBN\'s sister football league, and their players\' real NFL stats.' },
     { title: 'YouTube', href: 'https://youtube.com/@nothingbutnetNBN/streams', icon: 'play', desc: 'Every streamed game, on the NBN channel.' },
   ] },
   { label: 'Committees', icon: 'columns', href: '/committees/', membersOnly: true, items: [
@@ -1882,7 +1883,7 @@ const NAV_SECTIONS = [
     { title: 'Trade Review Committee (TRC) — trade requests', short: 'TRC', href: '/committees/trc/', icon: 'scale',
       roles: ['trc', 'trc_head'] },
   ] },
-  { label: 'About', icon: 'people', hub: '/about/', items: [
+  { label: 'About', icon: 'people', hub: '/about/', expand: true, items: [
     { title: 'About', href: '/about/', icon: 'people', searchOnly: true },
     { title: 'Members', href: '/members/', icon: 'people', desc: 'Everyone in NBN: tenures, teams, achievements and rings.' },
     // Searchable, but its own entry in the sidebar's account menu (_buildAccount).

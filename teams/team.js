@@ -2083,7 +2083,7 @@ document.querySelectorAll('#history-subnav button').forEach(b => b.addEventListe
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 
 // IRL tab — this roster's real-world NBA game logs and injury news, from ESPN
-// via /api/irl (/irl-feed.js, shared with /nbnfl). Kept apart from every NBN
+// via /api/irl (/irl-feed.js). Kept apart from every NBN
 // stat on purpose. Loaded the first time the tab opens, so a team page that
 // never opens it never fetches it.
 let _irlMounted = false;

@@ -134,7 +134,7 @@ const PAGES = [
   { path: '/glossary/',               selector: 'dt[id]', min: 35, what: 'the cap terms' },
   { path: '/teams/WAS/',              selector: '.ch-row-label .ui-term', min: 4, what: 'definitions on the Cap Health labels' },
   { path: '/about/',                  selector: '.ui-hub-row:not([hidden])', min: 2, what: 'a row per About page' },
-  { path: '/media/',                  selector: '.ui-hub-row:not([hidden])', min: 4, what: 'a row per Media page' },
+  { path: '/media/',                  selector: '.ui-hub-row:not([hidden])', min: 3, what: 'a row per Media page' },
   { path: '/games/',                  selector: '.ui-hub-row:not([hidden])', min: 4, what: 'a row per game' },
   { path: '/committees/rosters/',      selector: '#comp-body tr',   min: 30, what: 'a row per team on the Compliance tab' },
   // A published power-rankings edition, by id — the only stable way to reach
@@ -149,7 +149,7 @@ const PAGES = [
   // The page list that used to sit below the dashboard is the site sidebar
   // now; the homepage is the one place every row of it must be reachable from.
   { path: '/',                        selector: '#visitor-intro:not([hidden]) .ui-btn', min: 2, what: 'the welcome for a signed-out visitor: Join and Watch' },
-  { path: '/',                        selector: '.sidebar .sb-row', min: 25, what: 'the site sidebar (hub sections fold League Office, About, Media and Games into one row each)' },
+  { path: '/',                        selector: '.sidebar .sb-row', min: 25, what: 'the site sidebar (League Office and Games fold into one row each)' },
   // The rankings strip resolves the newest published edition across every
   // series and then fetches it — two chained calls, so it fails in ways the
   // single-fetch cards cannot. Five, not 30: this is the top of the standing.
