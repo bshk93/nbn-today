@@ -854,6 +854,7 @@ const coachingConfigReady = new Promise(resolve => {
   .rec-card a:hover { color: var(--link); }
   .alltime-capped tbody tr:nth-child(n+26) { display: none; }
   .alltime-more { margin-top: 0.75rem; }
+  .alltime-view { margin-bottom: 0.75rem; }
   .draft-rights { display: inline-flex; align-items: center; gap: 0.35rem; color: var(--text-secondary); font-size: var(--text-sm); }
   .draft-rights img { width: 18px; height: 18px; object-fit: contain; }
   .draft-rights b { color: var(--text-primary); font-weight: 600; }
@@ -1815,7 +1816,7 @@ document.body.innerHTML = `
       <div class="tab-panel" id="tab-alltime">
       <section data-sub="alltime">
         <h2 class="section-title">All-Time Top Players</h2>
-        <p class="section-sub">Regular season · ranked by total Game Score</p>
+        <p class="section-sub">Regular season · per game or franchise totals</p>
         <div class="ui-table-wrap table-wrap" id="players-wrap"><div class="status">Loading…</div></div>
       </section>
       <section data-sub="records">
@@ -4412,6 +4413,15 @@ const PLAYER_COLS = [
   { key: 'SEASONS',  label: 'Seasons', cls: 'muted',       sortField: 'SEASONS',  defaultDir:  1,
     display: r => formatSeasonsCell(r.SEASONS) },
 ];
+
+// The All-Time table's Totals view: the six per-game columns swap for the
+// franchise totals the build writes after SEASONS (PTS, REB, ...).
+const fmtTotal = v => (v === '' || v == null) ? '—' : Number(v).toLocaleString('en-US');
+const PLAYER_TOTAL_COLS = PLAYER_COLS.map(c => {
+  const tot = { PPG: 'PTS', RPG: 'REB', APG: 'AST', SPG: 'STL', BPG: 'BLK', '3PMPG': '3PM' }[c.key];
+  return tot ? { ...c, key: tot, sortField: tot, title: `Total ${c.label} with the team`,
+                 display: r => fmtTotal(r[tot]) } : c;
+});
 
 // "20-21, 21-22, 22-23, 24-25" -> "3 (20-23, 24-25)": season count, then a
 // compact run-length-encoded range list collapsing consecutive seasons.
@@ -10643,18 +10653,50 @@ function buildHistoricalRoster(allSeasons, teamAbbr, season) {
 
   if (pr.status === 'fulfilled') {
     playersWrap.innerHTML = '';
-    const allTime = buildTable(PLAYER_COLS, parseCSV(pr.value), 'GMSC_TOT', -1, makePlayerRenderCell(currentSlugs));
-    playersWrap.appendChild(allTime);
-    // The top 25 by default; the rest is one click away, and a re-sort keeps
-    // whichever choice is in force (the class is on the table, not the rows).
-    const total = allTime.querySelectorAll('tbody tr').length;
+    const playerRows = parseCSV(pr.value);
+    const renderPlayer = makePlayerRenderCell(currentSlugs);
+    // The top 25 by default; the rest is one click away, and a re-sort or a
+    // Per game / Totals switch keeps whichever choice is in force.
+    let capped = playerRows.length > 25;
+    let allTime = null;
+    const draw = totals => {
+      allTime = totals
+        ? buildTable(PLAYER_TOTAL_COLS, playerRows, 'PTS', -1, renderPlayer)
+        : buildTable(PLAYER_COLS, playerRows, 'GMSC_TOT', -1, renderPlayer);
+      allTime.classList.toggle('alltime-capped', capped);
+      playersWrap.replaceChildren(allTime);
+    };
+    draw(false);
+    // Totals need the build's PTS..3PM columns; an older CSV gets no switch.
+    if (playerRows.length && 'PTS' in playerRows[0]) {
+      const toggle = document.createElement('div');
+      toggle.className = 'ui-segmented alltime-view';
+      toggle.setAttribute('role', 'group');
+      toggle.setAttribute('aria-label', 'Per game or totals');
+      [['pg', 'Per game'], ['tot', 'Totals']].forEach(([key, label]) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = label;
+        b.classList.toggle('active', key === 'pg');
+        b.setAttribute('aria-pressed', String(key === 'pg'));
+        b.addEventListener('click', () => {
+          toggle.querySelectorAll('button').forEach(x => {
+            x.classList.toggle('active', x === b);
+            x.setAttribute('aria-pressed', String(x === b));
+          });
+          draw(key === 'tot');
+        });
+        toggle.appendChild(b);
+      });
+      playersWrap.before(toggle);
+    }
+    const total = playerRows.length;
     if (total > 25) {
-      allTime.classList.add('alltime-capped');
       const more = document.createElement('button');
       more.type = 'button'; more.className = 'ui-btn alltime-more';
       more.textContent = `Show all ${total} players`;
       more.onclick = () => {
-        const capped = allTime.classList.toggle('alltime-capped');
+        capped = allTime.classList.toggle('alltime-capped');
         more.textContent = capped ? `Show all ${total} players` : 'Show the top 25';
       };
       playersWrap.after(more);
