@@ -852,8 +852,6 @@ const coachingConfigReady = new Promise(resolve => {
   .staff-form .staff-roles { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); font-size: var(--text-sm); }
   .staff-form label { display: inline-flex; align-items: center; gap: 0.4rem; }
   .staff-form .staff-actions { display: flex; align-items: center; gap: var(--space-3); }
-  .staff-open { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-bottom: var(--space-2); }
-  .tn-hiring { border-color: var(--gold); color: var(--gold); }
   .tn-owner li.none { color: var(--text-muted); }
   .tn-owner li a { color: var(--text-primary); text-decoration: none; }
   .tn-owner li a:hover { color: var(--accent-light); text-decoration: underline; }
@@ -1701,7 +1699,6 @@ document.body.innerHTML = `
         <div class="tn-hero-btns">
           <a class="tn-share" id="hero-trade" href="/trade/?with=${abbr}" title="Open the trade workbench with your team and this one" hidden>Trade</a>
           <a class="tn-share" href="/teams/compare/?a=${abbr}" title="Compare this team with another">Compare</a>
-          <a class="tn-share tn-hiring" id="hero-hiring" href="#staffing" hidden>Hiring</a>
           <a class="tn-share" id="hero-notify" href="/teams/notifications/?team=${abbr}" title="What the bot posts in this front office's Discord thread" hidden>Notifications</a>
           <button type="button" class="tn-share" id="team-share-btn" title="Share this team">Share</button>
         </div>
@@ -1869,7 +1866,7 @@ document.body.innerHTML = `
     <section class="tn-section" id="office" hidden>
       <h2 class="tn-h2">Front Office</h2>
       <div class="ui-segmented tn-subnav" id="office-subnav" role="group" aria-label="Front Office">
-        <button type="button" data-osub="coaching" hidden>Coaching</button><button type="button" data-osub="tradeblock">Trade Block</button><button type="button" data-osub="staffing">Staffing</button><button type="button" data-osub="irl">IRL</button>
+        <button type="button" data-osub="coaching" hidden>Coaching</button><button type="button" data-osub="tradeblock">Trade Block</button><button type="button" data-osub="staffing" hidden>Staffing</button><button type="button" data-osub="irl">IRL</button>
       </div>
       <div class="tab-panel" id="tab-coaching" data-osub="coaching" hidden>
       <section>
@@ -1993,12 +1990,13 @@ function showSub(name) {
   document.querySelectorAll('#history section[data-sub]').forEach(sec => sec.classList.toggle('sub-off', sec.dataset.sub !== name));
 }
 // Front Office's sub-tabs: Coaching, Trade Block, Staffing and IRL. Coaching
-// is the team's own staff only; everyone else opens on the Trade Block.
+// is the team's own staff only and Staffing its front office only (its button
+// is unhidden by renderStaffingTab); everyone else opens on the Trade Block.
 const OFFICE_SUBS = ['coaching', 'tradeblock', 'staffing', 'irl'];
 function showOfficeSub(name) {
   const coaching = !document.getElementById('tab-coaching').hidden;
   document.querySelector('#office-subnav [data-osub="coaching"]').hidden = !coaching;
-  if (!OFFICE_SUBS.includes(name) || (name === 'coaching' && !coaching)) name = 'tradeblock';
+  if (!document.querySelector(`#office-subnav button[data-osub="${name}"]:not([hidden])`)) name = 'tradeblock';
   document.querySelectorAll('#office-subnav button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.osub === name)));
   document.querySelectorAll('#office [data-osub]:not(button)').forEach(el => el.classList.toggle('sub-off', el.dataset.osub !== name));
 }
@@ -6254,44 +6252,21 @@ function renderTradeBlockTab({ abbr, block, biosData, rosterRows, currentOvr, at
 }
 
 const STAFF_ROLES = [['gm', 'General Manager'], ['coach', 'Coach']];
-const staffingText = entry => STAFF_ROLES.filter(([k]) => entry && entry[k]).map(([, l]) => l);
 
-function renderHiringChip(entry) {
-  const chip = document.getElementById('hero-hiring');
-  const roles = staffingText(entry);
-  chip.hidden = !roles.length;
-  chip.title = roles.length ? `Hiring: ${roles.join(' and ')}` : '';
-}
-
-// Staffing: a team marks itself as hiring a GM or a coach, with a note. A
-// notice only; it changes no one's tenure. Everyone can see it.
-function renderStaffingTab(abbr, entry, owners) {
+// Staffing: the team's front office marks it as hiring a GM or a coach, with a
+// note. A notice only; it changes no one's tenure. The openings show on the
+// members page's Teams tab, not here, so only the front office sees this tab.
+function renderStaffingTab(abbr, entry) {
+  if (!canEditTradeBlock(abbr)) return;
+  document.querySelector('#office-subnav [data-osub="staffing"]').hidden = false;
+  if (location.hash === '#staffing') goToSection('staffing');
   const wrap = document.getElementById('staffing-wrap');
-  renderHiringChip(entry);
   wrap.replaceChildren();
-  const roles = staffingText(entry);
-  if (!canEditTradeBlock(abbr)) {
-    if (!roles.length) {
-      const p = document.createElement('p'); p.className = 'tb-empty'; p.textContent = 'Not hiring right now.';
-      wrap.append(p);
-      return;
-    }
-    const open = document.createElement('div'); open.className = 'staff-open';
-    roles.forEach(r => { const c = document.createElement('span'); c.className = 'ui-chip ui-chip--warning'; c.textContent = `Hiring: ${r}`; open.append(c); });
-    wrap.append(open);
-    if (entry.note) { const n = document.createElement('p'); n.textContent = entry.note; wrap.append(n); }
-    if (owners.length) {
-      const c = document.createElement('p'); c.className = 'tb-empty';
-      c.textContent = `Interested? Message ${owners.join(' or ')}.`;
-      wrap.append(c);
-    }
-    return;
-  }
 
   const form = document.createElement('form');
   form.className = 'staff-form';
   const intro = document.createElement('p'); intro.className = 'tb-empty';
-  intro.textContent = 'Mark an opening and it shows on this page for everyone. It hires no one by itself.';
+  intro.innerHTML = 'Mark an opening and it shows on the <a href="/members/?view=teams">members page</a>, under Teams. It hires no one by itself.';
   const boxes = document.createElement('div'); boxes.className = 'staff-roles';
   const checks = {};
   STAFF_ROLES.forEach(([k, l]) => {
@@ -6319,9 +6294,8 @@ function renderStaffingTab(abbr, entry, owners) {
       try {
         const res = await apiFetch(`/api/staffing/${abbr}`, { method: 'PUT', body: JSON.stringify({
           gm: checks.gm.checked, coach: checks.coach.checked, note: note.value }) }, token);
-        renderHiringChip(res.staffing);
         note.value = (res.staffing && res.staffing.note) || '';
-        status.textContent = res.staffing ? 'Saved. The opening shows on this page.' : 'Saved. Not hiring.';
+        status.textContent = res.staffing ? 'Saved. The opening shows on the members page.' : 'Saved. Not hiring.';
       } catch (err) { status.textContent = err.message || 'Couldn’t save'; status.classList.add('err'); }
       btn.disabled = false;
     });
@@ -10918,8 +10892,7 @@ function buildHistoricalRoster(allSeasons, teamAbbr, season) {
   const rawBlock = (blockr.status === 'fulfilled' ? blockr.value : {})[abbr];
   renderTradeBlockTab({ abbr, block: Array.isArray(rawBlock) ? { players: rawBlock } : rawBlock,
     biosData, rosterRows: currentRosterRowsParsed, currentOvr, attributesData });
-  const owners = membersData.filter(m => (m.tenures || []).some(t => t.team === abbr && t.position === 'owner' && t.end === null)).map(m => m.name);
-  renderStaffingTab(abbr, (staffr.status === 'fulfilled' && staffr.value || {})[abbr] || null, owners);
+  renderStaffingTab(abbr, (staffr.status === 'fulfilled' && staffr.value || {})[abbr] || null);
 
   let seasonRows = [];
   if (sr.status === 'fulfilled') {

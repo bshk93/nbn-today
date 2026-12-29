@@ -280,6 +280,9 @@
     .team-card-row .tc-names { color: var(--text-secondary); min-width: 0; overflow-wrap: anywhere; }
     .team-card-row .tc-names a { color: inherit; }
     .team-card-row.empty .tc-names { color: var(--text-dim); }
+    /* An opening the team marked on its Front Office → Staffing tab (GET /api/staffing). */
+    .team-card-note { font-size: var(--text-xs); color: var(--text-muted); line-height: 1.4; overflow-wrap: anywhere; }
+    .teams-hiring-count { font-size: var(--text-xs); font-weight: 400; color: var(--gold); }
 
     /* Manage modal */
     .role-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 0.35rem 0.9rem; }
@@ -424,7 +427,7 @@
   </section>
 
   <section id="view-teams" hidden>
-    <h2 class="teams-heading">NBN</h2>
+    <h2 class="teams-heading">NBN <span class="teams-hiring-count" id="teams-hiring-count"></span></h2>
     <div class="team-grid" id="teams-nbn"></div>
     <h2 class="teams-heading">NBNFL <a class="teams-edit-link" href="https://nfl.nbn.today/" target="_blank" rel="noopener">Edited on nfl.nbn.today</a></h2>
     <div id="teams-nfl"></div>
@@ -1230,10 +1233,18 @@ document.getElementById('cmte-grid').addEventListener('keydown', e => {
 
 // ── Teams ────────────────────────────────────────────────────────────────────
 
-function teamRow(label, names) {
-  return `<div class="team-card-row${names.length ? '' : ' empty'}"><span class="tc-pos">${label}</span>`
-    + `<span class="tc-names">${names.length ? names.map(memberLink).join(', ') : '—'}</span></div>`;
+function teamRow(label, names, hiring) {
+  const tag = hiring ? '<span class="ui-chip ui-chip--sm ui-chip--warning" title="This team is hiring for this job">Hiring</span>' : '';
+  const who = names.length ? names.map(memberLink).join(', ') : (hiring ? '' : '—');
+  return `<div class="team-card-row${names.length || hiring ? '' : ' empty'}"><span class="tc-pos">${label}</span>`
+    + `<span class="tc-names">${who}${who && tag ? ' ' : ''}${tag}</span></div>`;
 }
+
+// Teams hiring a GM or coach: {ATL: {gm, coach, note}}, set by each team's
+// front office on its team page (Front Office → Staffing). Loaded once.
+let staffing = {};
+fetch('/api/staffing').then(r => r.ok ? r.json() : {}).catch(() => ({}))
+  .then(d => { staffing = d || {}; if (filters.view === 'teams') renderTeams(); });
 
 function renderTeams() {
   const staff = {};
@@ -1244,8 +1255,11 @@ function renderTeams() {
   }
   document.getElementById('teams-nbn').innerHTML = TEAM_ABBRS.map(t => `<div class="team-card" data-team="${t}">
       <a class="team-card-abbr" href="/teams/${t.toLowerCase()}/">${t}</a>
-      ${teamRow('Owner', staff[t].owner)}${teamRow('GM', staff[t].gm)}${teamRow('Coach', staff[t].coach)}
+      ${teamRow('Owner', staff[t].owner)}${teamRow('GM', staff[t].gm, staffing[t]?.gm)}${teamRow('Coach', staff[t].coach, staffing[t]?.coach)}
+      ${staffing[t]?.note ? `<div class="team-card-note">${esc(staffing[t].note)}</div>` : ''}
     </div>`).join('');
+  const hiring = TEAM_ABBRS.filter(t => staffing[t]?.gm || staffing[t]?.coach).length;
+  document.getElementById('teams-hiring-count').textContent = hiring ? `${hiring} hiring` : '';
 
   const nflEl = document.getElementById('teams-nfl');
   if (!nflTeams) { nflEl.innerHTML = '<div class="cmte-empty">Couldn’t load the NBNFL list.</div>'; return; }
