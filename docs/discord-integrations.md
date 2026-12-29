@@ -278,7 +278,7 @@ already posted, so it stays quiet. Pinned by `tests/test_roster_move_notify.py`.
 ## Tradeblock board
 
 `DISCORD_TRADEBLOCK_CHANNEL` holds one live board of every team's block, East
-and West, posted at 9am ET each day and edited in place between posts
+and West, posted at 11am ET each day and edited in place between posts
 (`nbn-api/routers/tradeblock_board.py`). It polls the data files once a minute,
 so nothing on the site reports to it, and it is the only tradeblock post: the
 desk's Post to Discord button and `POST /api/trading-block/{team}/announce` were
