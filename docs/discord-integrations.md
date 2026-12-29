@@ -275,31 +275,15 @@ The office form announces only voids (like releases, which it always has).
 An office-entered renounce or option is usually recording something a human
 already posted, so it stays quiet. Pinned by `tests/test_roster_move_notify.py`.
 
-## Trade Block Discord notifications
+## Tradeblock board
 
-The trade hub's desk (`/trade/#desk`) saves every change as it's made, so it
-never posts per save. Once something has been listed or taken off, it shows
-what changed since the desk loaded (or since the last post) with a **Post to
-Discord** button. That sends the earlier state as `since` to
-`POST /api/trading-block/{team}/announce`, which diffs it against the stored
-block (`roster_picks._block_diff`), so only what is really listed now can be
-announced as added. If something changed, `routers/tradeblock_notify.py` posts
-a plain-text line to
-`DISCORD_TRADEBLOCK_CHANNEL`: `**{member}** ({TEAM}) added X, Y to the
-tradeblock and removed Z.` Players and picks share one added/removed list;
-a pick reads `2027 1st` for the team's own or `2028 2nd (NYK)` for one it
-acquired.
-
-**This is for manual edits only, and there is no separate flag that makes
-that true — it falls out of who calls the notify function.** A player also
-comes off the block automatically when they're traded away
-(`_scrub_trading_block`, called from `transactions.py`'s apply paths), and
-that path never touches `tradeblock_notify`. Only the desk's button does (and
-the whole-block `PUT`'s `notify_discord` flag, which the retired `/tradeblock`
-page used and nothing sends now). Extending notification to any
-other write path (the roster-page ⋯ menu's scoped `PUT`/`DELETE
-/api/trading-block/{team}/player/{slug}`, say) means adding a call there
-deliberately, not toggling a shared setting.
+`DISCORD_TRADEBLOCK_CHANNEL` holds one live board of every team's block, East
+and West, posted at 9am ET each day and edited in place between posts
+(`nbn-api/routers/tradeblock_board.py`). It polls the data files once a minute,
+so nothing on the site reports to it, and it is the only tradeblock post: the
+desk's Post to Discord button and `POST /api/trading-block/{team}/announce` were
+removed with it (2026-12-29). The rules it must keep are in
+`nbn-api/docs/discord-and-twitch.md` § "Tradeblock board".
 
 ## Front office notifications
 

@@ -123,10 +123,6 @@
     .th-save { margin-left: auto; font-size: var(--text-sm); color: var(--text-muted); }
     .th-save[data-tone="error"] { color: var(--danger); }
     .th-save[data-tone="ok"] { color: var(--success); }
-    .th-announce { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); width: 100%;
-      padding: var(--space-3) var(--space-4); background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); font-size: var(--text-sm); }
-    .th-announce[hidden] { display: none; }
-    .th-announce-text { flex: 1; min-width: 12rem; color: var(--text-secondary); }
     .th-stand { display: grid; gap: var(--space-3); margin-bottom: var(--space-6); }
     .th-stand-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
     .th-stand-label { width: 6rem; font-size: var(--text-sm); color: var(--text-muted); }
@@ -1054,7 +1050,6 @@
     // ── Your desk ───────────────────────────────────────────────────────────
     let desk = null;   // { players: Map slug→{stance, notes}, picks: Map key→{…}, extra: [], motive }
     let deskPicks = [];
-    let announced = null;   // the listed players and picks as last announced (or loaded): { players: [{player, stance, notes}], picks: [{year, round, team, stance, notes}] }
     let saveTimer = null, saving = Promise.resolve();
 
     async function loadDesk(team) {
@@ -1076,76 +1071,10 @@
         direction: m.direction || null, salary: m.salary || null,
         wants_positions: m.wants_positions || [], wants_assets: m.wants_assets || [], note: m.note || '',
       } };
-      announced = listedNow(team);
       const r = await fetch(`/api/picks/${team}`).then(r => r.ok ? r.json() : []).catch(() => []);
       deskPicks = (Array.isArray(r) ? r : []).filter(p => !p.player && !p.legacy && (!p.owner || p.owner === team))
         .sort((a, b) => a.year - b.year || a.round - b.round);
       renderDesk();
-    }
-
-    // ── Post to Discord ─────────────────────────────────────────────────────
-    // Every change saves itself, so the channel isn't told per save. What the
-    // team has listed, taken off or changed (stance or note) since the desk
-    // loaded (or since its last post) waits here until it presses Post to
-    // Discord. The stance and note go to the API so it can tell what changed.
-    function listedNow(team) {
-      const b = normBlock(block[team]);
-      const how = e => ({ stance: e.stance || 'listening', notes: e.notes || '' });
-      return {
-        players: b.players.map(e => ({ player: e.player, ...how(e) })),
-        picks: b.picks.map(p => ({ year: +p.year, round: roundStr(p.round), team: pickOrig(team, p) === team ? 'Own' : pickOrig(team, p), ...how(p) })),
-      };
-    }
-    function announceDiff(team) {
-      if (!announced) return { added: [], removed: [], changed: [] };
-      const now = listedNow(team);
-      const pk = p => `${p.year}|${roundNum(p.round)}|${p.team === 'Own' ? team : p.team}`;
-      const label = p => pickLabel(team, p.year, p.round, p.team === 'Own' ? team : p.team);
-      const pName = e => nameKey(e.player);
-      const was = new Map(announced.players.map(e => [pName(e), e])), is = new Set(now.players.map(pName));
-      const wasP = new Map(announced.picks.map(p => [pk(p), p])), isP = new Set(now.picks.map(pk));
-      const note = e => (e.notes || '').split(/\s+/).filter(Boolean).join(' ');
-      const differs = (a, b) => a.stance !== b.stance || note(a) !== note(b);
-      return {
-        added: [...now.players.filter(e => !was.has(pName(e))).map(e => e.player), ...now.picks.filter(p => !wasP.has(pk(p))).map(label)],
-        removed: [...announced.players.filter(e => !is.has(pName(e))).map(e => e.player), ...announced.picks.filter(p => !isP.has(pk(p))).map(label)],
-        changed: [...now.players.filter(e => was.has(pName(e)) && differs(was.get(pName(e)), e)).map(e => e.player),
-                  ...now.picks.filter(p => wasP.has(pk(p)) && differs(wasP.get(pk(p)), p)).map(label)],
-      };
-    }
-    function renderAnnounce() {
-      const box = document.getElementById('th-announce');
-      if (!box || !desk) return;
-      const { added, removed, changed } = announceDiff(deskTeam);
-      box.hidden = !getToken() || (!added.length && !removed.length && !changed.length);
-      if (box.hidden) return;
-      const parts = [];
-      if (added.length) parts.push(`listed ${added.map(esc).join(', ')}`);
-      if (changed.length) parts.push(`updated ${changed.map(esc).join(', ')}`);
-      if (removed.length) parts.push(`took off ${removed.map(esc).join(', ')}`);
-      const text = parts.join('; ');
-      box.querySelector('.th-announce-text').innerHTML = text.charAt(0).toUpperCase() + text.slice(1) + '.';
-    }
-    async function postAnnounce(btn) {
-      const team = deskTeam;
-      btn.disabled = true;
-      try {
-        await saving;   // the last change has to be stored before it can be announced
-        const res = await fetch(`/api/trading-block/${team}/announce`, {
-          method: 'POST',
-          headers: { Authorization: `Bearer ${getToken()}`, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ since: announced }),
-        });
-        const d = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(typeof d.detail === 'string' ? d.detail : `Post failed (${res.status})`);
-        announced = listedNow(team);
-        renderAnnounce();
-        toast(d.posted ? 'Posted to Discord' : 'Nothing new to post');
-      } catch (err) {
-        toast(esc(err.message || 'Post failed'));
-      } finally {
-        btn.disabled = false;
-      }
     }
 
     function blockPayload() {
@@ -1211,7 +1140,6 @@
               block[team] = { ...normBlock(block[team]), motive: r.motive || null };
             }
             setSave('Saved', 'ok');
-            renderAnnounce();
             renderDeskMatches();
             renderSituation();
             renderMarket();
@@ -1256,10 +1184,6 @@
         <div class="th-desk-head">
           ${isAdmin ? `<select class="ui-select" id="th-desk-team" aria-label="Team">${ABBRS.map(t => `<option value="${t}"${t === team ? ' selected' : ''}>${esc(TEAMS[t])}</option>`).join('')}</select>` : ''}
           <span class="th-save" id="th-save" role="status">${canWrite ? 'Changes save as you make them' : 'Sign in on this browser to make changes'}</span>
-          <div class="th-announce" id="th-announce" hidden>
-            <span class="th-announce-text"></span>
-            <button type="button" class="ui-btn ui-btn--sm" id="th-announce-btn">Post to Discord</button>
-          </div>
         </div>
         <section class="th-stand" id="th-stand"><h2 class="ui-section-title">Where you stand</h2></section>
         <section class="th-desk-section" id="th-matches"></section>
@@ -1271,8 +1195,6 @@
         </tr></thead><tbody id="th-desk-picks"></tbody></table></div></section>`;
       if (isAdmin) document.getElementById('th-desk-team').addEventListener('change', e => loadDesk(e.target.value));
       Glossary.mark(document.getElementById('th-desk-players').closest('table'), '.th-term');
-      document.getElementById('th-announce-btn').addEventListener('click', e => postAnnounce(e.currentTarget));
-      renderAnnounce();
 
       // Where you stand
       const stand = document.getElementById('th-stand');
