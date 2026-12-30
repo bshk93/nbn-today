@@ -97,7 +97,23 @@
     .th-act input { vertical-align: middle; margin-right: var(--space-2); }
     .th-send { white-space: nowrap; }
     .th-fit { white-space: nowrap; }
-    .th-fit small { margin-left: var(--space-1); color: var(--text-secondary); }
+    .th-fitbar { display: inline-block; width: var(--space-7); height: var(--space-2); vertical-align: middle; cursor: help;
+      background: var(--bg-subtle); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+    .th-fitbar > span { display: block; height: 100%; border-radius: inherit; }
+    .th-fitbar:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .th-fitpop { position: fixed; z-index: 60; max-width: calc(100vw - 2 * var(--space-3));
+      padding: var(--space-3); background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-sm);
+      box-shadow: var(--shadow-overlay); font-size: var(--text-sm); }
+    .th-fitpop[hidden] { display: none; }
+    .th-fitpop h4 { margin: 0 0 var(--space-1); font-size: var(--text-sm); }
+    .th-fitpop p { margin: 0 0 var(--space-2); color: var(--text-secondary); }
+    .th-fitpop table { border-collapse: collapse; width: 100%; }
+    .th-fitpop th, .th-fitpop td { padding: var(--space-1) var(--space-2) 0 0; text-align: left; white-space: nowrap; }
+    .th-fitpop td.num, .th-fitpop th.num { text-align: right; font-variant-numeric: tabular-nums; }
+    .th-fitpop thead th { color: var(--text-muted); font-weight: 600; }
+    .th-fitpop .th-fit-sub th { padding-top: var(--space-2); color: var(--text-muted); font-weight: 600; }
+    .th-fitpop .up { color: var(--success); }
+    .th-fitpop .down { color: var(--danger); }
     .th-listed { white-space: nowrap; }
     .th-saved-wrap { display: inline-flex; gap: var(--space-1); align-items: center; margin-left: auto; }
     .th-extra { display: contents; }
@@ -486,16 +502,78 @@
     }
     const attrLabel = a => (RP.LABELS && RP.LABELS[a]) || a;
     const ordinal = n => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] || 'th'));
+    // A bar as long as the score is against the best score in the league;
+    // hover (or tap) it for the attributes behind it.
     function ratingsFitCell(r) {
       const f = ratingsFitFor(r);
       if (!f) return '';
       const tier = TradeFit.tierOf(f.score, ratingsFit.tiers);
-      const top = f.reasons.slice(0, 2).map(x => attrLabel(x.attr)).join(', ');
-      const rep = bios[f.replaces] ? nbnPlayerName(bios[f.replaces].name) : f.replaces;
-      const tip = [`In for ${rep}.`, ...f.reasons.slice(0, 5).map(x =>
-        `${attrLabel(x.attr)} ${x.diff > 0 ? '+' : ''}${Math.round(x.diff)} (team ${ordinal(x.rank)}${x.after < x.rank ? ` → ${ordinal(x.after)}` : ''})`)].join('\n');
-      return `<span title="${esc(tip)}">${esc(tier)}${top && tier !== 'None' ? `<small>${esc(top)}</small>` : ''}</span>`;
+      const frac = ratingsFit.tiers.max > 0 ? Math.max(0, Math.min(1, f.score / ratingsFit.tiers.max)) : 0;
+      const pct = Math.round(frac * 100);
+      return `<span class="th-fitbar" tabindex="0" data-fit="${esc(r.slug)}" aria-label="Fit: ${esc(tier)}">`
+        + (pct ? `<span class="ui-heat-fill" style="width:${pct}%;--heat:${(0.5 + frac / 2).toFixed(2)}"></span>` : '') + '</span>';
     }
+    let fitPop = null;
+    function fitPopHtml(slug) {
+      const f = ratingsFit && ratingsFit.cache.get(slug);
+      if (!f) return '';
+      const name = bios[slug] ? nbnPlayerName(bios[slug].name) : slug;
+      const rep = bios[f.replaces] ? nbnPlayerName(bios[f.replaces].name) : f.replaces;
+      const tier = TradeFit.tierOf(f.score, ratingsFit.tiers);
+      const row = x => {
+        const d = Math.round(x.diff);
+        const moved = x.after !== x.rank ? ` → ${ordinal(x.after)}` : '';
+        return `<tr><td>${esc(attrLabel(x.attr))}</td><td class="num">${x.his}</td><td class="num">${x.theirs}</td>`
+          + `<td class="num ${d > 0 ? 'up' : d < 0 ? 'down' : ''}">${d > 0 ? '+' : d < 0 ? '−' : ''}${Math.abs(d)}</td><td>${ordinal(x.rank)}${moved}</td></tr>`;
+      };
+      const gains = f.reasons.slice(0, 8), costs = f.costs.slice(0, 4);
+      return `<h4>${esc(name)} · ${esc(tier)} fit</h4>`
+        + `<p>In for ${esc(rep)}. Only attributes your team ranks in the bottom half on count.</p>`
+        + (gains.length || costs.length ? `<table><thead><tr><th>Attribute</th><th class="num">His</th><th class="num">${esc(rep.split(' ').pop())}</th><th class="num">+/−</th><th>Team rank</th></tr></thead><tbody>`
+          + gains.map(row).join('')
+          + (costs.length ? `<tr class="th-fit-sub"><th colspan="5">Costs you</th></tr>${costs.map(row).join('')}` : '')
+          + '</tbody></table>' : '<p>He doesn’t move any of your weak spots.</p>');
+    }
+    function showFitPop(el) {
+      const html = fitPopHtml(el.dataset.fit);
+      if (!html) return;
+      if (!fitPop) {
+        fitPop = document.createElement('div');
+        fitPop.className = 'th-fitpop'; fitPop.setAttribute('role', 'tooltip'); fitPop.hidden = true;
+        document.body.appendChild(fitPop);
+      }
+      fitPop.innerHTML = html;
+      fitPop.dataset.for = el.dataset.fit;
+      fitPop.hidden = false;
+      const b = el.getBoundingClientRect(), p = fitPop.getBoundingClientRect(), gap = 6;
+      const left = Math.max(gap, Math.min(window.innerWidth - p.width - gap, b.left + b.width / 2 - p.width / 2));
+      const below = b.bottom + gap + p.height <= window.innerHeight;
+      fitPop.style.left = `${left}px`;
+      fitPop.style.top = `${below ? b.bottom + gap : Math.max(gap, b.top - gap - p.height)}px`;
+    }
+    const hideFitPop = () => { if (fitPop) fitPop.hidden = true; };
+    document.addEventListener('pointerover', e => {
+      const el = e.target.closest && e.target.closest('.th-fitbar');
+      if (el && e.pointerType === 'mouse') showFitPop(el);
+    });
+    document.addEventListener('pointerout', e => {
+      if (e.target.closest && e.target.closest('.th-fitbar') && e.pointerType === 'mouse') hideFitPop();
+    });
+    // A tap (or Enter on a focused bar) toggles it.
+    const toggleFitPop = el => {
+      if (fitPop && !fitPop.hidden && fitPop.dataset.for === el.dataset.fit) hideFitPop(); else showFitPop(el);
+    };
+    document.addEventListener('click', e => {
+      const el = e.target.closest && e.target.closest('.th-fitbar');
+      if (el && e.pointerType !== 'mouse') toggleFitPop(el);
+      else if (!el) hideFitPop();
+    });
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') hideFitPop();
+      else if ((e.key === 'Enter' || e.key === ' ') && e.target.classList && e.target.classList.contains('th-fitbar')) { e.preventDefault(); toggleFitPop(e.target); }
+    });
+    document.addEventListener('focusout', e => { if (e.target.classList && e.target.classList.contains('th-fitbar')) hideFitPop(); });
+    window.addEventListener('scroll', hideFitPop, { passive: true, capture: true });
 
     function fitFor(r) {
       if (!fit || r.kind !== 'player' || !r.salary) return null;

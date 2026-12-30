@@ -109,7 +109,7 @@
       const ra = attrs[rep.slug];
       const share = W[me].get(rep.slug) / P[me]._total;
       let total = 0;
-      const reasons = [];
+      const reasons = [], costs = [];
       ATTRS.forEach(a => {
         const L = league[a];
         const c = +ca[a], r = +ra[a];
@@ -117,10 +117,12 @@
         const after = P[me][a] + share * (c - r);
         const gain = L.need * (after - P[me][a]) / L.sd;
         total += gain;
-        if (gain > 0) reasons.push({ attr: a, diff: c - r, rank: L.rank, after: rankAmong(after, L.others), gain });
+        const row = { attr: a, his: c, theirs: r, diff: c - r, rank: L.rank, after: rankAmong(after, L.others), gain };
+        if (gain > 0) reasons.push(row); else if (gain < 0) costs.push(row);
       });
       reasons.sort((x, y) => y.gain - x.gain);
-      return { score: Math.round(total * 100) / 100, replaces: rep.slug, reasons };
+      costs.sort((x, y) => x.gain - y.gain);
+      return { score: Math.round(total * 100) / 100, replaces: rep.slug, reasons, costs };
     }
 
     // The attributes this team ranks worst at, worst first.
@@ -131,12 +133,13 @@
     return { score, needs, teams: teams.length };
   }
 
-  // Score cut-offs for High (top 10% of positive scores) and Good (next 20%).
+  // Score cut-offs for High (top 10% of positive scores) and Good (next 20%),
+  // and the best score, which a full bar stands for.
   function tiers(scores) {
     const pos = scores.filter(s => s > 0).sort((a, b) => b - a);
-    if (!pos.length) return { high: Infinity, good: Infinity };
+    if (!pos.length) return { high: Infinity, good: Infinity, max: 0 };
     const at = q => pos[Math.min(pos.length - 1, Math.floor(pos.length * q))];
-    return { high: at(0.1), good: at(0.3) };
+    return { high: at(0.1), good: at(0.3), max: pos[0] };
   }
   function tierOf(s, t) {
     if (s == null) return '';

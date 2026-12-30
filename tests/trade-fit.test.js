@@ -62,6 +62,7 @@ ok('shooter scores above zero', s.score > 0);
 eq('shooter replaces the guard', s.replaces, 'ME-g');
 eq('shooter reason', [s.reasons[0].attr, s.reasons[0].diff, s.reasons[0].rank], ['three_point_shot', 35, 4]);
 ok('shooter moves the rank up', s.reasons[0].after < 4);
+eq('shooter ratings shown', [s.reasons[0].his, s.reasons[0].theirs], [95, 60]);
 
 // A shot blocker only adds to a strength: no fit.
 attrs.blocker = rate({ block: 99, three_point_shot: 60 });
@@ -69,7 +70,9 @@ eq('blocker scores zero', fit.score({ slug: 'blocker', ovr: 90, posList: ['C'] }
 
 // Worse than the man he replaces at a need: below zero.
 attrs.brick = rate({ three_point_shot: 40 });
-ok('brick scores below zero', fit.score({ slug: 'brick', ovr: 70, posList: ['PG'] }).score < 0);
+const brick = fit.score({ slug: 'brick', ovr: 70, posList: ['PG'] });
+ok('brick scores below zero', brick.score < 0);
+eq('brick costs three-point shooting', brick.costs.map(c => c.attr), ['three_point_shot']);
 
 // No ratings, no score.
 eq('unrated', fit.score({ slug: 'nobody', ovr: 70, posList: ['PG'] }), null);
@@ -82,6 +85,7 @@ eq('unrated', fit.score({ slug: 'nobody', ovr: 70, posList: ['PG'] }), null);
   eq('low', tierOf(3, t), 'Low');
   eq('none', tierOf(0, t), 'None');
   eq('blank', tierOf(null, t), '');
+  eq('max', t.max, 10);
 }
 
 if (failed) { console.error(`${failed} failed`); process.exit(1); }
