@@ -1551,19 +1551,30 @@ Fires **only in FFA mode**, and only for clock events (decided):
 
 1. **Clock started** — on the offer that starts it:
 
-   > 🕐 **Stephen Curry** has received an FFA offer. A 24-hour clock is now
-   > running — other teams have until **Aug 9, 5:00 PM** to submit offers.
+   > **🕐 Stephen Curry: FFA clock started**
+   > First offer received. A 24-hour clock is now running for other teams to
+   > submit offers.
+   > **Offers close** Sun, Aug 9, 5:00 PM ET (in a day)
 
 2. **Window closed** — at expiry:
 
-   > 🔒 The 24-hour window on **Stephen Curry** has closed. No further offers
-   > are being accepted; the FAC will review.
+   > **🔒 Stephen Curry: FFA window closed**
+   > The 24-hour window has closed. No further offers are being accepted; the
+   > FAC will review.
 
 3. **Window extended / reopened** — when the head moves the deadline (§ 4.1):
 
-   > 🕐 The window on **Stephen Curry** has been **extended** by 6 hours —
-   > offers now close **Aug 9, 11:00 PM**. Reason: giving the last two teams a
-   > chance to respond.
+   > **🕐 Stephen Curry: FFA window extended**
+   > The window has been **extended** by 6 hours.
+   > **Offers now close** Sun, Aug 9, 11:00 PM ET (in 6 hours)
+   > **Reason** giving the last two teams a chance to respond.
+
+   Each is a card (since 2026-12-30): green while offers are open, grey once
+   closed, titled with a link to the player's page, with a headshot and a
+   footer of position, age and OVR. While offers are open it has a **Make an
+   offer** button to `/free-agency/?player=<slug>`, which opens the form for a
+   member with one team and otherwise highlights the player's row. It leaves out the player's last team on purpose,
+   since that would read as a hint about who is bidding.
 
    A lapsed window says *reopened* rather than *extended*, because a team that
    had stopped watching needs to know the player is back on the board rather
@@ -1573,7 +1584,7 @@ The stated length comes off `window_hours` on the clock being announced (§ 4.1)
 so a post always describes the window that player actually got.
 
 No team, no dollars, no offer count, in any of them. The bodies are assembled from
-`player` + `deadline` (+ the head's own reason string on an extension), so there is no path for contract data to reach them.
+the player's bio + `deadline` (+ the head's own reason string on an extension), so there is no path for contract data to reach them.
 **A test asserts each rendered payload contains no team abbreviation and no
 `$`.** The one exception is the head's own `reason` on an extension, which is
 free text they type and read before sending — the test asserts the
@@ -1581,17 +1592,17 @@ machine-composed part of that post specifically, since what must never leak is
 anything the *system* adds. The FFA mode flip itself is not announced here (it goes to `pdc-alerts`)
 — the clock posts are what the league actually needs to act on.
 
-**The boundary is structural, not careful.** `_news(slug, text)` is the only
+**The boundary is structural, not careful.** `_news(slug, text, …)` is the only
 function in the module that can reach the public channel, and it takes a player
-slug and a finished string — it cannot be handed an offer. Enforcing this by
+slug and finished strings — it cannot be handed an offer. Enforcing this by
 signature rather than by convention is the point: a single leak here is the
 league learning a rival's terms, and "we were careful at each call site" is not
 a property a test can check. `tests/test_fa_notify.py` checks the rendered
 output instead, so the guarantee survives however a message gets built.
 
-The deadline renders as a Discord dynamic timestamp (`<t:…:f>`), not a fixed
-clock time — a league spread across timezones acting on a same-day window is
-exactly what a literal "5:00 PM" gets wrong.
+The deadline is shown in league time (ET) with the zone named, plus a Discord
+countdown (`<t:…:R>`) that is right in every timezone. Discord's own absolute
+timestamp isn't used here, since it never says which zone it is showing.
 
 ### 9.3 Clock expiry
 

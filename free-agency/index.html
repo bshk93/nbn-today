@@ -2210,7 +2210,7 @@
         }
 
         // ?player=<slug>&team=<ABB> — the team page's "Make an offer…" lands
-        // here, on that player's year.
+        // here, on that player's year. The #fa-news button sends no team.
         const qs = new URLSearchParams(location.search);
         const linkSlug = qs.get('player');
         const linkYear = linkSlug && years.find(y => allRows[y].some(r => r.slug === linkSlug));
@@ -2255,7 +2255,7 @@
           // player is taking offers; otherwise the highlighted row and its ⋯
           // menu say why not.
           const row = allRows[linkYear].find(r => r.slug === linkSlug);
-          const team = (qs.get('team') || '').toUpperCase();
+          const team = (qs.get('team') || (MY_TEAMS.length === 1 ? MY_TEAMS[0] : '')).toUpperCase();
           const existing = offerFor(team, linkSlug);
           if (MY_TEAMS.includes(team) && (existing || ((BOARD.players || {})[linkSlug] || {}).accepting)) {
             openOfferForm(team, row, existing);
