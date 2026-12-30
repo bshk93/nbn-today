@@ -1573,7 +1573,9 @@ Fires **only in FFA mode**, and only for clock events (decided):
 
    Each is a card (since 2026-12-30): green while offers are open, grey once
    closed, titled with a link to the player's page, with a headshot and a
-   footer of position, age and OVR. It leaves out the player's last team on purpose,
+   footer of position, age and OVR. While offers are open it has a **Make an
+   offer** button to `/free-agency/?player=<slug>`, which opens the form for a
+   member with one team and otherwise highlights the player's row. It leaves out the player's last team on purpose,
    since that would read as a hint about who is bidding.
 
    A lapsed window says *reopened* rather than *extended*, because a team that

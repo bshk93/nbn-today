@@ -1,4 +1,5 @@
 [
+  { "version": "0.27.83", "date": "2026-12-30", "changes": ["FFA clock posts in #fa-news are now cards with the player's headshot, position, age and OVR, and a deadline that names the time zone. While offers are open, a Make an offer button takes you to the player on the Free Agency page and opens the offer form if you have one team."] },
   { "version": "0.27.82", "date": "2026-12-30", "changes": ["Trade cards in #transactions now show player names in bold."] },
   { "version": "0.27.81", "date": "2026-12-30", "changes": ["Trade cards in #transactions have a My vote button. It shows what you voted for, or lets you vote if you have not yet, in a message only you can see. Voting on the card shows you the same message."] },
   { "version": "0.27.80", "date": "2026-12-30", "changes": ["Trades: voting on who won a trade now stays open for 30 days, up from 7. Trades from the last 30 days are open for votes again on the Trades page."] },
