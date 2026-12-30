@@ -102,12 +102,15 @@
     const items = list.map(s => {
       const who = s.from ? `${esc(s.from)} → ${esc(s.to)}` : `${esc(s.to)}${s.certainty === 'founding' ? ' holds it' : ' gets it'}`;
       const tag = LABEL[s.certainty] ? `<span class="ph-tag">${LABEL[s.certainty]}</span>` : '';
+      const tree = s.trade ? ` <a class="ph-tree" href="/trades/tree/?id=${encodeURIComponent(s.trade.id)}&team=${encodeURIComponent(s.to)}">${esc(s.to)}'s trade tree</a>` : '';
       const trade = s.trade && s.trade.text
-        ? `<details class="ph-trade"><summary>${esc(s.trade.title || 'The trade')}</summary><pre>${esc(s.trade.text)}</pre></details>` : '';
+        ? `<details class="ph-trade"><summary>${esc(s.trade.title || 'The trade')}</summary><pre>${esc(s.trade.text)}</pre></details>`
+        : '';
+      const treeLine = tree ? `<div class="ph-trade">${tree.trim()}</div>` : '';
       return `<li class="ph-step ${s.certainty}">
         <div class="ph-head"><span class="ph-date">${esc(s.date)}</span>${who}${tag}</div>
         ${s.what ? `<div class="ph-what">${esc(s.what)}</div>` : ''}
-        ${s.why ? `<div class="ph-why">${esc(s.why)}</div>` : ''}${trade}</li>`;
+        ${s.why ? `<div class="ph-why">${esc(s.why)}</div>` : ''}${trade}${treeLine}</li>`;
     }).join('');
     return `<ol class="ph-list">${items}</ol>
       <p class="ph-key">Solid steps are named in the trade's post. Dashed steps were worked out from the draft results, a swap, or the real NBA's picks when the league started.</p>`;

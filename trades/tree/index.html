@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <!-- NBN:preload (build/head_preloads.py) -->
+  <link rel="preload" href="/css/theme.css" as="style" data-nbn-preload>
+  <link rel="preload" href="/css/nav-chrome.css" as="style" data-nbn-preload>
+  <link rel="preload" href="/css/fonts.css" as="style" data-nbn-preload>
+  <link rel="preload" href="/css/dialogs.css" as="style" data-nbn-preload>
+  <link rel="preload" href="/css/components.css" as="style" data-nbn-preload>
+  <link rel="preload" href="/css/sidebar.css" as="style" data-nbn-preload>
+  <link rel="preload" href="/css/team-colors.css" as="style" data-nbn-preload>
+  <link rel="preload" href="/css/ui-icons.css" as="style" data-nbn-preload>
+  <link rel="preload" href="/fonts/InterVariable.subset.woff2" as="font" type="font/woff2" crossorigin data-nbn-preload>
+  <link rel="preload" href="/fonts/BarlowCondensed-700-latin.woff2" as="font" type="font/woff2" crossorigin data-nbn-preload>
+  <link rel="preload" href="/fonts/BarlowCondensed-600-latin.woff2" as="font" type="font/woff2" crossorigin data-nbn-preload>
+  <!-- /NBN:preload -->
+  <script src="/theme-boot.js"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="/css/shared.css">
+  <title>Trade Tree - NBN</title>
+  <!-- NBN:og -->
+  <meta name="description" content="A trade tree: everything one team got in a trade, and what each player and pick turned into after it.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="NBN">
+  <meta property="og:title" content="Trade Tree - NBN">
+  <meta property="og:description" content="A trade tree: everything one team got in a trade, and what each player and pick turned into after it.">
+  <meta property="og:url" content="https://nbn.today/trades/tree/">
+  <meta property="og:image" content="https://nbn.today/og-default.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Nothing But Net — fantasy basketball GM simulation league">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#0d0e11">
+  <link rel="icon" href="/icons/favicon.png">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <link rel="manifest" href="/site.webmanifest">
+  <!-- /NBN:og -->
+  <style>
+    .tt-teams { margin-bottom: var(--space-4); }
+    .tt-post { margin-bottom: var(--space-4); font-size: var(--text-sm); }
+    .tt-post summary, .tt-node > .tt-head details summary { cursor: pointer; color: var(--text-secondary); }
+    .tt-post pre, .tt-head pre { white-space: pre-wrap; font: inherit; font-size: var(--text-xs); color: var(--text-muted); margin: var(--space-1) 0 0; }
+    .tt-node { margin: 0; }
+    .tt-head { font-size: var(--text-sm); color: var(--text-primary); }
+    .tt-head b { font-weight: 700; }
+    .tt-date { color: var(--text-muted); font-variant-numeric: tabular-nums; margin-left: var(--space-1); }
+    .tt-gave { font-size: var(--text-xs); color: var(--text-muted); margin-top: 0.1rem; }
+    .tt-list { list-style: none; margin: var(--space-2) 0 0; padding: 0 0 0 var(--space-4); border-left: 2px solid var(--border); }
+    .tt-asset { position: relative; padding: 0 0 var(--space-3) var(--space-3); }
+    .tt-asset::before { content: ''; position: absolute; left: calc(-1 * var(--space-4)); top: 0.7rem; width: calc(var(--space-4) + var(--space-2)); border-top: 2px solid var(--border); }
+    .tt-asset.inferred::before, .tt-asset.unclear::before { border-top-style: dashed; }
+    .tt-asset.unclear::before { border-top-color: var(--warning); }
+    .tt-name { font-weight: 600; }
+    .tt-name a { color: inherit; }
+    .tt-out { font-size: var(--text-sm); color: var(--text-secondary); }
+    .tt-end { color: var(--text-muted); }
+    .tt-tag { display: inline-block; font-size: var(--text-xs); color: var(--text-muted); border: 1px dashed var(--text-muted);
+      border-radius: var(--radius-sm); padding: 0 0.35rem; margin-left: 0.35rem; }
+    .tt-asset.unclear > .tt-tag { color: var(--warning); border-color: var(--warning); }
+    .tt-why { font-size: var(--text-xs); color: var(--text-muted); }
+    .tt-sub { margin-top: var(--space-2); }
+    .tt-key { font-size: var(--text-xs); color: var(--text-muted); margin-top: var(--space-5); max-width: 44rem; }
+  </style>
+</head>
+<body>
+  <div class="page ui-page">
+    <nav class="nav"></nav>
+    <header class="ui-header"><div><h1 class="ui-title" id="tt-title">Trade Tree</h1></div></header>
+    <div class="ui-tabs tt-teams" id="tt-teams" role="tablist" hidden></div>
+    <div id="tt-tree"><p class="ui-loading">Loading…</p></div>
+    <p class="tt-key" id="tt-key" hidden>Each branch follows what the team received and what it did with it next. A dashed branch is a pick move worked out from the draft results or a swap rather than named in a trade post; amber means the post was vague.</p>
+  </div>
+  <script src="/nbn-data.js"></script>
+  <script>
+    // GET /api/trade-tree/{id}?team= (nbn-api/routers/trade_tree.py): one team's side of a trade, followed forward.
+    const esc = NBN.esc;
+    const qs = new URLSearchParams(location.search);
+    const ID = qs.get('id') || '';
+    let TEAM = (qs.get('team') || '').toUpperCase();
+    const box = document.getElementById('tt-tree');
+    const treeHref = (id, team) => `/trades/tree/?id=${encodeURIComponent(id)}&team=${encodeURIComponent(team)}`;
+    const tradeName = (n) => n.title || 'Trade';
+
+    function outcome(o, team) {
+      if (o.type === 'traded') {
+        const what = `traded in <b>${esc(o.title || 'a trade')}</b><span class="tt-date">${esc(o.date || '')}</span>`;
+        if (o.repeat) return `<div class="tt-out">→ ${what} <a href="#t-${esc(o.id)}">(shown above)</a></div>`;
+        if (o.more) return `<div class="tt-out">→ ${what} <a href="${treeHref(o.id, team)}">continue this tree</a></div>`;
+        return `<div class="tt-out">→ ${what}</div><div class="tt-sub">${node(o.trade, true)}</div>`;
+      }
+      if (o.type === 'drafted') {
+        return `<div class="tt-out">→ drafted at #${o.slot}: <span class="tt-name"><a href="/players/?p=${encodeURIComponent(o.slug)}">${esc(o.label)}</a></span></div>`
+          + outcome(o.then, team);
+      }
+      return `<div class="tt-out tt-end">→ ${esc(o.how)}${o.date ? `<span class="tt-date">${esc(o.date)}</span>` : ''}</div>`;
+    }
+
+    function asset(a, team) {
+      const cert = a.confidence === 'inferred' || a.confidence === 'snapshot' ? 'inferred' : a.confidence === 'unclear' ? 'unclear' : '';
+      const name = a.kind === 'player' ? `<a href="/players/?p=${encodeURIComponent(a.slug)}">${esc(a.label)}</a>` : esc(a.label);
+      return `<li class="tt-asset ${cert}"><span class="tt-name">${name}</span>${cert ? `<span class="tt-tag">${cert}</span>` : ''}
+        ${a.note ? `<div class="tt-why">${esc(a.note)}</div>` : ''}${outcome(a.outcome, team)}</li>`;
+    }
+
+    function node(n, nested) {
+      const head = nested
+        ? `<div class="tt-head"><details><summary>${esc(tradeName(n))}: what ${esc(n.team)} got</summary><pre>${esc(n.text)}</pre></details></div>`
+        : '';
+      const gave = n.gave.length ? `<div class="tt-gave">for ${esc(n.gave.join(', '))}</div>` : '';
+      const got = n.got.length ? `<ul class="tt-list">${n.got.map(a => asset(a, n.team)).join('')}</ul>`
+        : `<div class="tt-gave">${esc(n.team)} got nothing it could follow in this trade.</div>`;
+      return `<div class="tt-node" id="t-${esc(n.id)}">${head}${gave}${got}</div>`;
+    }
+
+    function tabs(teams) {
+      const el = document.getElementById('tt-teams');
+      el.hidden = teams.length < 2;
+      el.innerHTML = teams.map(t => `<a class="ui-tab${t === TEAM ? ' active' : ''}" role="tab" aria-selected="${t === TEAM}" href="${treeHref(ID, t)}">${esc(t)}'s side</a>`).join('');
+    }
+
+    async function main() {
+      if (!ID) { box.innerHTML = '<p>Open a trade tree from a pick\'s history, or a trade.</p>'; return; }
+      // No team given: the API starts with the first team in the trade.
+      const r = await fetch(`/api/trade-tree/${encodeURIComponent(ID)}${TEAM ? `?team=${encodeURIComponent(TEAM)}` : ''}`).catch(() => null);
+      if (!r || !r.ok) {
+        const d = r ? await r.json().catch(() => ({})) : {};
+        box.innerHTML = `<p>${esc(d.detail || 'Couldn\'t load this trade tree.')}</p>`;
+        return;
+      }
+      const d = await r.json();
+      const n = d.root;
+      TEAM = d.team;
+      document.getElementById('tt-title').textContent = `${tradeName(n)}: what ${n.team} turned it into`;
+      document.title = `${tradeName(n)} tree (${n.team}) - NBN`;
+      tabs(n.teams);
+      box.innerHTML = `<details class="tt-post" open><summary>${esc(tradeName(n))}<span class="tt-date">${esc(n.date || '')}</span></summary><pre>${esc(n.text)}</pre></details>`
+        + node(n, false)
+        + (d.capped ? '<p class="tt-why">This tree is big, so it stops after 250 trades. Follow "continue this tree" for the rest.</p>' : '');
+      document.getElementById('tt-key').hidden = false;
+    }
+    main();
+  </script>
+  <script src="/nav.js"></script>
+  <script src="/token-badge.js"></script>
+</body>
+</html>

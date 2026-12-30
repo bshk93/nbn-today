@@ -59,6 +59,7 @@ PAGES = {
  '/teams/compare/': (None, 'Two NBN franchises side by side: this season, the roster, the cap and picks, head to head and their history.'),
  '/lottery/': (None, "The draft lottery as the standings stand: each team's balls and odds for every pick under the 3-2-1 format, who owns each pick, and a button to run the draw."),
  '/about/': (None, 'About NBN — the members, the roles, the constitution, the rulebook and how to join.'),
+ '/trades/tree/': (None, 'A trade tree: everything one team got in a trade, and what each player and pick turned into after it.'),
  '/glossary/': (None, 'What the salary cap, trade and contract terms on NBN mean, in plain words: aprons, Bird rights, cap holds, exceptions and options.'),
  '/office/': (None, 'The NBN league office — proposals, suggestions, memos and league settings.'),
  '/media/': (None, 'NBN media — league news, NBNTV Classics and the YouTube channel.'),
