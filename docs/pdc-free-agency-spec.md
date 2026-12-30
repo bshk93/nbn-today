@@ -1554,7 +1554,8 @@ Fires **only in FFA mode**, and only for clock events (decided):
    > **🕐 Stephen Curry: FFA clock started**
    > First offer received. A 24-hour clock is now running for other teams to
    > submit offers.
-   > **Offers close** Aug 9, 5:00 PM (in a day)
+   > **Offers close** Sun, Aug 9, 5:00 PM ET (in a day)
+   > Your time: August 9, 2026 at 2:00 PM
 
 2. **Window closed** — at expiry:
 
@@ -1566,7 +1567,8 @@ Fires **only in FFA mode**, and only for clock events (decided):
 
    > **🕐 Stephen Curry: FFA window extended**
    > The window has been **extended** by 6 hours.
-   > **Offers now close** Aug 9, 11:00 PM (in 6 hours)
+   > **Offers now close** Sun, Aug 9, 11:00 PM ET (in 6 hours)
+   > Your time: August 9, 2026 at 8:00 PM
    > **Reason** giving the last two teams a chance to respond.
 
    Each is a card (since 2026-12-30): green while offers are open, grey once
@@ -1598,8 +1600,9 @@ league learning a rival's terms, and "we were careful at each call site" is not
 a property a test can check. `tests/test_fa_notify.py` checks the rendered
 output instead, so the guarantee survives however a message gets built.
 
-The deadline renders as a Discord dynamic timestamp (`<t:…:f>`), not a fixed
-clock time — a league spread across timezones acting on a same-day window is
+The deadline is given twice: in league time with the zone named, and as a
+Discord dynamic timestamp (`<t:…:f>`) in the reader's own, since Discord never
+says which zone it is showing. A fixed time alone won't do — a league spread across timezones acting on a same-day window is
 exactly what a literal "5:00 PM" gets wrong.
 
 ### 9.3 Clock expiry
