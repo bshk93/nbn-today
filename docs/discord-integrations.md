@@ -281,8 +281,9 @@ already posted, so it stays quiet. Pinned by `tests/test_roster_move_notify.py`.
 changes, who is buying and selling, and dropdowns that open any team's whole
 block), posted at 11am ET each day and edited in place between posts
 (`nbn-api/routers/tradeblock_board.py`). It polls the data files once a minute,
-so nothing on the site reports to it, and it is the only tradeblock post: the
-desk's Post to Discord button and `POST /api/trading-block/{team}/announce` were
+so nothing on the site reports to it. The only other tradeblock post is a
+24-hour one when a player rated 81 or better is listed or starts being shopped
+(`nbn-api/routers/tradeblock_alerts.py`). The desk's Post to Discord button and `POST /api/trading-block/{team}/announce` were
 removed with it (2026-12-29). The rules it must keep are in
 `nbn-api/docs/discord-and-twitch.md` § "Tradeblock board".
 
