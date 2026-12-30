@@ -96,6 +96,8 @@
     .th-act { white-space: nowrap; }
     .th-act input { vertical-align: middle; margin-right: var(--space-2); }
     .th-send { white-space: nowrap; }
+    .th-fit { white-space: nowrap; }
+    .th-fit small { margin-left: var(--space-1); color: var(--text-secondary); }
     .th-listed { white-space: nowrap; }
     .th-saved-wrap { display: inline-flex; gap: var(--space-1); align-items: center; margin-left: auto; }
     .th-extra { display: contents; }
@@ -175,6 +177,7 @@
   <script src="/picks-view.js"></script>
   <script src="/transaction-sim/xlsx.js"></script>
   <script src="/trade-builder.js"></script>
+  <script src="/trade-fit.js"></script>
 </head>
 <body data-mine-off>
   <div class="page ui-page ui-page--wide">
@@ -425,6 +428,7 @@
     let attrs = {};            // slug → {attr: rating}
     let stats = {};            // slug → per-game line
     let fit = null;            // {single_leg, bySalary: Map salary → {min_outgoing, via}}
+    let ratingsFit = null;     // TradeFit scorer for my team, and its tier cut-offs
 
     function nextSeason(s) {
       const a = +String(s || '').slice(0, 2);
@@ -467,6 +471,31 @@
       const f = fitFor(r);
       return f ? f.min_outgoing : null;
     }, v => v == null ? '' : fmtM(v));
+
+    field('fit', 'Fit', 'Trade fit', r => {
+      const f = ratingsFitFor(r);
+      return f ? f.score : null;
+    }, v => v == null ? '' : String(v));
+
+    // How much this player helps my team where its ratings are weakest
+    // (trade-fit.js). Not a value ranking: a specialist can outscore a star.
+    function ratingsFitFor(r) {
+      if (!ratingsFit || r.kind !== 'player' || !r.slug || r.team === myTeam) return null;
+      if (!ratingsFit.cache.has(r.slug)) ratingsFit.cache.set(r.slug, ratingsFit.scorer.score({ slug: r.slug, ovr: r.ovr, posList: r.posList }));
+      return ratingsFit.cache.get(r.slug);
+    }
+    const attrLabel = a => (RP.LABELS && RP.LABELS[a]) || a;
+    const ordinal = n => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] || 'th'));
+    function ratingsFitCell(r) {
+      const f = ratingsFitFor(r);
+      if (!f) return '';
+      const tier = TradeFit.tierOf(f.score, ratingsFit.tiers);
+      const top = f.reasons.slice(0, 2).map(x => attrLabel(x.attr)).join(', ');
+      const rep = bios[f.replaces] ? nbnPlayerName(bios[f.replaces].name) : f.replaces;
+      const tip = [`In for ${rep}.`, ...f.reasons.slice(0, 5).map(x =>
+        `${attrLabel(x.attr)} ${x.diff > 0 ? '+' : ''}${Math.round(x.diff)} (team ${ordinal(x.rank)}${x.after < x.rank ? ` → ${ordinal(x.after)}` : ''})`)].join('\n');
+      return `<span title="${esc(tip)}">${esc(tier)}${top && tier !== 'None' ? `<small>${esc(top)}</small>` : ''}</span>`;
+    }
 
     function fitFor(r) {
       if (!fit || r.kind !== 'player' || !r.salary) return null;
@@ -614,6 +643,7 @@
             case 'added': return `<td class="muted th-listed">${esc(listedLabel(r))}</td>`;
             case 'notes': return `<td class="th-notes">${esc(r.notes)}</td>`;
             case 'send': return `<td class="num th-send">${esc(sendLabel(r))}</td>`;
+            case 'fit': return `<td class="th-fit">${ratingsFitCell(r)}</td>`;
             default: {
               const f = FIELDS[c.key];
               return `<td class="num">${f && r.kind === 'player' ? esc(f.fmt(f.get(r))) : ''}</td>`;
@@ -865,6 +895,10 @@
       rows += line('Next season', players.map(p => p.nextSalary ? fmtM(p.nextSalary) : '—'));
       rows += line('Contract', players.map(p => p.contract && p.contract !== '—' ? p.contract : ''));
       if (fit) rows += line('Send back', players.map(p => sendLabel(p) || '—'));
+      if (ratingsFit) rows += line('Fit', players.map(p => {
+        const f = ratingsFitFor(p);
+        return f ? `${TradeFit.tierOf(f.score, ratingsFit.tiers)} (${f.score})` : '—';
+      }));
       const groups = {};
       Object.values(FIELDS).forEach(f => { if (f.group === 'This season' || f.group.startsWith('Ratings')) (groups[f.group] = groups[f.group] || []).push(f); });
       Object.entries(groups).forEach(([g, fs]) => {
@@ -930,10 +964,33 @@
         }
       })() : Promise.resolve();
       await Promise.all([attrsP, statsP, fitP]);
+      buildRatingsFit();
       if (fit && !cols.includes('send')) cols.push('send');
+      if (ratingsFit && !cols.includes('fit')) cols.push('fit');
       const panel = document.getElementById('th-panel-market');
       if (panel.dataset.built) renderColumnPicker();
       renderMarket();
+    }
+
+    // Every team's rotation, read the same public way (this season's MPG),
+    // so my team's weak spots are ranked against the other 29.
+    function buildRatingsFit() {
+      if (!myTeam || !window.TradeFit) return;
+      const teamRosters = {};
+      ABBRS.forEach(t => {
+        teamRosters[t] = (rosters[t] || []).map(slug => ({ slug, f: playerFacts(slug) }))
+          .filter(x => !['dead', 'draft-rights'].includes(x.f.type))
+          .map(({ slug, f }) => ({ slug, ovr: f.ovr, posList: f.posList, mpg: (stats[slug] && stats[slug].mpg) || 0 }));
+      });
+      const scorer = TradeFit.build(teamRosters, attrs, myTeam);
+      if (!scorer) return;
+      ratingsFit = { scorer, cache: new Map(), tiers: { high: Infinity, good: Infinity } };
+      const scores = [];
+      ABBRS.forEach(t => { if (t !== myTeam) teamRosters[t].forEach(p => {
+        const f = ratingsFitFor({ kind: 'player', slug: p.slug, team: t, ovr: p.ovr, posList: p.posList });
+        if (f) scores.push(f.score);
+      }); });
+      ratingsFit.tiers = TradeFit.tiers(scores);
     }
 
     // ── Workbench (trade-builder.js) ────────────────────────────────────────
