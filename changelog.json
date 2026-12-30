@@ -1,4 +1,6 @@
 [
+  { "version": "0.27.82", "date": "2026-12-30", "changes": ["Trade cards in #transactions now show player names in bold."] },
+  { "version": "0.27.81", "date": "2026-12-30", "changes": ["Trade cards in #transactions have a My vote button. It shows what you voted for, or lets you vote if you have not yet, in a message only you can see. Voting on the card shows you the same message."] },
   { "version": "0.27.80", "date": "2026-12-30", "changes": ["Trades: voting on who won a trade now stays open for 30 days, up from 7. Trades from the last 30 days are open for votes again on the Trades page."] },
   { "version": "0.27.79", "date": "2026-12-30", "changes": ["Trade cards in #transactions no longer say which team each player came from when only two teams are in the trade. Trades with three or more teams still do."] },
   { "version": "0.27.78", "date": "2026-12-30", "changes": ["Tradeblock on Discord: one short post instead of two long ones, made for a phone. It shows the best players being shopped, the biggest names teams are listening on, the latest changes, and who is buying or selling. Pick a team from the dropdown to see its whole block, shown only to you.", "Discord: /team block now shows position, OVR and salary for every player listed."] },
