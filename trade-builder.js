@@ -792,6 +792,7 @@
           const row = el(`<label class="tb-row pick${on ? ' on' : ''}${frozen ? ' locked' : ''}">
             <input type="checkbox"${on ? ' checked' : ''}${frozen ? ' disabled' : ''}>
             <span class="nm">${esc(pickLabel(p, abbr))}</span>
+            ${window.PickHistory ? PickHistory.button(p.year, p.round, p.orig) : ''}
             ${p.frozen ? `<span class="tb-why">${ICON('lock')} ${esc(frozenWhy)}</span>` : ''}
             ${stepienNote ? `<span class="tb-why warn">${ICON('warning')} ${esc(stepienNote)}</span>` : ''}
           </label>`);

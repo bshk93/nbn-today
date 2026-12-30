@@ -209,6 +209,7 @@
     .lr-pk-detail .note { padding: var(--space-2) var(--space-3); border-radius: var(--radius); border: 1px solid color-mix(in srgb, var(--warning) 45%, transparent);
       background: color-mix(in srgb, var(--warning) 10%, transparent); font-size: var(--text-sm); }
     .lr-pk-detail .lock { font-size: var(--text-sm); color: var(--gold); }
+    .lr-pk-detail .lr-history { display: flex; flex-wrap: wrap; gap: var(--space-2); }
     .lr-pk-detail .muted { font-size: var(--text-sm); color: var(--text-muted); }
     .lr-sheet-close, .lr-scrim { display: none; }
 
@@ -268,6 +269,7 @@
   <script src="/names.js"></script>
   <script src="/cap-health.js"></script>
   <script src="/picks-view.js"></script>
+  <script src="/pick-history.js"></script>
 </head>
 <body data-mine-off>
   <div class="page ui-page ui-page--wide">
@@ -610,7 +612,9 @@
         + (terms ? `<div><div class="muted" style="margin-bottom:var(--space-1)">Who gets what</div>${terms}</div>` : '')
         + (e.note ? `<div class="note">${esc(e.note)}</div>` : '')
         + (e.frozen ? `<div class="lock"><i class="ui-icon ui-icon--lock" aria-hidden="true"></i> Can't be traded: ${esc(e.frozen)}</div>` : '')
-        + (e.stepien ? `<div class="lock"><i class="ui-icon ui-icon--lock" aria-hidden="true"></i> Can't be traded under the Stepien rule: ${esc(e.stepien)}.</div>` : '');
+        + (e.stepien ? `<div class="lock"><i class="ui-icon ui-icon--lock" aria-hidden="true"></i> Can't be traded under the Stepien rule: ${esc(e.stepien)}.</div>` : '')
+        // Every trade that moved it since the league's founding (/pick-history.js).
+        + `<div class="lr-history">${e.origs.map(o => `<button type="button" class="ui-btn ui-btn--sm" data-ph="${e.year}|${e.round}|${esc(o)}">${e.origs.length > 1 ? esc(o) + "'s pick: history" : 'History'}</button>`).join('')}</div>`;
     }
     function picksView(x) {
       if (!D.picks) return '<div class="ui-empty">Could not load the draft picks.</div>';

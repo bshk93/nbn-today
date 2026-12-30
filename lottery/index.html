@@ -17,6 +17,7 @@
   <!-- /NBN:preload -->
   <script src="/theme-boot.js"></script>
   <script src="/nbn-data.js"></script>
+  <script src="/pick-history.js"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <link rel="stylesheet" href="/css/shared.css">
   <title>NBN | Draft Lottery</title>
@@ -255,8 +256,8 @@
       const sub = who === orig
         ? (leaf ? `kept: ${leaf.description}` : '')
         : (leaf ? leaf.description : `via ${orig}`);
-      if (who.includes('|') || who === '?') return `<span class="lot-sub">${esc(who)}</span>`;
-      return `<div class="lot-team">${logo(who)}<a href="/teams/${esc(who)}/">${esc(who)}</a></div>`
+      if (who.includes('|') || who === '?') return `<span class="lot-sub">${esc(who)}</span>${PickHistory.button(state.draft, 1, orig)}`;
+      return `<div class="lot-team">${logo(who)}<a href="/teams/${esc(who)}/">${esc(who)}</a>${PickHistory.button(state.draft, 1, orig)}</div>`
         + (sub ? `<div class="lot-sub">${esc(sub)}</div>` : '');
     }
 

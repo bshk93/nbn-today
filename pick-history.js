@@ -138,7 +138,29 @@
     }
   }
 
-  const api = { steps, describe, certainty, tradeTitle, open };
+  // A clock button for any page: PickHistory.button(year, round, orig) is its
+  // HTML, and one listener (below) opens the dialog for every [data-ph].
+  const CLOCK = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
+  function button(year, round, orig) {
+    const t = `History of the ${year} ${orig} ${rnd(round)}`;
+    return `<button type="button" class="ph-clock" data-ph="${year}|${round}|${esc(orig)}" title="${esc(t)}" aria-label="${esc(t)}">${CLOCK}</button>`;
+  }
+  if (typeof document !== 'undefined') {
+    document.addEventListener('click', ev => {
+      const b = ev.target.closest && ev.target.closest('[data-ph]');
+      if (!b) return;
+      const [y, r, o] = b.dataset.ph.split('|');
+      open(+y, +r, o);
+    });
+    const st = document.createElement('style');
+    st.textContent = `.ph-clock { display: inline-flex; align-items: center; justify-content: center; width: 1.5rem; height: 1.5rem;
+  margin-left: 0.35rem; padding: 0; vertical-align: middle; background: none; border: 1px solid var(--border);
+  border-radius: var(--radius-sm); color: var(--text-muted); cursor: pointer; }
+.ph-clock:hover { border-color: var(--text-dim); color: var(--text-primary); }`;
+    document.head.appendChild(st);
+  }
+
+  const api = { steps, describe, certainty, tradeTitle, open, button };
   global.PickHistory = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);
