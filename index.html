@@ -2077,7 +2077,8 @@
               mineTeam: (t.details || {}).released_by || '',
               html: h.html,
               sub: h.sub ? (h.subHtml ? h.sub : esc(h.sub)) : '',
-              href: '/transactions',
+              // A trade opens its tree (what each side turned it into).
+              href: t.type === 'trade' ? `/trades/tree/?id=${encodeURIComponent(t.id)}` : '/transactions',
             };
           }).filter(Boolean);
         });
@@ -3122,7 +3123,7 @@
         const ctx = headlineCtx(bios);
         trades.forEach(t => {
           const h = FeedTypes.headline(t, ctx);
-          if (h) items.push({ rank: 3, date: t.date, href: '/transactions', html: h.html });
+          if (h) items.push({ rank: 3, date: t.date, href: `/trades/tree/?id=${encodeURIComponent(t.id)}`, html: h.html });
         });
       }
       if (!items.length) return;

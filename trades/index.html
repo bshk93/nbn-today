@@ -133,7 +133,7 @@
       return `<section class="ui-card vote-trade">
         <div class="vote-head">
           <h2><a href="/trades/?id=${encodeURIComponent(t.txn_id)}">Trade ${t.number ? `${h(t.number)} · ` : ''}${teams.map(h).join(' ⇄ ')}</a></h2>
-          <span class="vote-when">${day(t.opened_at)}, ${new Date(t.opened_at).getFullYear()} · ${t.open ? `voting ends ${day(t.closes_at)}` : 'voting closed'}</span>
+          <span class="vote-when">${day(t.opened_at)}, ${new Date(t.opened_at).getFullYear()} · ${t.open ? `voting ends ${day(t.closes_at)}` : 'voting closed'} · <a href="/trades/tree/?id=${encodeURIComponent(t.txn_id)}">Trade tree</a></span>
         </div>
         <div class="teams">${t.sides.map(side).join('')}</div>
         <div class="vote-q">Who won?</div>
