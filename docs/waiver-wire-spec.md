@@ -159,6 +159,13 @@ programmatically needs a new `DISCORD_WAIVERS_CHANNEL` env var (same channel
 id the relay already has hardcoded, `1116542114382217316`) and a small sender
 module following the `discord_notify.py` shape — no relay changes at all.
 
+Since 2026-12-30 the post is a card like the FFA clock's (`fa_notify.news_card`):
+"📋 Jase Richardson: waived by UTA", the deadline in ET, headshot, and a **Make a
+claim** button to `/free-agency/?claim=<slug>`, which highlights the waiver card
+and opens the claim form for a member with one team that can claim. The relay
+turns the card back into text, so its title has to carry the player and team.
+The `fa-news` close is a grey card.
+
 **`fa-news`** (`DISCORD_FA_NEWS_CHANNEL`, existing) — window closes only,
 reusing `fa_notify._news` (which structurally cannot reach the private
 channel or carry a `$`/team abbreviation, per the existing signature-enforced

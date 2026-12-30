@@ -217,6 +217,7 @@
     .waiver-card { border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 0.6rem 0.85rem;
       display: flex; align-items: center; gap: 0.9rem; flex-wrap: wrap; margin-bottom: 0.5rem;
       background: var(--bg-card); }
+    .waiver-card.linked { background: var(--accent-panel-bg); box-shadow: inset 3px 0 0 var(--accent); }
     .waiver-card .wc-main { flex: 1; min-width: 12rem; }
     .waiver-card .wc-player { font-weight: 700; font-size: var(--text-base); }
     .waiver-card .wc-sub { font-size: var(--text-xs); color: var(--text-muted); margin-top: 0.1rem; }
@@ -1890,6 +1891,7 @@
       WAIVERS.forEach(w => {
         const card = document.createElement('div');
         card.className = 'waiver-card';
+        card.dataset.slug = w.player;
 
         const main = document.createElement('div');
         main.className = 'wc-main';
@@ -2151,7 +2153,7 @@
         // § 5.1 waiver wire. Independent of the FA pool load above — a release
         // can happen with the FA pool otherwise empty — so failures here don't
         // block the rest of the page.
-        loadWaivers();
+        const waiversReady = loadWaivers();
         setInterval(loadWaivers, 30000);
 
         // Prior team: the roster he is on (an option or hold year still sits on
@@ -2248,6 +2250,20 @@
         Glossary.mark(legend, '.cap-legend-item');
         document.getElementById('table-wrap').appendChild(legend);
 
+        // ?claim=<slug> — the #waivers card's button: his waiver card, and the
+        // claim form when the viewer has one team that can still claim him.
+        const claimSlug = qs.get('claim');
+        if (claimSlug) await waiversReady;
+        const claim = claimSlug && WAIVERS.find(w => w.player === claimSlug);
+        if (claim) {
+          const el = document.querySelector(`.waiver-card[data-slug="${CSS.escape(claimSlug)}"]`);
+          if (el) { el.classList.add('linked'); el.scrollIntoView({ block: 'center' }); }
+          const team = MY_TEAMS.length === 1 ? MY_TEAMS[0] : '';
+          if (team && team !== claim.released_by && !claim.awaiting_pdc
+              && !(claim.my_claims || []).includes(team)) {
+            openClaimModal(claim, team);
+          }
+        }
         if (linkYear) {
           const tr = currentTbody.querySelector(`tr[data-slug="${CSS.escape(linkSlug)}"]`);
           if (tr) { tr.classList.add('linked'); tr.scrollIntoView({ block: 'center' }); }
