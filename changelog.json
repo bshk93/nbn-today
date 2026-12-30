@@ -1,4 +1,5 @@
 [
+  { "version": "0.27.83", "date": "2026-12-30", "changes": ["Tradeblock on Discord: when a player rated 81 or better goes on the block, or a team starts shopping him, he gets his own post in the channel for 24 hours, with a link to the team's roster page. It comes down early if he is traded or taken off the block."] },
   { "version": "0.27.82", "date": "2026-12-30", "changes": ["Trade cards in #transactions now show player names in bold."] },
   { "version": "0.27.81", "date": "2026-12-30", "changes": ["Trade cards in #transactions have a My vote button. It shows what you voted for, or lets you vote if you have not yet, in a message only you can see. Voting on the card shows you the same message."] },
   { "version": "0.27.80", "date": "2026-12-30", "changes": ["Trades: voting on who won a trade now stays open for 30 days, up from 7. Trades from the last 30 days are open for votes again on the Trades page."] },
