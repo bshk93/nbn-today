@@ -1449,7 +1449,7 @@ const coachingConfigReady = new Promise(resolve => {
   #identity-wrap .ui-radar > .ui-segmented { justify-content: flex-start; }
   /* Record figures in the page's text colour, like the roster's numbers. */
   .rec-card .rec-top .val { color: var(--text-primary); }
-  .picks-table .trade-btn { margin-left: 0.5rem; vertical-align: middle; }
+  .picks-table .trade-btn, .picks-table .pick-history-btn { margin-left: 0.5rem; vertical-align: middle; }
   .move-btn:hover { border-color: var(--text-dim); color: var(--text-primary); }
   .move-menu {
     position: fixed; z-index: 1001; min-width: 220px;
@@ -4316,6 +4316,7 @@ function buildPicksTable(picks, teamAbbr, allPicks = []) {
         pill.className = 'ui-badge pick-round' + (p.round === 1 ? ' ui-badge--accent' : '');
         pill.textContent = p.round === 1 ? '1st' : '2nd';
         cell.appendChild(pill);
+        cell.appendChild(pickHistoryButton(p));
         if (canStartTrade() && p._kind !== 'traded' && !p.frozen && !p.legacy) {
           cell.appendChild(tradeButton(`${teamAbbr}|${p.year}|${p.round}|${p.orig}`,
             `${teamAbbr}'s ${p.year} ${p.round === 1 ? '1st' : '2nd'}${p.orig === teamAbbr ? '' : ` (${p.orig} pick)`}`));
@@ -4907,6 +4908,30 @@ function hasAuthRole(role) {
 const canStartTrade = () => AUTH_ROLES.includes('admin') || AUTH_ROLES.some(r => TEAMS[r.toUpperCase()]);
 // key: TEAM|slug, or TEAM|year|round|orig for a pick.
 const tradeHref = key => `/trade/?add=${encodeURIComponent(key)}`;
+// The clock beside a pick's round opens its history (/pick-history.js, loaded
+// on the first click): every trade that moved it since the league's founding.
+let _pickHistoryLoad = null;
+function pickHistoryButton(p) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'move-btn pick-history-btn';
+  b.title = `History of the ${p.year} ${p.orig} ${p.round === 1 ? '1st' : '2nd'}`;
+  b.setAttribute('aria-label', b.title);
+  b.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
+  b.addEventListener('click', () => {
+    _pickHistoryLoad = _pickHistoryLoad || new Promise((resolve, reject) => {
+      const sc = document.createElement('script');
+      sc.src = '/pick-history.js';
+      sc.onload = resolve;
+      sc.onerror = () => { _pickHistoryLoad = null; reject(); };
+      document.head.appendChild(sc);
+    });
+    _pickHistoryLoad.then(() => PickHistory.open(p.year, p.round, p.orig))
+      .catch(() => typeof toast === 'function' && toast('Couldn\'t load the pick history.', true));
+  });
+  return b;
+}
+
 function tradeButton(key, name) {
   const a = document.createElement('a');
   a.className = 'move-btn trade-btn';
