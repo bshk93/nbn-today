@@ -6295,7 +6295,7 @@ function renderStaffingTab(abbr, entry) {
         const res = await apiFetch(`/api/staffing/${abbr}`, { method: 'PUT', body: JSON.stringify({
           gm: checks.gm.checked, coach: checks.coach.checked, note: note.value }) }, token);
         note.value = (res.staffing && res.staffing.note) || '';
-        status.textContent = res.staffing ? 'Saved. The opening shows on the members page.' : 'Saved. Not hiring.';
+        status.textContent = res.staffing ? 'Saved. The opening shows on the members and join pages.' : 'Saved. Not hiring.';
       } catch (err) { status.textContent = err.message || 'Couldn’t save'; status.classList.add('err'); }
       btn.disabled = false;
     });

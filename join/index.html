@@ -206,6 +206,25 @@ input[type="text"],
       line-height: 1.65;
       color: var(--text-secondary);
     }
+    /* Openings a team marked on its Front Office → Staffing tab (GET /api/staffing). */
+    .hiring { margin-bottom: 2.5rem; }
+    .hiring h2 {
+      font-size: var(--text-md);
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-bottom: 0.75rem;
+    }
+    .hiring-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.5rem; }
+    .hiring-item {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 0.65rem 0.85rem;
+    }
+    .hiring-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+    .hiring-team { font-weight: 600; color: var(--text-primary); text-decoration: none; }
+    .hiring-team:hover { text-decoration: underline; }
+    .hiring-note { margin: 0.35rem 0 0; font-size: var(--text-sm); color: var(--text-secondary); line-height: 1.5; }
   </style>
 </head>
 <body>
@@ -236,6 +255,11 @@ input[type="text"],
       <h2>What kind of time commitment can I expect?</h2>
       <p>The NBN is 100% what you make of it. There's no minimum contribution level, but a lot of us do get really into this league and contribute to it via being members of various committees that help the league run. We ask Owners to be somewhat active, but that's it.</p>
     </div>
+  </section>
+
+  <section class="hiring" id="hiring" aria-label="Teams hiring" hidden>
+    <h2>Teams hiring now</h2>
+    <ul class="hiring-list" id="hiring-list"></ul>
   </section>
 
   <div class="form-card" id="form-card">
@@ -406,6 +430,26 @@ input[type="text"],
       status.className = 'status error';
       status.textContent = msg;
     }
+  </script>
+  <script src="/nbn-data.js"></script>
+  <script>
+    // Teams hiring a GM or coach: {ATL: {gm, coach, note}}, set by each team's
+    // front office on its team page (Front Office → Staffing). Hidden when none.
+    fetch('/api/staffing').then(r => r.ok ? r.json() : {}).catch(() => ({})).then(data => {
+      const { esc, TEAMS } = window.NBN;
+      const open = Object.entries(data || {}).filter(([, s]) => s && (s.gm || s.coach))
+        .sort(([a], [b]) => (TEAMS[a] || a).localeCompare(TEAMS[b] || b));
+      if (!open.length) return;
+      const chip = label => `<span class="ui-chip ui-chip--sm ui-chip--warning">${label}</span>`;
+      document.getElementById('hiring-list').innerHTML = open.map(([t, s]) => `<li class="hiring-item">
+          <div class="hiring-head">
+            <a class="hiring-team" href="/teams/${esc(t.toLowerCase())}/">${esc(TEAMS[t] || t)}</a>
+            ${s.gm ? chip('GM') : ''}${s.coach ? chip('Coach') : ''}
+          </div>
+          ${s.note ? `<p class="hiring-note">${esc(s.note)}</p>` : ''}
+        </li>`).join('');
+      document.getElementById('hiring').hidden = false;
+    });
   </script>
   <script src="/nav.js"></script>
   <script src="/token-badge.js"></script>
