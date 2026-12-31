@@ -1,4 +1,5 @@
 [
+  { "version": "0.27.96", "date": "2026-12-31", "changes": ["NBNTV Classics: seven more games have their stories: Durant's 63, Haliburton's 58, both Giannis nights, Murray's 59, Davis's 40-19-10 and Tatum's 54."] },
   { "version": "0.27.95", "date": "2026-12-31", "changes": ["NBNTV Classics: Kevin Durant's 73-point game against Cleveland now has its story, the first in a new longer style that tells the whole playoff run around the night. Stories can now run to several paragraphs."] },
   { "version": "0.27.94", "date": "2026-12-30", "changes": ["Trades on the homepage (Around the League and On This Day) now open the trade's tree, and each trade on the Trades page has a Trade tree link."] },
   { "version": "0.27.93", "date": "2026-12-30", "changes": ["New: trade trees. Open one from any step in a draft pick's history (\"DAL's trade tree\"). It shows everything one team got in a trade and follows each player and pick forward: traded again, drafted, released, or still on the team. Switch teams with the tabs at the top."] },
