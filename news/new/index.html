@@ -75,7 +75,11 @@
     .mock-row input, .mock-row select, .mock-row textarea { width: 100%; background: var(--bg-input, var(--bg-page)); border: 1px solid var(--border); color: var(--text-primary); border-radius: var(--radius-sm); padding: 0.4rem 0.55rem; font-size: var(--text-sm); font-family: inherit; }
     .mock-row textarea { margin-top: 0.4rem; min-height: 2.6rem; resize: vertical; line-height: 1.45; }
     .mock-no { font-weight: 700; font-variant-numeric: tabular-nums; text-align: center; color: var(--text-secondary); }
-    .mock-via { grid-column: 2 / -1; font-size: var(--text-xs); color: var(--text-dim); margin-top: -0.1rem; }
+    .mock-sub { grid-column: 2 / -1; display: flex; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap; font-size: var(--text-xs); color: var(--text-dim); margin-top: -0.1rem; }
+    .mock-sub a { color: var(--link); text-decoration: none; }
+    .link-btn { background: none; border: 0; padding: 0; color: var(--link); font: inherit; font-size: var(--text-xs); cursor: pointer; }
+    .link-btn:hover { text-decoration: underline; }
+    .mock-ctx { border-top: 1px solid var(--border); margin-top: 0.55rem; }
     .mock-acts { display: flex; gap: 0.2rem; }
     .mock-acts button { background: none; border: 1px solid var(--border); color: var(--text-muted); padding: 0.25rem 0.45rem; font-size: var(--text-xs); }
     .mock-acts button:hover { color: var(--text-primary); border-color: var(--text-dim); }
@@ -84,7 +88,7 @@
       .mock-line { grid-template-columns: 2rem 1fr 1fr; }
       .mock-line .m-prospect { grid-column: 1 / -1; }
       .mock-line .m-school { grid-column: 1 / 3; }
-      .mock-via { grid-column: 1 / -1; }
+      .mock-sub { grid-column: 1 / -1; }
     }
     .field .hint { font-size: var(--text-xs); color: var(--text-dim); margin-top: 0.35rem; }
     #title-input { font-size: var(--text-lg); font-weight: 700; }
@@ -239,8 +243,10 @@
           <select id="mock-rounds"><option value="1">1</option><option value="2">2</option></select></div>
         <button type="button" class="btn-secondary" onclick="loadProjectedOrder()">Load draft order</button>
         <button type="button" class="btn-secondary" onclick="addMockPick()">Add pick</button>
+        <button type="button" class="btn-secondary" onclick="addProspect(null)">New prospect</button>
       </div>
-      <div class="hint" style="margin:-0.3rem 0 0.6rem">The order is worst record first as of today, with no lottery, and the owner of each pick after protections and swaps. Change any team, or move rows, to run your own lottery.</div>
+      <datalist id="mock-prospect-list"></datalist>
+      <div class="hint" style="margin:-0.3rem 0 0.6rem">The order is worst record first as of today, with no lottery. Each pick goes to whoever owns it with today's order, so protections and swaps are already settled. Move rows to run your own lottery. Type a prospect's name to pick him from the draft class; anyone not in it yet can be added.</div>
       <div id="mock-board"></div>
     </div>
 
@@ -262,6 +268,10 @@
 <script src="/vendor/marked-12.0.2.min.js"></script>
 <script src="/vendor/purify-3.2.6.min.js"></script>
 <script src="/markdown.js"></script>
+<script src="/league-time.js"></script>
+<script src="/names.js"></script>
+<script src="/contract.js"></script>
+<script src="/news/mock-draft.js"></script>
 <script>
 const API = '/api';
 const params = new URLSearchParams(location.search);
@@ -319,6 +329,7 @@ async function loadProjectedOrder() {
     danger: true,
   })) return;
   const year = await defaultDraftYear();
+  loadPool();
   const rounds = +document.getElementById('mock-rounds').value || 1;
   let teams = [];
   try {
@@ -343,14 +354,14 @@ async function loadProjectedOrder() {
   };
   mockPicks = [];
   for (let rnd = 1; rnd <= rounds; rnd++) {
-    for (const orig of order) mockPicks.push({ round: rnd, orig, team: ownerOf(rnd, orig), prospect: '', pos: '', school: '', note: '' });
+    for (const orig of order) mockPicks.push({ round: rnd, orig, team: ownerOf(rnd, orig), prospect: '', pos: '', school: '', note: '', slug: '' });
   }
   renderMockBoard();
 }
 
 function addMockPick() {
   const last = mockPicks[mockPicks.length - 1];
-  mockPicks.push({ round: last ? last.round : 1, orig: '', team: '', prospect: '', pos: '', school: '', note: '' });
+  mockPicks.push({ round: last ? last.round : 1, orig: '', team: '', prospect: '', pos: '', school: '', note: '', slug: '' });
   renderMockBoard();
 }
 
@@ -369,18 +380,18 @@ function removeMockPick(i) { mockPicks.splice(i, 1); renderMockBoard(); }
 
 function renderMockBoard() {
   const host = document.getElementById('mock-board');
+  renderProspectList();
   if (!mockPicks.length) { host.innerHTML = '<div class="mock-empty">No picks yet. Load the draft order or add picks by hand.</div>'; return; }
   const opts = sel => '<option value="">—</option>' + TEAM_ABBRS.map(t => `<option value="${t}"${t === sel ? ' selected' : ''}>${t}</option>`).join('');
   let round = null;
   host.innerHTML = mockPicks.map((p, i) => {
     const head = p.round !== round ? `<div class="mock-round">Round ${p.round}</div>` : '';
     round = p.round;
-    const via = p.orig && p.team && p.orig !== p.team ? `<div class="mock-via">via ${escHtml(p.orig)}</div>` : '';
     return `${head}<div class="mock-row" data-i="${i}">
       <div class="mock-line">
         <div class="mock-no">${i + 1}</div>
         <select data-k="team" aria-label="Team">${opts(p.team)}</select>
-        <input class="m-prospect" data-k="prospect" type="text" maxlength="80" placeholder="Prospect" value="${escHtml(p.prospect)}">
+        <input class="m-prospect" data-k="prospect" type="text" maxlength="80" placeholder="Prospect" list="mock-prospect-list" autocomplete="off" value="${escHtml(p.prospect)}">
         <input data-k="pos" type="text" maxlength="12" placeholder="Pos" value="${escHtml(p.pos)}">
         <input class="m-school" data-k="school" type="text" maxlength="80" placeholder="School / club" value="${escHtml(p.school)}">
         <div class="mock-acts">
@@ -388,19 +399,120 @@ function renderMockBoard() {
           <button type="button" title="Move down" onclick="moveMockPick(${i}, 1)">↓</button>
           <button type="button" title="Remove pick" onclick="removeMockPick(${i})">×</button>
         </div>
-        ${via}
+        <div class="mock-sub">${mockSubLine(p, i)}</div>
       </div>
       <textarea data-k="note" maxlength="2000" placeholder="Why this pick (optional, Markdown)">${escHtml(p.note)}</textarea>
+      <div class="mock-ctx" ${openCtx === i ? '' : 'hidden'}></div>
     </div>`;
   }).join('');
+  if (openCtx != null && mockPicks[openCtx]) fillContext(openCtx);
+}
+
+// Under each row: where the pick came from, whether the prospect has a
+// profile in the class, and the team-context toggle.
+function mockSubLine(p, i) {
+  const bits = [];
+  if (p.orig && p.team && p.orig !== p.team) bits.push(`via ${escHtml(p.orig)}`);
+  if (p.slug) bits.push(`<a href="/players/?p=${escHtml(p.slug)}" target="_blank">Profile</a> · <button type="button" class="link-btn" onclick="editProspect(${i})">Edit profile</button>`);
+  else if (p.prospect) bits.push(`Not in the class yet · <button type="button" class="link-btn" onclick="addProspect(${i})">Add him</button>`);
+  const ctx = p.team ? `<button type="button" class="link-btn mock-ctx-btn" onclick="toggleContext(${i})">${openCtx === i ? 'Hide' : 'Show'} ${escHtml(p.team)} context</button>` : '';
+  return `<span>${bits.join(' · ')}</span>${ctx}`;
+}
+
+function refreshSubLine(i) {
+  const row = document.querySelector(`.mock-row[data-i="${i}"] .mock-sub`);
+  if (row) row.innerHTML = mockSubLine(mockPicks[i], i);
+}
+
+// ── Team context ──
+let openCtx = null;
+function toggleContext(i) {
+  openCtx = openCtx === i ? null : i;
+  document.querySelectorAll('.mock-row').forEach(r => {
+    const j = +r.dataset.i, panel = r.querySelector('.mock-ctx');
+    panel.hidden = j !== openCtx;
+    if (j !== openCtx) panel.innerHTML = '';
+    refreshSubLine(j);
+  });
+  if (openCtx != null) fillContext(openCtx);
+}
+async function fillContext(i) {
+  const panel = document.querySelector(`.mock-row[data-i="${i}"] .mock-ctx`);
+  const p = mockPicks[i];
+  if (!panel || !p.team) return;
+  panel.innerHTML = '<div class="mock-empty">Loading…</div>';
+  try {
+    const html = await MockDraft.teamPanel(p.team, {
+      year: +document.getElementById('mock-year').value, pick: i + 1, round: p.round,
+      board: mockPicks.map((x, j) => ({ ...x, pick: j + 1 })),
+    });
+    if (openCtx === i) panel.innerHTML = html;
+  } catch { panel.innerHTML = '<div class="mock-empty">Could not load this team.</div>'; }
+}
+
+// ── Prospect pool ──
+// The class comes from GET /api/prospects. Picking a name from the list links
+// the profile and fills position and school; the author can still change any
+// of it, and a name nobody has filed stays plain text until someone adds him.
+let mockPool = [];
+async function loadPool(fresh) {
+  const year = +document.getElementById('mock-year').value;
+  if (!year) return;
+  try { mockPool = await MockDraft.prospects(year, fresh); } catch { mockPool = []; }
+  renderProspectList();
+}
+function renderProspectList() {
+  const taken = new Set(mockPicks.map(p => p.slug).filter(Boolean));
+  document.getElementById('mock-prospect-list').innerHTML = mockPool.filter(c => !taken.has(c.slug))
+    .map(c => `<option value="${escHtml(c.name)}">${escHtml([(c.pos || []).join('/'), c.college || c.country].filter(Boolean).join(' · '))}</option>`).join('');
+}
+function linkProspect(p, card) {
+  p.slug = card.slug;
+  p.prospect = card.name;
+  p.pos = (card.pos || []).join('/');
+  p.school = card.college || card.country || '';
+}
+async function addProspect(i) {
+  const card = await MockDraft.prospectDialog({ year: +document.getElementById('mock-year').value, name: i == null ? '' : mockPicks[i].prospect });
+  if (!card) return;
+  await loadPool(true);
+  if (i != null) linkProspect(mockPicks[i], card);
+  renderMockBoard();
+  toast(`${card.name} is in the ${card.draft_year} class.`);
+}
+async function editProspect(i) {
+  const p = mockPicks[i];
+  const card = mockPool.find(c => c.slug === p.slug);
+  if (!card) { toast('That profile is no longer an undrafted prospect.', true); return; }
+  const saved = await MockDraft.prospectDialog({ year: card.draft_year, prospect: card });
+  if (!saved) return;
+  await loadPool(true);
+  linkProspect(p, saved);
+  renderMockBoard();
 }
 
 document.getElementById('mock-board').addEventListener('input', e => {
   const row = e.target.closest('.mock-row'), k = e.target.dataset.k;
   if (!row || !k) return;
-  mockPicks[+row.dataset.i][k] = e.target.value;
-  if (k === 'team') renderMockBoard();   // the "via" line follows the team
+  const i = +row.dataset.i, p = mockPicks[i];
+  p[k] = e.target.value;
+  if (k === 'team') { if (openCtx === i) openCtx = null; renderMockBoard(); return; }
+  if (k === 'prospect') {
+    const typed = e.target.value.trim().toLowerCase();
+    const card = mockPool.find(c => c.name.toLowerCase() === typed);
+    if (card && card.slug !== p.slug) {
+      linkProspect(p, card);
+      row.querySelector('[data-k="pos"]').value = p.pos;
+      row.querySelector('[data-k="school"]').value = p.school;
+      renderProspectList();
+    } else if (!card && p.slug) {
+      p.slug = '';
+      renderProspectList();
+    }
+    refreshSubLine(i);
+  }
 });
+document.getElementById('mock-year').addEventListener('change', () => loadPool());
 
 // Populate the "previous edition" picker from published editions, newest first,
 // and default to the latest edition of the series being typed.
@@ -594,6 +706,8 @@ async function loadExisting(id) {
       mockPicks = (a.mock?.picks || []).map(p => ({ ...p }));
       if (mockPicks.some(p => p.round === 2)) document.getElementById('mock-rounds').value = '2';
       renderMockBoard();
+      if (!a.mock?.year) await defaultDraftYear();
+      loadPool();
     }
     if (isSubmitted) {
       const banner = document.getElementById('submitted-banner');

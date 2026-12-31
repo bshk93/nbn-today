@@ -222,11 +222,19 @@ Rules: `nbn-api/routers/news_rankings.py` (pure — no FastAPI, no I/O, so it is
 
 ## Mock drafts
 
-A third news article type, `mock_draft`, beside the plain article and power rankings. The article carries `mock: {year, picks: [{pick, round, team, orig, prospect, pos, school, note}]}`, saved whole through `PATCH /api/news/{id}`; the API renumbers picks in the order sent, so row order in the editor is draft order. The intro is optional, like a rankings edition, but an empty board can't be submitted or published.
+A third news article type, `mock_draft`, beside the plain article and power rankings. The article carries `mock: {year, picks: [{pick, round, team, orig, slug, prospect, pos, school, note}]}`, saved whole through `PATCH /api/news/{id}`; the API renumbers picks in the order sent, so row order in the editor is draft order. The intro is optional, like a rankings edition, but a board with no prospect named can't be submitted or published.
 
-The editor's **Load draft order** sorts `GET /api/playoff-odds` worst record first (ties to the weaker rating), with no lottery, and asks `POST /api/picks/resolve` who owns each slot. An owner still in doubt (`DET|HOU`, `?`) is left blank for the author. Moving a row moves the whole pick, original team and all, the way a lottery jump does; the round stays with the position.
+**The order.** **Load draft order** sorts `GET /api/playoff-odds` worst record first (ties to the weaker rating), with no lottery, and asks `POST /api/picks/resolve` who owns each slot with that order. Given an order, the resolver settles every protection and swap, so each pick comes back with one owner. Moving a row moves the whole pick, original team and all, the way a lottery jump does; the round stays with the position.
 
-Prospects are free text on purpose: NBN drafts real NBA prospects, and a slug only exists once a team drafts the player. The board is opinion, not league state, so nothing about it touches picks, rosters or bios. List views carry only the year and the top five named picks, without write-ups.
+**Prospects.** Typing a name offers the draft class from `GET /api/prospects` (a `<datalist>`); choosing one links the profile (`slug`) and fills position and school, which stay editable. A name nobody has filed stays plain text, with an **Add him** link. Adding or editing a prospect is `MockDraft.prospectDialog` in `news/mock-draft.js`, which any signed-in member may use (`nbn-api/routers/prospects.py`).
+
+**Team context.** Each pick opens `MockDraft.teamPanel`: record and outlook from the playoff-odds run, next season's roster with contracts (`summarizeContract` from that season), payroll against the cap and aprons, depth by position, this summer's free agents, unsigned draft rights, the pick's year-1 rookie scale (the latest scale on file when the draft's own isn't set) and the team's other picks on the board. The editor and the published board both show it. It is live as of today, not frozen at publish, and says so.
+
+List views carry only the year and the top five named picks, without write-ups.
+
+## Draft prospects
+
+A prospect is an ordinary bio with `draft_year` set to a draft still to come, no pick, no team, no type and no salary (`is_prospect` in `nbn-api/routers/prospects.py`). That is the same set the live draft board's Best Available pool and queues read, so a prospect added for a mock is on the board on draft night. Until his draft is over (the calendar's last draft day, else June 30) he is left out of the free-agent pool and a signing gets a `not_a_draft_prospect` error; afterwards an undrafted one is a free agent. The player page shows him as "Prospect, {year} draft" rather than "Free agent". Undrafted prospects nobody drafted can be pruned later; there is no delete endpoint yet.
 
 ## Owners page — data flow and `COLS`
 

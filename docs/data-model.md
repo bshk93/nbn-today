@@ -11,7 +11,7 @@ These are historical facts about the player. Correct a typo if you must, but the
 | `dob` | ISO date | `"1988-03-14"` |
 | `college` | string | |
 | `country` | string | |
-| `draft_year`, `draft_round`, `draft_pick` | int or null | NBN draft position, not NBA — null if undrafted |
+| `draft_year`, `draft_round`, `draft_pick` | int or null | NBN draft position, not NBA — null if undrafted. A `draft_year` with no pick, for a draft still to come, makes the bio a prospect (`docs/pages.md` § Draft prospects) |
 | `draft_team` | string or null | Abbr of the team that made the pick (e.g. `"ATL"`); null if undrafted. Canonical source for "who drafted this player" across the site — team Draft History and `/draft` read it. Stamped by the `pick` transaction (Article VII); the picks ledger (`/api/picks`) only covers the live-draft era (2026+), so the bio is the all-years source. |
 | `height`, `wingspan` | string | e.g. `"6'8\""`, `"7'1\""` |
 | `weight` | int | lbs |

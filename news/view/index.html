@@ -58,7 +58,7 @@
     /* Mock draft board. One card per pick, edged in the picking team's colour. */
     .mock-round { font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; font-size: var(--text-xs); color: var(--text-muted); margin: 1.6rem 0 0.5rem; }
     .mock-round:first-child { margin-top: 0.4rem; }
-    .mock-pick { display: grid; grid-template-columns: 2.6rem 44px 1fr; gap: 0.8rem; align-items: start; padding: 0.8rem 0.9rem;
+    .mock-pick { display: grid; grid-template-columns: 2.6rem 44px 1fr auto; gap: 0.8rem; align-items: start; padding: 0.8rem 0.9rem;
                  border-left: 3px solid var(--team-chart, var(--border)); background: var(--bg-card); border-radius: var(--radius-sm); margin-bottom: 0.5rem; }
     .mock-pick .no { font-variant-numeric: tabular-nums; font-size: var(--text-xl); font-weight: 800; text-align: right; line-height: 1.2; color: var(--text-primary); }
     .mock-pick .logo img { width: 44px; height: 44px; object-fit: contain; display: block; }
@@ -68,11 +68,20 @@
     .mock-pick .prospect { font-size: var(--text-lg); font-weight: 700; color: var(--text-primary); line-height: 1.25; margin-top: 0.1rem; }
     .mock-pick .prospect.open { color: var(--text-dim); font-weight: 500; font-style: italic; }
     .mock-pick .meta { font-size: var(--text-sm); color: var(--text-muted); }
-    .mock-pick .note { grid-column: 3; margin-top: 0.15rem; font-size: var(--text-sm); }
+    .mock-pick .note { grid-column: 3 / -1; margin-top: 0.15rem; font-size: var(--text-sm); }
+    .mock-pick .prospect a { color: inherit; text-decoration: none; }
+    .mock-pick .prospect a:hover { text-decoration: underline; }
+    .mock-pick .photo img { width: 64px; height: 48px; object-fit: cover; object-position: top; border-radius: var(--radius-sm); display: block; }
+    .mock-pick .ctx-btn { grid-column: 3 / -1; justify-self: start; background: none; border: 0; padding: 0; color: var(--link); font: inherit; font-size: var(--text-xs); cursor: pointer; }
+    .mock-pick .ctx-btn::after { content: ' ▸'; }
+    .mock-pick .ctx-btn[aria-expanded="true"]::after { content: ' ▾'; }
+    .mock-pick .ctx { grid-column: 1 / -1; border-top: 1px solid var(--border); }
     .mock-pick .note > :first-child { margin-top: 0; }
     .mock-pick .note > :last-child { margin-bottom: 0; }
     @media (max-width: 560px) {
-      .mock-pick { grid-template-columns: 2rem 28px 1fr; gap: 0.5rem; padding: 0.65rem 0.7rem; }
+      .mock-pick { grid-template-columns: 2rem 28px 1fr auto; gap: 0.5rem; padding: 0.65rem 0.7rem; }
+      .mock-pick .photo img { width: 44px; height: 34px; }
+      .mock-pick .ctx-btn { grid-column: 1 / -1; }
       .mock-pick .no { font-size: var(--text-lg); }
       .mock-pick .logo img { width: 28px; height: 28px; }
       .mock-pick .note { grid-column: 1 / -1; }
@@ -373,6 +382,9 @@
 </div>
 
 <script src="/league-time.js"></script>
+<script src="/names.js"></script>
+<script src="/contract.js"></script>
+<script src="/news/mock-draft.js"></script>
 <!-- computeStartingFive, for the projected lineup in an expanded team panel. -->
 <script src="/teams/lineup.js"></script>
 <script>
@@ -521,17 +533,50 @@ function renderMockDraft(a) {
     const via = p.orig && t && p.orig !== t ? ` · via ${escHtml(p.orig)}` : '';
     const who = t ? `<a href="/teams/${t}/">${escHtml(TEAM_NAMES[t] || t)}</a>${via}` : 'Team to be decided';
     const meta = [p.pos, p.school].filter(Boolean).map(escHtml).join(' · ');
-    return `${head}<div class="mock-pick"${t ? ` data-team="${t}"` : ''}>
+    const name = p.prospect
+      ? (p.slug ? `<a href="/players/?p=${escHtml(p.slug)}">${escHtml(p.prospect)}</a>` : escHtml(p.prospect))
+      : 'Pick not made';
+    return `${head}<div class="mock-pick"${t ? ` data-team="${t}"` : ''} data-pick="${p.pick}">
       <div class="no">${p.pick}</div>
       <div class="logo">${logo}</div>
-      <div>
+      <div class="body">
         <div class="who">${who}</div>
-        <div class="prospect${p.prospect ? '' : ' open'}">${p.prospect ? escHtml(p.prospect) : 'Pick not made'}</div>
+        <div class="prospect${p.prospect ? '' : ' open'}">${name}</div>
         ${meta ? `<div class="meta">${meta}</div>` : ''}
       </div>
+      <div class="photo"${p.slug ? ` data-slug="${escHtml(p.slug)}"` : ''}></div>
       ${p.note ? `<div class="note md-body">${renderMarkdown(p.note)}</div>` : ''}
+      ${t ? `<button type="button" class="ctx-btn" aria-expanded="false">${escHtml(t)} context</button><div class="ctx" hidden></div>` : ''}
     </div>`;
   }).join('');
+
+  // Headshots for the picks that link a profile: one small bios request.
+  const slugs = [...new Set(picks.map(p => p.slug).filter(Boolean))];
+  if (slugs.length) {
+    fetch(`/api/players?slugs=${encodeURIComponent(slugs.join(','))}`).then(r => (r.ok ? r.json() : {})).then(bios => {
+      host.querySelectorAll('.photo[data-slug]').forEach(el => {
+        const url = (bios[el.dataset.slug] || {}).photo_url;
+        if (url) el.innerHTML = `<img src="${escHtml(url)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`;
+      });
+    }).catch(() => {});
+  }
+
+  // The team's situation behind each pick, loaded on first open.
+  host.onclick = async e => {
+    const btn = e.target.closest('.ctx-btn');
+    if (!btn) return;
+    const card = btn.closest('.mock-pick'), panel = card.querySelector('.ctx');
+    const open = panel.hidden;
+    panel.hidden = !open;
+    btn.setAttribute('aria-expanded', String(open));
+    if (!open || panel.dataset.done) return;
+    panel.innerHTML = '<p class="empty">Loading…</p>';
+    const p = picks.find(x => String(x.pick) === card.dataset.pick);
+    try {
+      panel.innerHTML = await MockDraft.teamPanel(p.team, { year: a.mock.year, pick: p.pick, round: p.round, board: picks });
+      panel.dataset.done = '1';
+    } catch { panel.innerHTML = '<p class="empty">Could not load this team.</p>'; }
+  };
 }
 
 const TEAM_NAMES = {

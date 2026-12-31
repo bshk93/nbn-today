@@ -767,6 +767,16 @@
   // default starting season offered in the contract editor.
   let LEAGUE_YEAR = null;
 
+  // An undrafted member of a draft class still to come. The API's rule
+  // (routers/prospects.py) also reads the league calendar's draft days; June 30
+  // is after every draft, so the two only differ in the days after a draft.
+  function isDraftProspect(bio) {
+    const y = +bio.draft_year;
+    if (!y || bio.draft_pick || bio.type || bio.retired) return false;
+    if (Object.keys(bio.salaries || {}).length || (bio.contracts || []).length) return false;
+    return nbnToday() <= `${y}-06-30`;
+  }
+
   function currentSeasonStr() {
     if (LEAGUE_YEAR) return LEAGUE_YEAR;
     const now = new Date();
@@ -2120,6 +2130,11 @@
     } else if (bio.type === 'draft-rights') {
       val.textContent = 'Draft rights';
       sub.textContent = 'Unsigned';
+    } else if (isDraftProspect(bio)) {
+      // Not a free agent: he can't sign until his draft is over
+      // (nbn-api routers/prospects.py `is_prospect`).
+      val.textContent = 'Prospect';
+      sub.textContent = `${bio.draft_year} draft`;
     } else {
       val.textContent = bio.retired ? 'Retired' : 'Free agent';
       const earned = Object.keys(sals).filter(k => /^\d{2}-\d{2}$/.test(k) && !caps[k])

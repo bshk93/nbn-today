@@ -323,7 +323,8 @@ Where to start for a change. Each row names the files and symbols to open; **the
 | Change the members page (Committees and Teams tabs, the Manage dialog, NBNFL people) | `members/index.html`, `member-roles.js`, `nbn-api/routers/nbnfl.py` |
 | Write an NBN Today article (or anything that needs league history) | `lore`, `sagas` |
 | Change power rankings — the ballot, the consensus math, blurbs | `nbn-api/routers/news_rankings.py`, `tests/test_news_rankings.py`, `nbn-api/routers/news.py` |
-| Change mock drafts (the Mock Draft news article type) | `nbn-api/routers/news_mock.py`, `news/new/index.html`, `news/view/index.html` |
+| Change mock drafts (the Mock Draft news article type, its prospect picker and team context) | `nbn-api/routers/news_mock.py`, `news/mock-draft.js`, `news/new/index.html` |
+| Change who counts as a draft prospect (not a free agent until his draft), or adding/editing one | `nbn-api/routers/prospects.py`, `docs/pages.md` § Draft prospects |
 | Change futures markets (the Futures tab on `/bet`: buying/selling outcome shares, the market maker, settlement) | `nbn-api/routers/markets.py`, `tests/test_markets.py`, `bet/futures.js` |
 | Change qualifying offers (§ 3.1: extend/withdraw from the Moves menu, the amount, the July 1 lapse, a QO winning the PDC ballot) | `_validate_qualifying_offer`, `_apply_accept_qo` in `nbn-api/routers/txn/free_agents.py`, `teams/team.js`, `docs/qualifying-offers.md` |
 | Change the team-facing FA offer form (⋯ menu, contract editor, submit confirm) | `free-agency/index.html`, `docs/fa-offers-pipeline.md` |
