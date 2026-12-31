@@ -279,7 +279,7 @@ already posted, so it stays quiet. Pinned by `tests/test_roster_move_notify.py`.
 
 `DISCORD_TRADEBLOCK_CHANNEL` holds one short live board (top names, latest
 changes, who is buying and selling, and dropdowns that open any team's whole
-block), posted at 11am ET each day and edited in place between posts
+block), posted once and edited in place from then on
 (`nbn-api/routers/tradeblock_board.py`). It polls the data files once a minute,
 so nothing on the site reports to it. The only other tradeblock post is a
 24-hour one when a player rated 81 or better is listed or starts being shopped
