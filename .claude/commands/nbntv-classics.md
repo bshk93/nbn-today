@@ -1,40 +1,37 @@
-Write a blurb for the NBNTV Classics entry at rank $ARGUMENTS.
+Write the story for the NBNTV Classics entry at rank $ARGUMENTS.
 
-## Steps
+A Classics story is read years later by people who have forgotten the season. Its job is to put them back in it: what this team was, what its playoff run looked like, and where this one night sat inside that run. Think of a column in The Atlantic looking back, not a recap and not a stat sheet.
 
-1. Read `/var/lib/nothing-but-stats/derived/nbntv-classics/playoff-classics.csv`. Find the row where RANK = $ARGUMENTS. Extract: SEASON, DATE, PLAYER, TEAM, OPP, ROUND, GAME, P, R, A, S, B, 3PM, FGM, FGA, GMSC.
+## Gather
 
-2. Derive the season file suffix: take the last two digits of the SEASON string (e.g. "20-21 Playoffs" → "21"). Read `/var/lib/nothing-but-stats/allstats-playoffs-{suffix}.csv`. Filter to rows where DATE matches the game date. This gives you the full box score for both teams — every player who played. Use this to understand the full story of the game (teammates' contributions, how the opponent was held, who else stood out).
+All files are under `/var/lib/nothing-but-stats/`. Read them with `csv.DictReader` (player names contain commas, so `cut`/`awk` misparse them).
 
-3. Read `/var/lib/nothing-but-stats/derived/data/league-history.csv` — **the `derived/` copy, not the one at the data-dir root**, which is a pre-cutover leftover that lists every playoff team as champion. Find the row for the base season (strip " Playoffs" from SEASON). One row per season, with `CHAMPION`, `RUNNER_UP`, `MVP`, `DPOY`, `ROTY`, `MIP`, `FOTY`, `COTY` and the stat leaders — use them for narrative context.
+1. `derived/nbntv-classics/playoff-classics.csv`: the row where RANK = $ARGUMENTS. SEASON, DATE, PLAYER, TEAM, OPP, ROUND, GAME and the stat line.
+2. `allstats-playoffs-{yy}.csv` (`yy` = last two digits of the season, "25-26 Playoffs" → `26`):
+   - the night's full box score for both teams (rows with that DATE);
+   - **the team's whole playoff run**, one line per game: date, round, game, opponent, score, W/L, and the featured player's points. This is the spine of the story. Look for the shape of it: an early loss, a streak, a series that turned, home/road patterns, other huge nights by the same player.
+3. `derived/players/player_seasons_playoffs.csv`: the player's totals for the run (divide by `G`), and how that compares with every other run (min 8 games). Records are worth checking, not assuming.
+4. `derived/standings/playoff-brackets.csv`: every series the team played that season, seeds and results, and who they met.
+5. `derived/standings/standings-history.csv`: the team's record, seed and ratings that season and the few before it (the setting), and the same for each opponent (a former champion? a 64-win favourite?).
+6. `derived/data/league-history.csv` (the `derived/` copy, not the root one): champion, runner-up, MVP, leaders, best offense/defense.
+7. `derived/players/player_seasons.csv`: the player's teams that season (was he traded in mid-year?), and his age from the DOB column.
+8. `owners.csv`: who ran the team then, only if it helps the setting.
 
-4. Read `/var/lib/nothing-but-stats/owners.csv`. Find who owned the featured TEAM on the game DATE (match team, check start_date ≤ DATE ≤ next owner's start_date). Also find the owner of the opposing team (OPP). Use owner names to humanize the rivalry.
+## Write
 
-5. Read `/var/lib/nothing-but-stats/derived/standings/playoff-brackets.csv` to trace how far the featured TEAM went. Filter to the base SEASON and the rows where TEAM appears as `T1` or `T2`; `ROUND` is 1 (first round), 2 (conference semis), 3 (conference finals), 4 (Finals), and `WINNER` says who advanced. The last round they appear in, and whether they won it, is their run — cross-check against `CHAMPION` from step 3.
+- **Shape: about 20% setting, 80% the run.** One short opening paragraph on where the franchise stood (last few seasons, how it was built this year). Then follow the playoff run in order, with the night itself placed where it happened, and end on what the run added up to and what this night was within it.
+- **Outsider voice.** A historian, not a member of the league. No #leaguetalk quotes or Discord drama. Owner names are fine as plain fact.
+- **Story first, numbers second.** Pick the few numbers that carry weight (the line itself, a record, a series score) and let everything else be told in words. Never list a stat line category by category.
+- **3 to 4 paragraphs, about 250 to 330 words.** Separate paragraphs with `\n\n` inside the string. The page renders each as its own paragraph.
+- Plain, clean sentences. Restraint over adjectives. No clichés ("put the team on his back", "coronation").
 
-6. Compute the stable key: `{DATE}_{player-slug}` where the slug is the PLAYER name lowercased with any run of non-alphanumeric characters replaced by a single hyphen (e.g. "Curry, Stephen" → "curry-stephen", so key = "2021-06-20_curry-stephen").
+**Never:**
+- describe plays, shots, sequences, moments in a game, quarters, crowd or broadcast: the data has none of it;
+- invent quotes or motives;
+- state anything you have not checked in the files above. "Only X has scored more" and "best ever" claims get checked against the full data, not just the Classics list. If a fact is fuzzy (a trade date you only know roughly), word it loosely.
 
-7. Write a single proper paragraph blurb — roughly 80–120 words — and insert it into the BLURBS object in `/home/skim/projects/nbn-today-dev/nbntv-classics/index.html` at the matching key. Edit the **dev** checkout, never `/home/skim/projects/nbn-today` — saving there deploys it instantly with no review. Ship it the normal way (branch, commit, merge to `main`, then `./deploy.sh` in the live checkout).
+## Ship
 
-## Writing rules
+The key is `{DATE}_{slug}` (`"Curry, Stephen"` → `curry-stephen`). Put the story in `BLURBS` in `nbntv-classics/index.html` in the **dev** checkout (`/home/skim/projects/nbn-today-dev`), escaping `'` as `\'`. Show the draft to the user before shipping unless they have already approved it. Then ship the normal way: branch, changelog entry, commit, merge to `main`, `./deploy.sh` in the live checkout.
 
-**You may reference:**
-- The player's full stat line and shooting efficiency
-- What teammates scored / the team's collective output
-- How the opposing team performed as a whole (held to X points, their leading scorer had Y)
-- The round, game number, and series stakes (elimination game, clinching game, etc.)
-- Whether the team won that series and/or the championship
-- The season's broader context (was this team a favorite? an underdog? a dynasty?)
-- The team's owner and any relevant ownership narrative
-- The player's career arc in NBN at that point (seasons played, accolades if you can find them in league-history.csv)
-
-**You must not:**
-- Describe specific plays, shot types, sequences, or moments (no buzzer-beaters, no "with 30 seconds left", no "hit a pull-up jumper")
-- Invent quotes from players, coaches, or anyone
-- Reference crowd reactions, atmosphere, or broadcast moments
-- Describe quarter-by-quarter or half-time scoring
-- State anything that cannot be directly verified from the data you read
-
-## Tone
-
-Proper paragraph. Dramatic but grounded — like a passage from a well-researched sports history book. Lead with the scale of the performance, then give it context (what was at stake, who was watching, what it meant for the team/season).
+`2026-05-11_durant-kevin` is the worked example of the voice and shape.

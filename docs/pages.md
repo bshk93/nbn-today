@@ -253,11 +253,11 @@ One page, six views: the Performances list, the Series list (`#series`), the Pla
 - A pasted link to a game, series or run gets its own Discord card from `GET /api/og/classics` (`nbn-api/routers/og.py`), through the unfurler route in nginx.
 - The series list reads `playoff-series-margins.csv`. `playoff-classics.csv` is no longer fetched by the page; the `/nbntv-classics` skill still reads it.
 - Faces come from `nbntv-classics/faces.js` (slug → ESPN photo id, or an NBA one saved in `nbntv-classics/faces/`), not `/api/players/{slug}/headshot`, whose 160px photos on white are too small for the posters. `build/make_classics_faces.py` writes it; run it again when new players reach the playoffs. A player missing from it gets no face. The photos show real-life jerseys, so `.cl-face` crops to the head and neck and fades the shoulders; keep that if you resize it.
-- `VIDEOS` and `BLURBS` stay in the page because the skill edits them there. Write-ups are written by people; an empty one shows nothing.
+- `VIDEOS` and `BLURBS` stay in the page because the skill edits them there. An empty one shows nothing.
 
 ### Blurbs
 
-`nbntv-classics/index.html` stores blurbs as a plain JS object (`BLURBS`) keyed by `"{DATE}_{player-slug}"` (e.g. `"2021-06-20_curry-stephen"`). This key is stable across rank changes. Empty string means the blurb hasn't been written yet. The slug is the player's real slug.
+`nbntv-classics/index.html` stores blurbs as a plain JS object (`BLURBS`) keyed by `"{DATE}_{player-slug}"` (e.g. `"2021-06-20_curry-stephen"`). This key is stable across rank changes. Empty string means the blurb hasn't been written yet. The slug is the player's real slug. A blank line (`\n\n`) in a blurb splits it into paragraphs on the page. The voice and shape (20% franchise setting, 80% the playoff run, outsider voice, no #leaguetalk quotes) are in the `/nbntv-classics` skill.
 
 ## Team page layout
 
