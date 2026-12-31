@@ -32,6 +32,6 @@ All files are under `/var/lib/nothing-but-stats/`. Read them with `csv.DictReade
 
 ## Ship
 
-The key is `{DATE}_{slug}` (`"Curry, Stephen"` → `curry-stephen`). Put the story in `BLURBS` in `nbntv-classics/index.html` in the **dev** checkout (`/home/skim/projects/nbn-today-dev`), escaping `'` as `\'`. Show the draft to the user before shipping unless they have already approved it. Then ship the normal way: branch, changelog entry, commit, merge to `main`, `./deploy.sh` in the live checkout.
+The key is `{DATE}_{slug}` (`"Curry, Stephen"` → `curry-stephen`). Put the story in `BLURBS` in `nbntv-classics/index.html` in the **dev** checkout (`/home/skim/projects/nbn-today-dev`), escaping `'` as `\'`. `VIDEOS`, just above it, uses the same keys, so match inside `BLURBS` only. Show the draft to the user before shipping unless they have already approved it. Then ship the normal way: branch, changelog entry, commit, merge to `main`, `./deploy.sh` in the live checkout.
 
 `2026-05-11_durant-kevin` is the worked example of the voice and shape.
