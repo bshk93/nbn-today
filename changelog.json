@@ -1,4 +1,5 @@
 [
+  { "version": "0.27.97", "date": "2026-12-31", "changes": ["NBNTV Classics: Curry's 80 and Paul George's 64 have new stories, so all ten games now tell the whole playoff run around the night."] },
   { "version": "0.27.96", "date": "2026-12-31", "changes": ["NBNTV Classics: seven more games have their stories: Durant's 63, Haliburton's 58, both Giannis nights, Murray's 59, Davis's 40-19-10 and Tatum's 54."] },
   { "version": "0.27.95", "date": "2026-12-31", "changes": ["NBNTV Classics: Kevin Durant's 73-point game against Cleveland now has its story, the first in a new longer style that tells the whole playoff run around the night. Stories can now run to several paragraphs."] },
   { "version": "0.27.94", "date": "2026-12-30", "changes": ["Trades on the homepage (Around the League and On This Day) now open the trade's tree, and each trade on the Trades page has a Trade tree link."] },
