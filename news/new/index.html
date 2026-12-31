@@ -83,6 +83,9 @@
     .mock-acts { display: flex; gap: 0.2rem; }
     .mock-acts button { background: none; border: 1px solid var(--border); color: var(--text-muted); padding: 0.25rem 0.45rem; font-size: var(--text-xs); }
     .mock-acts button:hover { color: var(--text-primary); border-color: var(--text-dim); }
+    .mock-drift { border: 1px solid var(--gold); background: var(--bg-card); border-radius: var(--radius); padding: 0.7rem 0.85rem; margin-bottom: 0.8rem; font-size: var(--text-sm); color: var(--text-secondary); line-height: 1.5; }
+    .mock-drift strong { color: var(--text-primary); }
+    .mock-drift-acts { display: flex; gap: 0.5rem; flex-wrap: wrap; margin: 0.6rem 0 0.4rem; }
     .mock-empty { font-size: var(--text-sm); color: var(--text-dim); padding: 0.8rem 0; }
     @media (max-width: 640px) {
       .mock-line { grid-template-columns: 2rem 1fr 1fr; }
@@ -246,6 +249,7 @@
         <button type="button" class="btn-secondary" onclick="addProspect(null)">New prospect</button>
       </div>
       <datalist id="mock-prospect-list"></datalist>
+      <div class="mock-drift" id="mock-drift" hidden></div>
       <div class="hint" style="margin:-0.3rem 0 0.6rem">The order is worst record first as of today, with no lottery. Each pick goes to whoever owns it with today's order, so protections and swaps are already settled. Move rows to run your own lottery. Type a prospect's name to pick him from the draft class; anyone not in it yet can be added.</div>
       <div id="mock-board"></div>
     </div>
@@ -321,6 +325,40 @@ async function defaultDraftYear() {
 
 // Worst record first, ties to the weaker rating, the same order the lottery
 // page shows before its draw. No lottery here: the author runs their own.
+// Today's projected order and who owns each slot with it. Worst record
+// first, ties to the weaker rating, the same order the lottery page shows
+// before its draw; owners from the conveyance resolver, which settles every
+// protection and swap once the order is known. Returns null on failure.
+async function fetchTodayOrder(year) {
+  let teams = [];
+  try {
+    const r = await fetch(`${API}/playoff-odds`);
+    if (r.ok) teams = (await r.json()).teams || [];
+  } catch { /* handled below */ }
+  if (teams.length !== 30) return null;
+  const pct = t => (t.w + t.l ? t.w / (t.w + t.l) : 0.5);
+  const order = teams.slice().sort((a, b) => pct(a) - pct(b) || a.rating - b.rating || a.team.localeCompare(b.team)).map(t => t.team);
+  let raw = {};
+  try {
+    const r = await fetch(`${API}/picks/resolve`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ year, round1: order, round2: order }),
+    });
+    if (r.ok) raw = (await r.json()).owners || {};
+  } catch { /* owners fall back to the original team */ }
+  // An owner still in doubt ("DET|HOU" or "?") is left blank for the author.
+  const owners = {};
+  for (const rnd of [1, 2]) for (const orig of order) {
+    const o = raw[`${rnd}-${orig}`] || orig;
+    owners[`${rnd}-${orig}`] = o.includes('|') || o === '?' ? '' : o;
+  }
+  return { as_of: nbnToday(), order, owners };
+}
+
+// The order the board was loaded from, saved with the article, so a draft
+// reopened after the standings move can say what changed (checkOrderDrift).
+let mockBasis = null;
+
 async function loadProjectedOrder() {
   if (mockPicks.some(p => p.prospect || p.note) && !await confirmDialog({
     title: 'Replace the board?',
@@ -331,32 +369,96 @@ async function loadProjectedOrder() {
   const year = await defaultDraftYear();
   loadPool();
   const rounds = +document.getElementById('mock-rounds').value || 1;
-  let teams = [];
-  try {
-    const r = await fetch(`${API}/playoff-odds`);
-    if (r.ok) teams = (await r.json()).teams || [];
-  } catch { /* handled below */ }
-  if (!teams.length) { toast('Could not load the standings.', true); return; }
-  const pct = t => (t.w + t.l ? t.w / (t.w + t.l) : 0.5);
-  const order = teams.slice().sort((a, b) => pct(a) - pct(b) || a.rating - b.rating || a.team.localeCompare(b.team)).map(t => t.team);
-  let owners = {};
-  try {
-    const r = await fetch(`${API}/picks/resolve`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ year, round1: order, round2: order }),
-    });
-    if (r.ok) owners = (await r.json()).owners || {};
-  } catch { /* owners stay blank: the author picks the team */ }
-  // An owner still in doubt ("DET|HOU" or "?") is left blank for the author.
-  const ownerOf = (rnd, orig) => {
-    const o = owners[`${rnd}-${orig}`] || orig;
-    return o.includes('|') || o === '?' ? '' : o;
-  };
+  const today = await fetchTodayOrder(year);
+  if (!today) { toast('Could not load the standings.', true); return; }
+  mockBasis = today;
   mockPicks = [];
   for (let rnd = 1; rnd <= rounds; rnd++) {
-    for (const orig of order) mockPicks.push({ round: rnd, orig, team: ownerOf(rnd, orig), prospect: '', pos: '', school: '', note: '', slug: '' });
+    for (const orig of today.order) mockPicks.push({ round: rnd, orig, team: today.owners[`${rnd}-${orig}`], prospect: '', pos: '', school: '', note: '', slug: '' });
   }
+  hideDrift();
   renderMockBoard();
+}
+
+// ── When the order moves under a draft ──
+// Compares the saved basis with today's order and owners, for the rounds on
+// the board. A mock saved before the basis existed is read off its own rows.
+function basisFromBoard() {
+  const r1 = mockPicks.filter(p => p.round === 1 && p.orig).map(p => p.orig);
+  if (r1.length !== 30 || new Set(r1).size !== 30) return null;
+  const owners = {};
+  mockPicks.forEach(p => { if (p.orig) owners[`${p.round}-${p.orig}`] = p.team; });
+  return { as_of: '', order: r1, owners };
+}
+
+let mockDrift = null;
+async function checkOrderDrift() {
+  const basis = mockBasis || basisFromBoard();
+  const year = +document.getElementById('mock-year').value;
+  if (!basis || !year) return;
+  const today = await fetchTodayOrder(year);
+  if (!today) return;
+  const rounds = new Set(mockPicks.map(p => p.round));
+  const ord = n => n + ((n % 100 >= 11 && n % 100 <= 13) ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] || 'th'));
+  const moved = today.order
+    .map((t, i) => ({ t, was: basis.order.indexOf(t) + 1, now: i + 1 }))
+    .filter(x => x.was !== x.now)
+    .sort((a, b) => Math.abs(b.was - b.now) - Math.abs(a.was - a.now));
+  const owners = Object.keys(today.owners)
+    .filter(k => rounds.has(+k[0]) && k in basis.owners && basis.owners[k] !== today.owners[k])
+    .map(k => `${k.slice(2)}'s ${k[0] === '1' ? '1st' : '2nd'} now goes to ${today.owners[k] || 'a team still to be settled'} (was ${basis.owners[k] || 'unsettled'})`);
+  if (!moved.length && !owners.length) { hideDrift(); return; }
+  mockDrift = today;
+  const list = [
+    ...moved.slice(0, 6).map(x => `${x.t} ${x.now < x.was ? 'up' : 'down'} from ${ord(x.was)} to ${ord(x.now)}`),
+    ...(moved.length > 6 ? [`${moved.length - 6} more moved`] : []),
+    ...owners,
+  ];
+  const el = document.getElementById('mock-drift');
+  el.innerHTML = `<div><strong>The draft order has changed${basis.as_of ? ` since ${escHtml(fmtDay(basis.as_of))}` : ' since this board was loaded'}.</strong>
+      ${escHtml(list.join('; '))}.</div>
+    <div class="mock-drift-acts">
+      <button type="button" class="btn-primary" onclick="resortToToday()">Re-sort to today's order</button>
+      <button type="button" class="btn-secondary" onclick="keepMyOrder()">Keep my order</button>
+    </div>
+    <div class="hint">Re-sorting moves each pick, with its prospect and write-up, to where that team picks today, and gives it to today's owner. It also undoes any lottery you ran by moving rows.</div>`;
+  el.hidden = false;
+}
+function fmtDay(iso) { return new Date(iso + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); }
+function hideDrift() { mockDrift = null; const el = document.getElementById('mock-drift'); el.hidden = true; el.innerHTML = ''; }
+
+function resortToToday() {
+  const today = mockDrift;
+  if (!today) return;
+  const old = mockBasis || basisFromBoard() || { owners: {} };
+  const next = [];
+  for (const rnd of [...new Set(mockPicks.map(p => p.round))].sort()) {
+    const rows = mockPicks.filter(p => p.round === rnd);
+    const bySlot = new Map(rows.filter(p => p.orig).map(p => [p.orig, p]));
+    for (const orig of today.order) {
+      const p = bySlot.get(orig);
+      if (!p) continue;
+      bySlot.delete(orig);
+      const key = `${rnd}-${orig}`;
+      // A team the author picked by hand (a trade they imagined) stays; one
+      // that was just the owner on the old order follows today's owner.
+      const team = !p.team || p.team === old.owners[key] ? today.owners[key] : p.team;
+      next.push({ ...p, team });
+    }
+    // Picks added by hand, with no original team, keep their place at the end.
+    next.push(...rows.filter(p => !p.orig || bySlot.has(p.orig)));
+  }
+  mockPicks = next;
+  mockBasis = today;
+  openCtx = null;
+  hideDrift();
+  renderMockBoard();
+  setStatus('Re-sorted. Save to keep it.', 'ok');
+}
+function keepMyOrder() {
+  mockBasis = mockDrift;
+  hideDrift();
+  setStatus('Keeping your order. Save to stop this notice.', 'ok');
 }
 
 function addMockPick() {
@@ -640,7 +742,7 @@ function payload() {
   }
   if (articleType === 'mock_draft') {
     const year = +document.getElementById('mock-year').value || null;
-    if (articleId) p.mock = { year, picks: mockPicks };
+    if (articleId) p.mock = { year, picks: mockPicks, basis: mockBasis };
     else { p.type = 'mock_draft'; p.year = year; }
   }
   return p;
@@ -670,6 +772,17 @@ function updatePreviewLink() {
   link.href = `/news/view/?id=${articleId}`;
   link.style.display = '';
 }
+
+// Preview saves first, so it always shows what is on screen. The tab is
+// opened before the save, inside the click, or a popup blocker eats it.
+document.getElementById('btn-preview').addEventListener('click', async e => {
+  e.preventDefault();
+  const tab = window.open('about:blank', '_blank');
+  const ok = await doSave();
+  if (!ok) { if (tab) tab.close(); return; }
+  const url = `/news/view/?id=${articleId}`;
+  if (tab) tab.location.href = url; else location.href = url;
+});
 
 async function loadExisting(id) {
   const token = getToken();
@@ -704,10 +817,14 @@ async function loadExisting(id) {
       document.getElementById('body-label').textContent = 'Intro';
       document.getElementById('mock-year').value = a.mock?.year || '';
       mockPicks = (a.mock?.picks || []).map(p => ({ ...p }));
+      mockBasis = a.mock?.basis || null;
       if (mockPicks.some(p => p.round === 2)) document.getElementById('mock-rounds').value = '2';
       renderMockBoard();
       if (!a.mock?.year) await defaultDraftYear();
       loadPool();
+      // A published mock is the author's call as of then; only a draft is
+      // still being written against the live order.
+      if (a.status !== 'published') checkOrderDrift();
     }
     if (isSubmitted) {
       const banner = document.getElementById('submitted-banner');
@@ -764,7 +881,8 @@ async function doSave() {
       }
       setStatus('Draft saved.', 'ok');
     }
-  } catch (err) { setStatus(err.message, 'err'); }
+    return true;
+  } catch (err) { setStatus(err.message, 'err'); return false; }
   finally { setLoading(false); }
 }
 
