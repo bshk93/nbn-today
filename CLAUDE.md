@@ -443,7 +443,7 @@ A listed asset's `stance` is `shopping` or `listening` (the default; old entries
 
 Data stored in `/var/lib/nothing-but-stats/trading-block.json`. The trade hub (`trade/index.html`) reads it with the 30 roster CSVs, `GET /api/players` and `GET /api/ovr/current`, joining block entries (display names) to players by `nameKey`.
 
-Discord shows every team's block on one live board, reposted daily and edited within a minute of a change (`nbn-api/routers/tradeblock_board.py`, `docs/discord-integrations.md`). A player listed 7+ days gets his team a weekly inbox nudge with Remove / Still available (a 2-week snooze — no permanent keep, on purpose) — `nbn-api/docs/site-features.md` § "Trading block nudge".
+Discord shows every team's block on one live board, posted once and edited within a minute of a change (`nbn-api/routers/tradeblock_board.py`, `docs/discord-integrations.md`). A player listed 7+ days gets his team a weekly inbox nudge with Remove / Still available (a 2-week snooze — no permanent keep, on purpose) — `nbn-api/docs/site-features.md` § "Trading block nudge".
 
 ### Validation endpoints (Transaction Simulator)
 
