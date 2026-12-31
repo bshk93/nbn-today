@@ -161,7 +161,8 @@ function getToken() { return localStorage.getItem('nbn_token'); }
 // power-rankings article's "power rankings" tag only repeats its type.
 const tagKey = t => t.trim().toLowerCase();
 function articleTags(a) {
-  const seen = new Set(a.type === 'power_rankings' ? ['power rankings'] : []);
+  const seen = new Set(a.type === 'power_rankings' ? ['power rankings']
+    : a.type === 'mock_draft' ? ['mock draft'] : []);
   return (a.tags || []).filter(t => {
     const k = tagKey(t);
     if (seen.has(k)) return false;
@@ -192,6 +193,11 @@ function cardExcerpt(a) {
   if (a.type === 'power_rankings' && !(a.body || '').trim() && (a.final || []).length) {
     return a.final.slice(0, 5).map(r => `${r.rank}. ${r.team}`).join('  ');
   }
+  // Same for a mock draft: no intro means the top of its board.
+  if (a.type === 'mock_draft' && !(a.body || '').trim()) {
+    return (a.mock?.picks || []).filter(p => p.prospect).slice(0, 5)
+      .map(p => `${p.pick}. ${p.team || '?'} ${p.prospect}`).join('  ');
+  }
   return excerpt(a.body);
 }
 
@@ -203,6 +209,8 @@ function renderArticleCard(a) {
     ? `<img class="card-cover" src="${escHtml(a.cover_image)}" alt="" referrerpolicy="no-referrer" loading="lazy" onerror="this.remove()">` : '';
   const tags = ((a.type === 'power_rankings'
       ? [`<span class="ui-chip ui-chip--sm ui-chip--warning">${a.edition ? `Power Rankings #${a.edition}` : 'Power Rankings'}</span>`]
+      : a.type === 'mock_draft'
+      ? [`<span class="ui-chip ui-chip--sm ui-chip--warning">${a.mock?.year ? `${a.mock.year} Mock Draft` : 'Mock Draft'}</span>`]
       : []).concat(articleTags(a).map(t => `<span class="ui-chip ui-chip--sm">${escHtml(t)}</span>`))).join('');
   const commentPart = a.comment_count > 0 ? `<span class="sep">•</span> <i class="ui-icon ui-icon--comment" aria-hidden="true"></i> ${a.comment_count}` : '';
   el.innerHTML = `

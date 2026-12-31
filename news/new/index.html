@@ -63,6 +63,29 @@
     .field select { width: 100%; background: var(--bg-card); border: 1px solid var(--border); color: var(--text-primary); border-radius: var(--radius-sm); padding: 0.6rem 0.85rem; font-size: var(--text-base); font-family: inherit; }
     .field input[type="text"] { width: 100%; background: var(--bg-card); border: 1px solid var(--border); color: var(--text-primary); border-radius: var(--radius-sm); padding: 0.6rem 0.85rem; font-size: var(--text-base); font-family: inherit; }
     .field input[type="text"]:focus { outline: none; border-color: var(--accent); }
+    /* Mock draft board editor: one row per pick, write-up underneath. */
+    .mock-bar { display: flex; gap: 0.6rem; align-items: end; flex-wrap: wrap; margin-bottom: 0.8rem; }
+    .mock-bar > div { flex: 0 0 auto; }
+    .mock-bar input[type="number"] { width: 6.5rem; }
+    .mock-bar .field-inline label { display: block; font-size: var(--text-xs); color: var(--text-muted); margin-bottom: 0.25rem; }
+    .mock-bar input, .mock-bar select { background: var(--bg-card); border: 1px solid var(--border); color: var(--text-primary); border-radius: var(--radius-sm); padding: 0.45rem 0.6rem; font-size: var(--text-sm); font-family: inherit; }
+    .mock-round { font-family: var(--font-display, inherit); font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; font-size: var(--text-xs); color: var(--text-muted); margin: 1rem 0 0.4rem; }
+    .mock-row { border: 1px solid var(--border); background: var(--bg-card); border-radius: var(--radius); padding: 0.55rem 0.65rem; margin-bottom: 0.45rem; }
+    .mock-line { display: grid; grid-template-columns: 2rem 6.5rem minmax(0, 1.4fr) 4.2rem minmax(0, 1fr) auto; gap: 0.4rem; align-items: center; }
+    .mock-row input, .mock-row select, .mock-row textarea { width: 100%; background: var(--bg-input, var(--bg-page)); border: 1px solid var(--border); color: var(--text-primary); border-radius: var(--radius-sm); padding: 0.4rem 0.55rem; font-size: var(--text-sm); font-family: inherit; }
+    .mock-row textarea { margin-top: 0.4rem; min-height: 2.6rem; resize: vertical; line-height: 1.45; }
+    .mock-no { font-weight: 700; font-variant-numeric: tabular-nums; text-align: center; color: var(--text-secondary); }
+    .mock-via { grid-column: 2 / -1; font-size: var(--text-xs); color: var(--text-dim); margin-top: -0.1rem; }
+    .mock-acts { display: flex; gap: 0.2rem; }
+    .mock-acts button { background: none; border: 1px solid var(--border); color: var(--text-muted); padding: 0.25rem 0.45rem; font-size: var(--text-xs); }
+    .mock-acts button:hover { color: var(--text-primary); border-color: var(--text-dim); }
+    .mock-empty { font-size: var(--text-sm); color: var(--text-dim); padding: 0.8rem 0; }
+    @media (max-width: 640px) {
+      .mock-line { grid-template-columns: 2rem 1fr 1fr; }
+      .mock-line .m-prospect { grid-column: 1 / -1; }
+      .mock-line .m-school { grid-column: 1 / 3; }
+      .mock-via { grid-column: 1 / -1; }
+    }
     .field .hint { font-size: var(--text-xs); color: var(--text-dim); margin-top: 0.35rem; }
     #title-input { font-size: var(--text-lg); font-weight: 700; }
 
@@ -142,6 +165,9 @@
         <button type="button" class="type-tab" data-type="power_rankings" onclick="setType('power_rankings')">
           <strong>Power Rankings</strong><span>Invite members to rank all 30 teams. The published order is the average of their ballots.</span>
         </button>
+        <button type="button" class="type-tab" data-type="mock_draft" onclick="setType('mock_draft')">
+          <strong>Mock Draft</strong><span>Pick by pick: who each team takes and why. Starts from today's draft order and who owns each pick.</span>
+        </button>
       </div>
     </div>
 
@@ -204,6 +230,20 @@
       </div>
     </div>
 
+    <div class="field" id="mock-fields" style="display:none;">
+      <label>Draft board</label>
+      <div class="mock-bar">
+        <div class="field-inline"><label for="mock-year">Draft</label>
+          <input type="number" id="mock-year" min="2020" max="2100" step="1"></div>
+        <div class="field-inline"><label for="mock-rounds">Rounds</label>
+          <select id="mock-rounds"><option value="1">1</option><option value="2">2</option></select></div>
+        <button type="button" class="btn-secondary" onclick="loadProjectedOrder()">Load draft order</button>
+        <button type="button" class="btn-secondary" onclick="addMockPick()">Add pick</button>
+      </div>
+      <div class="hint" style="margin:-0.3rem 0 0.6rem">The order is worst record first as of today, with no lottery, and the owner of each pick after protections and swaps. Change any team, or move rows, to run your own lottery.</div>
+      <div id="mock-board"></div>
+    </div>
+
     <div class="action-bar">
       <div class="action-left">
         <button class="btn-danger" id="btn-delete" onclick="doDelete()" style="display:none;">Delete Draft</button>
@@ -237,15 +277,130 @@ function setType(t) {
   if (articleId) return;
   articleType = t;
   document.querySelectorAll('.type-tab').forEach(b => b.classList.toggle('active', b.dataset.type === t));
-  const pr = t === 'power_rankings';
+  const pr = t === 'power_rankings', mock = t === 'mock_draft';
   document.getElementById('pr-fields').style.display = pr ? 'block' : 'none';
-  document.getElementById('body-label').textContent = pr ? 'Intro' : 'Body';
+  document.getElementById('mock-fields').style.display = mock ? 'block' : 'none';
+  document.getElementById('body-label').textContent = pr || mock ? 'Intro' : 'Body';
   document.getElementById('body-write').placeholder = pr
     ? 'Set the table — what moved this week, what the voters argued about.\n\nOptional: a rankings article publishes fine with no intro at all.'
+    : mock ? 'Set up the class — who is at the top, where it gets deep.\n\nOptional: a mock draft publishes fine with no intro at all.'
     : 'Write your article in Markdown…';
   document.getElementById('btn-submit').textContent = pr ? 'Create & open ballot' : 'Publish';
   if (pr) loadSeries();
+  if (mock && !mockPicks.length) loadProjectedOrder();
 }
+
+// ── Mock draft board ──
+// The board is the author's opinion, not league state: prospects are free
+// text (a player only gets a bio once he is really drafted), and the loaded
+// order is a starting point to rearrange. Row order is pick order; the API
+// renumbers on save.
+let mockPicks = [];
+const TEAM_ABBRS = Object.keys(NBN.TEAMS);
+
+async function defaultDraftYear() {
+  const input = document.getElementById('mock-year');
+  if (input.value) return +input.value;
+  try {
+    const r = await fetch(`${API}/playoff-odds`);
+    if (r.ok) { const d = await r.json(); const end = String(d.season || '').split('-')[1]; if (end) input.value = 2000 + +end; }
+  } catch { /* fall through */ }
+  if (!input.value) input.value = new Date().getFullYear() + (new Date().getMonth() >= 6 ? 1 : 0);
+  return +input.value;
+}
+
+// Worst record first, ties to the weaker rating, the same order the lottery
+// page shows before its draw. No lottery here: the author runs their own.
+async function loadProjectedOrder() {
+  if (mockPicks.some(p => p.prospect || p.note) && !await confirmDialog({
+    title: 'Replace the board?',
+    body: 'This loads a fresh order and clears every pick you have written.',
+    confirmLabel: 'Replace',
+    danger: true,
+  })) return;
+  const year = await defaultDraftYear();
+  const rounds = +document.getElementById('mock-rounds').value || 1;
+  let teams = [];
+  try {
+    const r = await fetch(`${API}/playoff-odds`);
+    if (r.ok) teams = (await r.json()).teams || [];
+  } catch { /* handled below */ }
+  if (!teams.length) { toast('Could not load the standings.', true); return; }
+  const pct = t => (t.w + t.l ? t.w / (t.w + t.l) : 0.5);
+  const order = teams.slice().sort((a, b) => pct(a) - pct(b) || a.rating - b.rating || a.team.localeCompare(b.team)).map(t => t.team);
+  let owners = {};
+  try {
+    const r = await fetch(`${API}/picks/resolve`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ year, round1: order, round2: order }),
+    });
+    if (r.ok) owners = (await r.json()).owners || {};
+  } catch { /* owners stay blank: the author picks the team */ }
+  // An owner still in doubt ("DET|HOU" or "?") is left blank for the author.
+  const ownerOf = (rnd, orig) => {
+    const o = owners[`${rnd}-${orig}`] || orig;
+    return o.includes('|') || o === '?' ? '' : o;
+  };
+  mockPicks = [];
+  for (let rnd = 1; rnd <= rounds; rnd++) {
+    for (const orig of order) mockPicks.push({ round: rnd, orig, team: ownerOf(rnd, orig), prospect: '', pos: '', school: '', note: '' });
+  }
+  renderMockBoard();
+}
+
+function addMockPick() {
+  const last = mockPicks[mockPicks.length - 1];
+  mockPicks.push({ round: last ? last.round : 1, orig: '', team: '', prospect: '', pos: '', school: '', note: '' });
+  renderMockBoard();
+}
+
+function moveMockPick(i, d) {
+  const j = i + d;
+  if (j < 0 || j >= mockPicks.length) return;
+  // The whole pick moves (its original team and owner with it, as in a
+  // lottery jump); only the round stays with the position.
+  const a = mockPicks[i], b = mockPicks[j];
+  mockPicks[i] = { ...b, round: a.round };
+  mockPicks[j] = { ...a, round: b.round };
+  renderMockBoard();
+}
+
+function removeMockPick(i) { mockPicks.splice(i, 1); renderMockBoard(); }
+
+function renderMockBoard() {
+  const host = document.getElementById('mock-board');
+  if (!mockPicks.length) { host.innerHTML = '<div class="mock-empty">No picks yet. Load the draft order or add picks by hand.</div>'; return; }
+  const opts = sel => '<option value="">—</option>' + TEAM_ABBRS.map(t => `<option value="${t}"${t === sel ? ' selected' : ''}>${t}</option>`).join('');
+  let round = null;
+  host.innerHTML = mockPicks.map((p, i) => {
+    const head = p.round !== round ? `<div class="mock-round">Round ${p.round}</div>` : '';
+    round = p.round;
+    const via = p.orig && p.team && p.orig !== p.team ? `<div class="mock-via">via ${escHtml(p.orig)}</div>` : '';
+    return `${head}<div class="mock-row" data-i="${i}">
+      <div class="mock-line">
+        <div class="mock-no">${i + 1}</div>
+        <select data-k="team" aria-label="Team">${opts(p.team)}</select>
+        <input class="m-prospect" data-k="prospect" type="text" maxlength="80" placeholder="Prospect" value="${escHtml(p.prospect)}">
+        <input data-k="pos" type="text" maxlength="12" placeholder="Pos" value="${escHtml(p.pos)}">
+        <input class="m-school" data-k="school" type="text" maxlength="80" placeholder="School / club" value="${escHtml(p.school)}">
+        <div class="mock-acts">
+          <button type="button" title="Move up" onclick="moveMockPick(${i}, -1)">↑</button>
+          <button type="button" title="Move down" onclick="moveMockPick(${i}, 1)">↓</button>
+          <button type="button" title="Remove pick" onclick="removeMockPick(${i})">×</button>
+        </div>
+        ${via}
+      </div>
+      <textarea data-k="note" maxlength="2000" placeholder="Why this pick (optional, Markdown)">${escHtml(p.note)}</textarea>
+    </div>`;
+  }).join('');
+}
+
+document.getElementById('mock-board').addEventListener('input', e => {
+  const row = e.target.closest('.mock-row'), k = e.target.dataset.k;
+  if (!row || !k) return;
+  mockPicks[+row.dataset.i][k] = e.target.value;
+  if (k === 'team') renderMockBoard();   // the "via" line follows the team
+});
 
 // Populate the "previous edition" picker from published editions, newest first,
 // and default to the latest edition of the series being typed.
@@ -371,6 +526,11 @@ function payload() {
     p.series_id = document.getElementById('series-input').value.trim() || 'main';
     p.prev_id = document.getElementById('prev-select').value || null;
   }
+  if (articleType === 'mock_draft') {
+    const year = +document.getElementById('mock-year').value || null;
+    if (articleId) p.mock = { year, picks: mockPicks };
+    else { p.type = 'mock_draft'; p.year = year; }
+  }
   return p;
 }
 
@@ -425,6 +585,16 @@ async function loadExisting(id) {
       btn.onclick = () => { location.href = `/news/rankings/?id=${articleId}`; };
       btn.style.display = '';
     }
+    if (a.type === 'mock_draft') {
+      articleType = 'mock_draft';
+      document.getElementById('type-field').style.display = 'none';
+      document.getElementById('mock-fields').style.display = 'block';
+      document.getElementById('body-label').textContent = 'Intro';
+      document.getElementById('mock-year').value = a.mock?.year || '';
+      mockPicks = (a.mock?.picks || []).map(p => ({ ...p }));
+      if (mockPicks.some(p => p.round === 2)) document.getElementById('mock-rounds').value = '2';
+      renderMockBoard();
+    }
     if (isSubmitted) {
       const banner = document.getElementById('submitted-banner');
       banner.style.display = 'block';
@@ -469,6 +639,15 @@ async function doSave() {
       updatePreviewLink();
       history.replaceState(null, '', `/news/new/?id=${articleId}`);
       document.getElementById('btn-delete').style.display = '';
+      // Create takes no board, so a new mock saves its picks straight after.
+      if (articleType === 'mock_draft') {
+        const r2 = await fetch(`${API}/news/${articleId}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+          body: JSON.stringify(payload()),
+        });
+        if (!r2.ok) { const e = await r2.json(); throw new Error(e.detail || 'Saving the board failed'); }
+      }
       setStatus('Draft saved.', 'ok');
     }
   } catch (err) { setStatus(err.message, 'err'); }
