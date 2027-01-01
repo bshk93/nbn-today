@@ -150,6 +150,8 @@
   content: 'New'; position: absolute; top: -0.5em; right: -0.5em; padding: 0.1em 0.5em;
   font-size: 1.1em; font-weight: 700; color: var(--text-on-accent); background: var(--accent-fill); pointer-events: none;
 }
+/* Clear of the number in a Silver or Gold's top corner. */
+.rip-tray.is-done :is(.tc--silver, .tc--gold).is-new::after { top: auto; bottom: -0.5em; }
 
 /* ── Binder ─────────────────────────────────────────────────────────────── */
 .binder-seasons { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: var(--space-2); margin: var(--space-5) 0; }

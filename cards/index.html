@@ -281,7 +281,7 @@
       if (more) $('again').onclick = show;
       const done = opened.finished.map(t => `You finished the ${yr(opened.season)} ${teamName(t)}!`).join(' ');
       const fresh = pack.filter(c => c.isNew).length;
-      hint(`${done ? `${done} ` : ''}${fresh ? `${plural(fresh, 'new Base card')}.` : 'No new Base cards this time.'} Tap a card to see its stats.`);
+      hint(`${done ? `${done} ` : ''}${fresh ? `${plural(fresh, 'new card')}.` : 'No new cards this time.'} Tap a card to see its stats.`);
     }
 
     // ── Binder ───────────────────────────────────────────────────────────────
@@ -294,13 +294,16 @@
         return;
       }
       const b = await api(`/api/cards/binder?member=${encodeURIComponent(who)}`);
-      const has = s => Object.keys(b.base[s.season] || {}).length;
+      // A card is collected in any version, as the server counts it.
+      const got = Object.fromEntries(info.seasons.map(({ season: s }) =>
+        [s, new Set([...Object.keys(b.base[s] || {}), ...b.hits.filter(h => h.season === s).map(h => h.card)])]));
+      const has = s => got[s.season].size;
       // With no season asked for, the one he has the most of.
       const on = (info.seasons.find(s => s.season === q.get('season')) || newestFirst().sort((x, y) => has(y) - has(x))[0]).season;
       const set = await getSet(on);
       const cards = NbnCards.deck(set.cards, rows, on);
       const link = o => `?${new URLSearchParams({ tab: 'binder', member: who, season: on, ...o })}`;
-      const owned = Object.values(b.base).reduce((n, s) => n + Object.keys(s).length, 0);
+      const owned = info.seasons.reduce((n, s) => n + has(s), 0);
       const total = info.seasons.reduce((n, s) => n + s.cards, 0);
       const count = t => b.hits.filter(h => h.tier === t).length;
       const base = b.base[on] || {};
@@ -313,7 +316,7 @@
       el.innerHTML = `
         <div class="ui-section-head"><h2 class="ui-section-title">${mine ? 'Your binder' : `${esc(who)}'s binder`}</h2></div>
         <div class="ui-stats">
-          <div class="ui-stat"><b>${fmt(owned)}<small>of ${fmt(total)}</small></b><span>Base cards</span></div>
+          <div class="ui-stat"><b>${fmt(owned)}<small>of ${fmt(total)}</small></b><span>Cards</span></div>
           <div class="ui-stat"><b>${fmt(count('silver'))}</b><span>Silver</span></div>
           <div class="ui-stat"><b>${fmt(count('gold'))}</b><span>Gold</span></div>
           <div class="ui-stat"><b>${fmt(b.opened)}</b><span>Packs opened</span></div>
@@ -326,8 +329,8 @@
         ${team ? teamPage(team, teams.get(team)) : seasonPage()}`;
 
       function progress(t, list) {
-        const n = list.filter(c => base[c.key]).length, place = b.teams[`${on}:${t}`];
-        return `${n} of ${list.length} Base${place ? `, finished ${ordinal(place.place)}` : ''}`;
+        const n = list.filter(c => got[on].has(c.key)).length, place = b.teams[`${on}:${t}`];
+        return `${n} of ${list.length}${place ? `, finished ${ordinal(place.place)}` : ''}`;
       }
 
       function seasonPage() {
@@ -359,9 +362,9 @@
     async function showCollectors() {
       const d = await api('/api/cards/collectors');
       $('collectors').innerHTML = d.collectors.length ? `<div class="ui-table-wrap"><table class="ui-table">
-        <thead><tr><th>Member</th><th class="num">Base, of ${fmt(d.total)}</th><th class="num">Silver</th><th class="num">Gold</th><th class="num">Teams finished</th><th class="num">Packs</th></tr></thead>
+        <thead><tr><th>Member</th><th class="num">Cards, of ${fmt(d.total)}</th><th class="num">Silver</th><th class="num">Gold</th><th class="num">Teams finished</th><th class="num">Packs</th></tr></thead>
         <tbody>${d.collectors.map(r => `<tr><td><a href="?tab=binder&amp;member=${encodeURIComponent(r.member)}">${esc(r.member)}</a></td>
-          <td class="num">${fmt(r.base)}</td><td class="num">${fmt(r.silver)}</td><td class="num">${fmt(r.gold)}</td><td class="num">${fmt(r.teams)}</td><td class="num">${fmt(r.opened)}</td></tr>`).join('')}</tbody></table></div>`
+          <td class="num">${fmt(r.cards)}</td><td class="num">${fmt(r.silver)}</td><td class="num">${fmt(r.gold)}</td><td class="num">${fmt(r.teams)}</td><td class="num">${fmt(r.opened)}</td></tr>`).join('')}</tbody></table></div>`
         : '<div class="ui-empty">Nobody has opened a pack yet.</div>';
     }
 
