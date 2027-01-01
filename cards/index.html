@@ -362,6 +362,54 @@
       };
     }
 
+    // ── Showcase ─────────────────────────────────────────────────────────────
+
+    const SHOWCASE = 5;   // as routers/cards.py allows
+    const samePin = (x, y) => x.season === y.season && x.card === y.card && x.tier === y.tier && (x.serial || null) === (y.serial || null);
+
+    /** Save the signed-in member's showcase, then draw the page again. */
+    async function saveShowcase(list, btn) {
+      if (btn) btn.disabled = true;
+      try {
+        await api('/api/cards/showcase', { method: 'PUT', body: { cards: list.map(({ season, card, tier, serial }) => ({ season, card, tier, serial: serial || null })) } });
+      } catch (e) {
+        if (btn) btn.disabled = false;
+        return alert(e.message);
+      }
+      await show();
+    }
+
+    /** A member's showcase, drawn big. On their own, each card can move or come off. */
+    async function showcaseHtml(b, mine) {
+      if (!b.showcase.length && !mine) return '';
+      const shown = (await Promise.all(b.showcase.map(async p => {
+        const d = await deckFor(p.season).catch(() => null);
+        const c = d && (p.tier === 'moment' ? d.moments.get(p.card) : d.get(p.card));
+        return c && { p, c: { ...c, tier: p.tier, ...(p.serial ? { serial: p.serial } : {}) } };
+      }))).filter(Boolean);
+      const last = shown.length - 1;
+      return `<section class="binder-showcase" aria-label="Showcase"><div class="binder-team-head"><b>Showcase</b><small>${shown.length} of ${SHOWCASE}</small></div>
+        <div class="binder-showcase-row">${shown.map(({ p, c }, i) => `<div class="binder-showcase-slot">${NbnCards.html(c)}
+          <small>${c.moment ? esc(yr(p.season)) : `<a href="${esc(cardLink(c, b.member))}">${esc(yr(p.season))} ${esc(c.team)}</a>`}</small>
+          ${mine ? `<span class="binder-showcase-tools" data-i="${i}">
+            <button type="button" class="ui-btn ui-btn--sm" data-move="-1" aria-label="Move left"${i ? '' : ' disabled'}>&larr;</button>
+            <button type="button" class="ui-btn ui-btn--sm" data-move="1" aria-label="Move right"${i < last ? '' : ' disabled'}>&rarr;</button>
+            <button type="button" class="ui-btn ui-btn--sm" data-drop>Remove</button></span>` : ''}</div>`).join('')}
+          ${mine && shown.length < SHOWCASE ? `<div class="binder-showcase-empty">Open any card you have and choose Showcase it. Up to ${SHOWCASE}.</div>` : ''}</div></section>`;
+    }
+
+    /** Wire the move and remove buttons drawn by showcaseHtml. */
+    function wireShowcase(root, b) {
+      root.querySelectorAll('.binder-showcase-tools button').forEach(btn => {
+        btn.onclick = () => {
+          const i = +btn.parentElement.dataset.i, list = b.showcase.slice();
+          if (btn.hasAttribute('data-drop')) list.splice(i, 1);
+          else list.splice(i + +btn.dataset.move, 0, ...list.splice(i, 1));
+          saveShowcase(list, btn);
+        };
+      });
+    }
+
     const cardLink = (c, who) => `?${new URLSearchParams({ tab: 'card', season: c.season, card: c.key, ...(who ? { member: who } : {}) })}`;
     const plain = s => s.normalize('NFD').replace(/[\u0300-\u036f.'’]/g, '').toLowerCase();
 
@@ -406,6 +454,7 @@
           ${count('moment') ? `<div class="ui-stat"><b>${fmt(count('moment'))}</b><span>Moments</span></div>` : ''}
           <div class="ui-stat"><b>${fmt(b.opened)}</b><span>Packs opened</span></div>
         </div>
+        ${await showcaseHtml(b, mine)}
         <form class="binder-find" role="search">
           <input class="ui-input" type="search" id="find" placeholder="Find a player in any season" aria-label="Find a player" autocomplete="off" value="${esc(q.get('q') || '')}">
           <select class="ui-select" id="only" aria-label="Which cards to show">${[['', 'All cards'], ['have', 'Collected'], ['missing', 'Missing']]
@@ -414,6 +463,18 @@
         <div id="wall" aria-live="off"></div>`;
 
       let drawn = 0;
+      // Add to or take off the showcase, for a moment on his own shelf.
+      function pinButton(pin) {
+        const on_ = b.showcase.some(p => samePin(p, pin));
+        return `<button type="button" class="ui-btn ui-btn--sm" data-pin="${esc(JSON.stringify(pin))}"${on_ || b.showcase.length < SHOWCASE ? '' : ' disabled'}>${on_ ? 'Remove from showcase' : 'Showcase it'}</button>`;
+      }
+      el.onclick = e => {   // onclick, not a listener: the section is drawn again on every visit
+        const btn = e.target.closest('[data-pin]');
+        if (!btn) return;
+        const pin = JSON.parse(btn.dataset.pin);
+        saveShowcase(b.showcase.some(p => samePin(p, pin)) ? b.showcase.filter(p => !samePin(p, pin)) : [...b.showcase, pin], btn);
+      };
+
       async function draw() {
         const term = plain($('find').value.trim()), turn = ++drawn;
         if (term.length < 2) { $('wall').innerHTML = `${seasonNav()}${team ? teamPage(team, teams.get(team)) : seasonPage()}`; return; }
@@ -430,6 +491,7 @@
         history.replaceState(null, '', link({ ...(team ? { team } : {}), ...(term ? { q: term } : {}) }));
         draw().catch(e => { $('wall').innerHTML = `<div class="ui-empty">The cards could not be loaded. ${esc(e.message)}</div>`; });
       };
+      wireShowcase(el, b);
       $('whose').onchange = () => go(`?${new URLSearchParams({ tab: 'binder', member: $('whose').value })}`);
       $('find').oninput = changed;
       $('only').onchange = changed;
@@ -455,13 +517,15 @@
       // The season's moments: his best copy of each, the rest blacked out.
       function momentsShelf() {
         if (!cards.moments.size) return '';
-        const mine = b.hits.filter(h => h.season === on && h.tier === 'moment');
-        const held = new Set(mine.map(h => h.card)), n = held.size;
+        const his = b.hits.filter(h => h.season === on && h.tier === 'moment');
+        const held = new Set(his.map(h => h.card)), n = held.size;
         const list = [...cards.moments.values()].filter(m => !only || held.has(m.key) === (only === 'have'));
         return `<section class="binder-moments"><div class="binder-team-head"><b>Moments</b><small>${n} of ${cards.moments.size}. One pack in 250 has one.</small></div>
           <div class="binder-wall">${list.map(m => {
-            const h = mine.filter(x => x.card === m.key).sort((x, y) => x.serial - y.serial)[0];
-            return h ? NbnCards.html({ ...m, tier: 'moment', serial: h.serial }) : NbnCards.momentMissingHtml(m);
+            const h = his.filter(x => x.card === m.key).sort((x, y) => x.serial - y.serial)[0];
+            if (!h) return NbnCards.momentMissingHtml(m);
+            const pin = { season: on, card: m.key, tier: 'moment', serial: h.serial };
+            return `<div class="binder-showcase-slot">${NbnCards.html({ ...m, tier: 'moment', serial: h.serial })}${mine ? pinButton(pin) : ''}</div>`;
           }).join('')}</div></section>`;
       }
 
@@ -504,12 +568,24 @@
       const others = all.flatMap(deck => [...deck.values()]).filter(c => c.slug === card.slug && c !== card);
       const you = info.me && info.me.name === who;
       const home = `?${new URLSearchParams({ tab: 'binder', season: on, team: card.team, ...(who ? { member: who } : {}) })}`;
+      // His copies of this card, best first, as showcase pins.
+      const yours = b ? [...b.hits.filter(h => h.season === on && h.card === key).sort((x, y) => (x.tier !== 'gold') - (y.tier !== 'gold') || x.serial - y.serial)
+        .map(h => ({ season: on, card: key, tier: h.tier, serial: h.serial })), ...((b.base[on] || {})[key] ? [{ season: on, card: key, tier: 'base' }] : [])] : [];
+      const copyName = p => (p.tier === 'base' ? 'Base' : `${p.tier === 'gold' ? 'Gold' : 'Silver'} ${p.serial}/${d.run[p.tier]}`);
+      function pinControl() {
+        const pinned = b.showcase.find(p => p.season === on && p.card === key);
+        if (pinned) return `<p class="card-pin">In your showcase (${copyName(pinned)}). <button type="button" class="ui-btn ui-btn--sm" id="unpin">Remove it</button></p>`;
+        if (b.showcase.length >= SHOWCASE) return `<p class="card-pin">Your showcase is full. Take a card off it in your binder to add this one.</p>`;
+        return `<p class="card-pin">${yours.length > 1 ? `<select class="ui-select" id="pin-copy" aria-label="Which copy">${yours.map((p, i) => `<option value="${i}">${copyName(p)}</option>`).join('')}</select>` : ''}
+          <button type="button" class="ui-btn ui-btn--sm" id="pin">Showcase it${yours.length > 1 ? '' : ` (${copyName(yours[0])})`}</button></p>`;
+      }
       $('card').innerHTML = `<div class="card-page">
           ${NbnCards.html(top || { ...card, tier: 'base' })}
           <div class="card-facts">
             <h2 class="binder-year">${esc(NbnCards.fullName(card))}</h2>
             <p><a href="${esc(home)}">${esc(yr(on))} ${esc(teamName(card.team))}</a>, No. ${card.no}${card.traded ? ', Traded card' : ''}${card.rookie ? ', rookie card' : ''}.
               ${his ? `${you ? 'You have' : `${esc(who)} has`}: ${top ? his.copies(card) : 'none'}.` : ''}</p>
+            ${you && top ? pinControl() : ''}
             <div class="ui-stats ui-stats--sm">
               <div class="ui-stat"><b>${left('silver')}<small>of ${d.run.silver}</small></b><span>Silver left in packs</span></div>
               <div class="ui-stat"><b>${left('gold')}<small>of ${d.run.gold}</small></b><span>Gold left in packs</span></div>
@@ -522,6 +598,8 @@
           </div></div>
         ${others.length ? `<div class="ui-section-head"><h2 class="ui-section-title">More ${esc(NbnCards.fullName(card))} cards</h2></div>
           <div class="binder-wall">${others.map(c => NbnCards.slotHtml(c, his ? his.best(c) : { ...c, tier: 'base' }, cardLink(c, who))).join('')}</div>` : ''}`;
+      if ($('pin')) $('pin').onclick = () => saveShowcase([...b.showcase, yours[$('pin-copy') ? +$('pin-copy').value : 0]], $('pin'));
+      if ($('unpin')) $('unpin').onclick = () => saveShowcase(b.showcase.filter(p => !(p.season === on && p.card === key)), $('unpin'));
     }
 
     // ── Stock ────────────────────────────────────────────────────────────────
