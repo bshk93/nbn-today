@@ -48,6 +48,17 @@
   color: crimson; background: white; border: 0.12em solid crimson;
 }
 .tc .tc-serial { position: absolute; top: 0.4em; right: 0.5em; padding: 0.05em 0.4em; font-size: 1.15em; font-weight: 700; color: black; background: gold; }
+/* Rookie card: the shield card makers use, under the number if there is one. */
+.tc .tc-rc {
+  position: absolute; top: 0.35em; right: 0.35em; padding: 0.25em 0.4em 0.55em; font-size: 1.4em; font-weight: 700; line-height: 1;
+  color: white; background: crimson; clip-path: polygon(0 0, 100% 0, 100% 68%, 50% 100%, 0 68%);
+}
+.tc .tc-serial + .tc-rc { top: 1.6em; }
+.tc .tc-honors { position: absolute; left: 0; bottom: 6.1em; }
+.tc .tc-honors > span {
+  width: max-content; margin-top: 0.15em; padding: 0.1em 0.5em; font-size: 0.95em; font-weight: 700; line-height: 1.2;
+  color: black; background: color-mix(in srgb, white 88%, transparent);
+}
 
 /* Foil: thin bands of light over the whole front, sliding as the card is shown */
 .tc .tc-foil {
@@ -154,6 +165,8 @@
 .rip-tray.is-done :is(.tc--silver, .tc--gold).is-new::after { top: auto; bottom: -0.5em; }
 
 /* ── Binder ─────────────────────────────────────────────────────────────── */
+.binder-find { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-4); }
+.binder-find .ui-input { flex: 1 1 12rem; max-width: 20rem; }
 .binder-seasons { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: var(--space-2); margin: var(--space-5) 0; }
 .binder-seasons > a { padding: var(--space-3); color: var(--text-secondary); border: 1px solid var(--border); border-radius: var(--radius); text-decoration: none; }
 .binder-seasons > a:hover { border-color: var(--text-muted); }
@@ -167,11 +180,18 @@
 .binder-team-head img { width: 1.75rem; height: 1.75rem; object-fit: contain; }
 .binder-wall { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .binder-wall .tc { --card-w: 6.5rem; }
+.binder-wall .tc-honors { display: none; }   /* too small to read at this size */
 .binder-slots { display: flex; flex-wrap: wrap; gap: var(--space-5) var(--space-4); }
 .binder-slot { width: 11rem; }
 .binder-slot .tc { --card-w: 11rem; margin-bottom: var(--space-1); }
 .binder-slot > small { display: block; }
 .binder-slot > small b { display: block; color: var(--text-primary); }
+
+/* ── One card's page ────────────────────────────────────────────────────── */
+.card-page { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--space-5) var(--space-6); margin-bottom: var(--space-6); }
+.card-page > .tc { --card-w: 17rem; }
+.card-facts { flex: 1 1 18rem; min-width: 0; }
+.card-facts > p { margin: var(--space-1) 0 var(--space-3); font-size: var(--text-sm); color: var(--text-secondary); }
 
 /* A card not owned yet: the same shape, with his photo blacked out. */
 .tc--missing { --edge: var(--border); position: relative; cursor: default; }

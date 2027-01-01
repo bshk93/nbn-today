@@ -61,24 +61,26 @@
     </section>
     <section id="binder" hidden></section>
     <section id="collectors" hidden></section>
+    <section id="card" hidden></section>
     <div class="ui-loading" id="loading">Loading…</div>
   </div>
 
   <script src="/names.js"></script>
   <script src="/nav.js"></script>
+  <script src="/league-time.js"></script>
   <script src="/cards/cards.js"></script>
   <script>
     const $ = id => document.getElementById(id);
     const esc = NBN.esc;
     const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const TABS = ['packs', 'binder', 'collectors'];
+    const TABS = ['packs', 'binder', 'collectors', 'card'];   // a card's own page has no tab
     const fmt = n => n.toLocaleString('en-US');
     const yr = s => `20${s}`;
     const plural = (n, one, many = `${one}s`) => `${fmt(n)} ${n === 1 ? one : many}`;
     const ordinal = n => n + (['th', 'st', 'nd', 'rd'][(n % 100 >> 3 ^ 1) && n % 10] || 'th');
     const teamName = t => NBN.TEAMS[t] || t;
 
-    let rows = [], awards = [], info = null;   // info: GET /api/cards
+    let rows = [], awards = [], brackets = [], info = null;   // info: GET /api/cards
     const decks = new Map();                   // season → promise of its deck
 
     // ── The API ──────────────────────────────────────────────────────────────
@@ -99,7 +101,7 @@
 
     function deckFor(season) {
       if (!decks.has(season)) {
-        const d = getSet(season).then(s => NbnCards.deck(s.cards, rows, season));
+        const d = getSet(season).then(s => NbnCards.deck(s.cards, rows, season, awards, brackets));
         d.catch(() => decks.delete(season));   // a failed load can be tried again
         decks.set(season, d);
       }
@@ -286,6 +288,23 @@
 
     // ── Binder ───────────────────────────────────────────────────────────────
 
+    /** What a member has, from his binder: `best(card)` is the version to show,
+     *  `copies(card)` lists them all. */
+    function holdings(b) {
+      const base = c => (b.base[c.season] || {})[c.key];
+      const hits = c => b.hits.filter(h => h.season === c.season && h.card === c.key);
+      return {
+        best: c => NbnCards.best(c, hits(c), base(c)),
+        copies: c => [
+          base(c) && `Base${base(c) > 1 ? ` ×${base(c)}` : ''}`,
+          ...hits(c).map(h => `${h.tier === 'gold' ? 'Gold' : 'Silver'} ${h.serial}/${NbnCards.RUN[h.tier]}`),
+        ].filter(Boolean).join(', '),
+      };
+    }
+
+    const cardLink = (c, who) => `?${new URLSearchParams({ tab: 'card', season: c.season, card: c.key, ...(who ? { member: who } : {}) })}`;
+    const plain = s => s.normalize('NFD').replace(/[\u0300-\u036f.'’]/g, '').toLowerCase();
+
     async function showBinder(q) {
       const el = $('binder');
       const who = q.get('member') || (info.me && info.me.name);
@@ -300,18 +319,20 @@
       const has = s => got[s.season].size;
       // With no season asked for, the one he has the most of.
       const on = (info.seasons.find(s => s.season === q.get('season')) || newestFirst().sort((x, y) => has(y) - has(x))[0]).season;
-      const set = await getSet(on);
-      const cards = NbnCards.deck(set.cards, rows, on);
-      const link = o => `?${new URLSearchParams({ tab: 'binder', member: who, season: on, ...o })}`;
+      const cards = await deckFor(on);
+      const his = holdings(b);
+      let only = ['have', 'missing'].includes(q.get('show')) ? q.get('show') : '';
+      const link = o => `?${new URLSearchParams({ tab: 'binder', member: who, season: on, ...(only ? { show: only } : {}), ...o })}`;
       const owned = info.seasons.reduce((n, s) => n + has(s), 0);
       const total = info.seasons.reduce((n, s) => n + s.cards, 0);
       const count = t => b.hits.filter(h => h.tier === t).length;
-      const base = b.base[on] || {};
-      const hits = b.hits.filter(h => h.season === on);
       const teams = new Map();
       for (const c of cards.values()) teams.set(c.team, [...(teams.get(c.team) || []), c]);
       const team = teams.has(q.get('team')) ? q.get('team') : null;
+      const set = team && await getSet(on);   // what's left in packs, as of now
       const mine = info.me && info.me.name === who;
+      const wanted = c => !only || got[c.season].has(c.key) === (only === 'have');
+      const wall = list => `<div class="binder-wall">${list.map(c => NbnCards.slotHtml(c, his.best(c), cardLink(c, who))).join('')}</div>`;
 
       el.innerHTML = `
         <div class="ui-section-head"><h2 class="ui-section-title">${mine ? 'Your binder' : `${esc(who)}'s binder`}</h2></div>
@@ -321,12 +342,42 @@
           <div class="ui-stat"><b>${fmt(count('gold'))}</b><span>Gold</span></div>
           <div class="ui-stat"><b>${fmt(b.opened)}</b><span>Packs opened</span></div>
         </div>
-        <nav class="binder-seasons" aria-label="Season">${newestFirst().map(s => {
+        <form class="binder-find" role="search">
+          <input class="ui-input" type="search" id="find" placeholder="Find a player in any season" aria-label="Find a player" autocomplete="off" value="${esc(q.get('q') || '')}">
+          <select class="ui-select" id="only" aria-label="Which cards to show">${[['', 'All cards'], ['have', 'Collected'], ['missing', 'Missing']]
+            .map(([v, t]) => `<option value="${v}"${v === only ? ' selected' : ''}>${t}</option>`).join('')}</select>
+        </form>
+        <div id="wall" aria-live="off"></div>`;
+
+      let drawn = 0;
+      async function draw() {
+        const term = plain($('find').value.trim()), turn = ++drawn;
+        if (term.length < 2) { $('wall').innerHTML = `${seasonNav()}${team ? teamPage(team, teams.get(team)) : seasonPage()}`; return; }
+        const all = await Promise.all(newestFirst().map(s => deckFor(s.season)));
+        if (turn !== drawn) return;
+        const found = all.map(d => [...d.values()].filter(c => plain(NbnCards.fullName(c)).includes(term) && wanted(c))).filter(l => l.length);
+        $('wall').innerHTML = found.map(l => `<section class="binder-team"><h2 class="binder-year">${esc(yr(l[0].season))}</h2>${wall(l)}</section>`).join('')
+          || '<div class="ui-empty">No cards match.</div>';
+      }
+      // Kept in the address, so Back from a card returns to the same search.
+      const changed = () => {
+        only = $('only').value;
+        const term = $('find').value.trim();
+        history.replaceState(null, '', link({ ...(team ? { team } : {}), ...(term ? { q: term } : {}) }));
+        draw().catch(e => { $('wall').innerHTML = `<div class="ui-empty">The cards could not be loaded. ${esc(e.message)}</div>`; });
+      };
+      $('find').oninput = changed;
+      $('only').onchange = changed;
+      $('find').form.onsubmit = e => e.preventDefault();
+      await draw();
+
+      function seasonNav() {
+        return `<nav class="binder-seasons" aria-label="Season">${newestFirst().map(s => {
           const n = has(s);
           return `<a href="${esc(link({ season: s.season }))}"${s.season === on ? ' aria-current="page"' : ''}><b>${esc(yr(s.season))}</b>
             <progress max="${s.cards}" value="${n}" aria-hidden="true"></progress><small>${fmt(n)} of ${fmt(s.cards)}</small></a>`;
-        }).join('')}</nav>
-        ${team ? teamPage(team, teams.get(team)) : seasonPage()}`;
+        }).join('')}</nav>`;
+      }
 
       function progress(t, list) {
         const n = list.filter(c => got[on].has(c.key)).length, place = b.teams[`${on}:${t}`];
@@ -334,27 +385,62 @@
       }
 
       function seasonPage() {
-        return `<h2 class="binder-year">${esc(yr(on))}</h2>${[...teams].map(([t, list]) => `<section class="binder-team">
+        const shown = [...teams].filter(([, list]) => list.some(wanted));
+        return `<h2 class="binder-year">${esc(yr(on))}</h2>${shown.map(([t, list]) => `<section class="binder-team">
           <a class="binder-team-head" href="${esc(link({ team: t }))}"><img src="/logos/sm/logo-${esc(t.toLowerCase())}.webp" alt="" loading="lazy">
             <b>${esc(teamName(t))}</b><small>${progress(t, list)}</small></a>
-          <div class="binder-wall">${list.map(c => NbnCards.slotHtml(c, NbnCards.best(c, hits, base[c.key]), link({ team: t }))).join('')}</div></section>`).join('')}`;
+          ${wall(list.filter(wanted))}</section>`).join('') || '<div class="ui-empty">No cards match.</div>'}`;
       }
 
       function teamPage(t, list) {
         const left = (c, tier) => set.run[tier] - (set.pulled[tier][c.key] || 0);
-        const copies = c => [
-          base[c.key] && `Base${base[c.key] > 1 ? ` ×${base[c.key]}` : ''}`,
-          ...hits.filter(h => h.card === c.key).map(h => `${h.tier === 'gold' ? 'Gold' : 'Silver'} ${h.serial}/${set.run[h.tier]}`),
-        ].filter(Boolean).join(', ');
         return `<div class="ui-section-head"><h2 class="binder-year">${esc(yr(on))} ${esc(teamName(t))}</h2>
             <a class="ui-btn ui-btn--sm" href="${esc(link({}))}">All teams</a></div>
           <p class="rip-hint">${progress(t, list)}</p>
-          <div class="binder-slots">${list.map(c => {
-            const top = NbnCards.best(c, hits, base[c.key]);
+          <div class="binder-slots">${list.filter(wanted).map(c => {
+            const top = his.best(c);
             return `<div class="binder-slot">${top ? NbnCards.html(top) : NbnCards.emptyHtml(c)}
-              <small>${top ? `<b>${copies(c)}</b>` : ''}Left in packs: ${left(c, 'silver')} Silver, ${left(c, 'gold')} Gold</small></div>`;
-          }).join('')}</div>`;
+              <small>${top ? `<b>${his.copies(c)}</b>` : ''}Left in packs: ${left(c, 'silver')} Silver, ${left(c, 'gold')} Gold.
+                <a href="${esc(cardLink(c, who))}">See who has one</a></small></div>`;
+          }).join('') || '<div class="ui-empty">No cards match.</div>'}</div>`;
       }
+    }
+
+    // ── One card ─────────────────────────────────────────────────────────────
+
+    /** A card, who has each Silver and Gold of it, and the player's others. */
+    async function showCard(q) {
+      const on = q.get('season') || '', key = q.get('card') || '';
+      const who = q.get('member') || (info.me && info.me.name);
+      const [d, b, all] = await Promise.all([
+        api(`/api/cards/sets/${encodeURIComponent(on)}/copies?card=${encodeURIComponent(key)}`),
+        who ? api(`/api/cards/binder?member=${encodeURIComponent(who)}`) : null,
+        Promise.all(newestFirst().map(s => deckFor(s.season))),
+      ]);
+      const card = (await deckFor(on)).get(key);
+      const his = b && holdings(b), top = his && his.best(card);
+      const left = t => d.run[t] - d.copies.filter(c => c.tier === t).length;
+      const others = all.flatMap(deck => [...deck.values()]).filter(c => c.slug === card.slug && c !== card);
+      const you = info.me && info.me.name === who;
+      const home = `?${new URLSearchParams({ tab: 'binder', season: on, team: card.team, ...(who ? { member: who } : {}) })}`;
+      $('card').innerHTML = `<div class="card-page">
+          ${NbnCards.html(top || { ...card, tier: 'base' })}
+          <div class="card-facts">
+            <h2 class="binder-year">${esc(NbnCards.fullName(card))}</h2>
+            <p><a href="${esc(home)}">${esc(yr(on))} ${esc(teamName(card.team))}</a>, No. ${card.no}${card.traded ? ', Traded card' : ''}${card.rookie ? ', rookie card' : ''}.
+              ${his ? `${you ? 'You have' : `${esc(who)} has`}: ${top ? his.copies(card) : 'none'}.` : ''}</p>
+            <div class="ui-stats ui-stats--sm">
+              <div class="ui-stat"><b>${left('silver')}<small>of ${d.run.silver}</small></b><span>Silver left in packs</span></div>
+              <div class="ui-stat"><b>${left('gold')}<small>of ${d.run.gold}</small></b><span>Gold left in packs</span></div>
+            </div>
+            ${d.copies.length ? `<div class="ui-table-wrap"><table class="ui-table">
+              <thead><tr><th>Copy</th><th>Owner</th><th class="num">Pulled</th></tr></thead>
+              <tbody>${d.copies.map(c => `<tr><td>${c.tier === 'gold' ? 'Gold' : 'Silver'} ${c.serial}/${d.run[c.tier]}</td>
+                <td><a href="?tab=binder&amp;member=${encodeURIComponent(c.owner)}">${esc(c.owner)}</a></td><td class="num">${nbnFormatDate(new Date(c.at))}</td></tr>`).join('')}</tbody></table></div>`
+              : '<div class="ui-empty">No Silver or Gold of this card has been pulled yet.</div>'}
+          </div></div>
+        ${others.length ? `<div class="ui-section-head"><h2 class="ui-section-title">More ${esc(NbnCards.fullName(card))} cards</h2></div>
+          <div class="binder-wall">${others.map(c => NbnCards.slotHtml(c, his ? his.best(c) : { ...c, tier: 'base' }, cardLink(c, who))).join('')}</div>` : ''}`;
     }
 
     // ── Collectors ───────────────────────────────────────────────────────────
@@ -381,12 +467,13 @@
     async function show() {
       const q = new URLSearchParams(location.search), mine = ++shown;
       const tab = TABS.includes(q.get('tab')) ? q.get('tab') : 'packs';
+      const lit = tab === 'card' ? 'binder' : tab;
       for (const a of $('tabs').children) {
-        a.classList.toggle('active', a.dataset.tab === tab);
-        if (a.dataset.tab === tab) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+        a.classList.toggle('active', a.dataset.tab === lit);
+        if (a.dataset.tab === lit) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
       }
       try {
-        await { packs: showPack, binder: () => showBinder(q), collectors: showCollectors }[tab]();
+        await { packs: showPack, binder: () => showBinder(q), collectors: showCollectors, card: () => showCard(q) }[tab]();
         if (mine === shown) $('loading').hidden = true;
       } catch (e) {
         if (mine === shown) failed(e);
@@ -395,9 +482,9 @@
     }
 
     function go(href) {
-      const team = new URLSearchParams(href).get('team');
+      const q = new URLSearchParams(href), top = q.has('team') || q.has('card');
       history.pushState(null, '', href);
-      show().then(() => { if (team) scrollTo(0, 0); });
+      show().then(() => { if (top) scrollTo(0, 0); });
     }
 
     document.querySelector('.page').addEventListener('click', e => {
@@ -413,9 +500,11 @@
       if (!r.ok) throw new Error(`${url}: ${r.status}`);
       return NBN.parseCSV(await r.text());
     };
-    Promise.all([csv('/players/player_seasons.csv'), csv('/players/player_awards.csv'), api('/api/cards')]).then(([players, won, state]) => {
+    Promise.all([csv('/players/player_seasons.csv'), csv('/players/player_awards.csv'), api('/api/cards'),
+      csv('/standings/playoff-brackets.csv').catch(() => [])]).then(([players, won, state, series]) => {
       rows = players;
       awards = won;
+      brackets = series;
       info = state;
       season = newestFirst()[0].season;
       return show();

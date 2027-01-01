@@ -7,6 +7,8 @@
 //   - A deck keeps the server's order and numbering, and reads each card's own
 //     team's stats.
 //   - A card whose stats row is gone keeps its place instead of vanishing.
+//   - RC goes on a card from his draft season. A title goes on the champion's
+//     card, any other award on his main card only.
 //   - A pack's cards carry their tier and number without marking the deck.
 //   - Every card, pack and empty slot draws with no undefined or NaN in it.
 
@@ -31,6 +33,14 @@ assert.strictEqual(deck.get('BKN:a').traded, true);
 assert.strictEqual(deck.get('MIL:gone').player, 'gone, Al');
 assert.strictEqual(deck.get('MIL:nobody').player, 'nobody');
 assert.strictEqual(`${deck.get('MIL:gone').no}/${deck.get('MIL:gone').of}`, '3/4');
+
+const lines = C.deck([['BKN', 'a', true], ['MIL', 'a', false], ['BKN', 'b', false]],
+  [{ ...row('a', 'MIL', 40), NBN_DFT_YR: '2021' }, { ...row('b', 'BKN', 40), NBN_DFT_YR: '2020' }], '21-22',
+  [['a', '21-22', 'All-Star'], ['a', '21-22', 'Most Valuable Player'], ['a', '22-23', 'All-Defense'], ['a', '21-22 Playoffs', 'Champion'], ['b', '22-23 Playoffs', 'Champion']]
+    .map(([SLUG, SEASON, AWARD]) => ({ SLUG, SEASON, AWARD })),
+  [{ SEASON: '21-22', ROUND: '4', WINNER: 'BKN' }]);
+assert.deepStrictEqual([...lines.values()].map(c => `${c.rookie} ${c.honors}`), ['true Champion', 'true MVP,All-Star', 'false ']);
+assert(C.html({ ...lines.get('MIL:a'), tier: 'base' }).includes('tc-rc'));
 
 const pack = C.pulled(deck, [{ card: 'MIL:a', tier: 'base', new: true }, { card: 'BKN:a', tier: 'gold', serial: 7 }]);
 assert.strictEqual(pack[0].isNew, true);

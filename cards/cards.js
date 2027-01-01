@@ -5,7 +5,7 @@
 // card travels as "MIL:antetokounmpo-giannis", and its name and stats come
 // from player_seasons.csv.
 //
-// The pure half (deck, pulled, best) is pinned by tests/cards.test.js.
+// The pure half (deck, honors, pulled, best) is pinned by tests/cards.test.js.
 (function (global) {
   // Printed on the pack and the cards. nbn-api's tests/test_cards.py checks
   // them against the server's.
@@ -17,17 +17,47 @@
   /** One season's cards in the server's order, by their key. `list` is
    *  [[team, slug, traded], …]; `rows` is player_seasons.csv. The list is
    *  frozen and the stats aren't, so a row can be missing: that card keeps its
-   *  place and shows no stats. */
-  function deck(list, rows, season) {
-    const byKey = new Map(), names = new Map();
+   *  place and shows no stats. `awards` and `brackets` are player_awards.csv
+   *  and playoff-brackets.csv, for the lines printed on a card. */
+  function deck(list, rows, season, awards = [], brackets = []) {
+    const byKey = new Map(), names = new Map(), drafted = new Map(), won = honors(awards, brackets, season);
     for (const r of rows) {
       names.set(r.SLUG, r.PLAYER);
+      drafted.set(r.SLUG, r.NBN_DFT_YR);
       if (r.SEASON === season) byKey.set(`${r.TEAM}:${r.SLUG}`, r);
     }
     return new Map(list.map(([team, slug, traded], i) => {
       const key = `${team}:${slug}`;
-      return [key, { key, slug, player: names.get(slug) || slug, season, team, traded, stats: byKey.get(key) || {}, no: i + 1, of: list.length }];
+      return [key, { key, slug, player: names.get(slug) || slug, season, team, traded, stats: byKey.get(key) || {}, no: i + 1, of: list.length,
+        rookie: drafted.get(slug) === fullSeason(season).slice(0, 4), honors: won(team, slug, traded) }];
     }));
+  }
+
+  // The awards a card prints, biggest first.
+  const HONORS = {
+    'Most Valuable Player': 'MVP', 'Defensive Player of the Year': 'DPOY', 'Rookie of the Year': 'ROTY',
+    'Sixth Man of the Year': '6MOY', 'Most Improved Player': 'MIP', 'All-NBN First Team': 'All-NBN 1st',
+    'All-NBN Second Team': 'All-NBN 2nd', 'All-NBN Third Team': 'All-NBN 3rd', 'All-Star': 'All-Star',
+    'All-Defense': 'All-Defense', 'All-Rookie': 'All-Rookie',
+  };
+
+  /** Who won what in a season: (team, slug, traded) → the lines on that card.
+   *  A title goes on the champion's card. Everything else goes on his main
+   *  card, not a Traded one. */
+  function honors(awards, brackets, season) {
+    const final = brackets.find(b => b.SEASON === season && b.ROUND === '4');
+    const won = new Map();
+    for (const a of awards) {
+      if (a.SEASON.slice(0, 5) !== season) continue;   // a title is filed under "24-25 Playoffs"
+      won.set(a.SLUG, (won.get(a.SLUG) || new Set()).add(a.AWARD));
+    }
+    return (team, slug, traded) => {
+      const his = won.get(slug) || new Set();
+      return [
+        ...(final && final.WINNER === team && his.has('Champion') ? ['Champion'] : []),
+        ...(traded ? [] : Object.keys(HONORS).filter(a => his.has(a)).map(a => HONORS[a])),
+      ];
+    };
   }
 
   /** The cards of an opened pack, ready to draw. */
@@ -54,9 +84,11 @@
     return [global.nbnPlayerName(card.player.slice(i + 1)), global.nbnPlayerName(card.player.slice(0, i))];
   }
 
+  const fullName = card => nameParts(card).join(' ').trim();
+
   function label(card) {
     const serial = card.serial ? ` ${card.serial} of ${RUN[card.tier]}` : '';
-    return `${nameParts(card).join(' ').trim()}, ${card.team} ${card.season}, ${TIER[card.tier]}${serial}${card.traded ? ', Traded' : ''}${card.isNew ? ', new' : ''}`;
+    return `${fullName(card)}, ${card.team} ${card.season}, ${TIER[card.tier]}${serial}${card.traded ? ', Traded' : ''}${card.rookie ? ', rookie card' : ''}${card.honors.map(h => `, ${h}`).join('')}${card.isNew ? ', new' : ''}`;
   }
 
   function front(card) {
@@ -71,6 +103,8 @@
       <span class="tc-season">${global.NBN.esc(fullSeason(card.season))}</span>
       ${card.traded ? '<span class="tc-traded">Traded</span>' : ''}
       ${card.serial ? `<span class="tc-serial">${card.serial}/${RUN[card.tier]}</span>` : ''}
+      ${card.rookie ? '<span class="tc-rc">RC</span>' : ''}
+      ${card.honors.length ? `<span class="tc-honors">${card.honors.map(h => `<span>${global.NBN.esc(h)}</span>`).join('')}</span>` : ''}
       <span class="tc-plate">
         <span class="tc-first">${global.NBN.esc(first)}</span>
         <span class="tc-last" style="--fit:${fit}">${global.NBN.esc(last)}</span>
@@ -87,7 +121,7 @@
     const row = (k, v) => `<span class="tc-stat"><span>${k}</span><b>${global.NBN.esc(v)}</b></span>`;
     return `<span class="tc-face tc-back">
       <span class="tc-back-head"><span>No. ${card.no}</span><img src="${logo(card.team)}" alt=""></span>
-      <span class="tc-back-name">${global.NBN.esc(nameParts(card).join(' ').trim())}</span>
+      <span class="tc-back-name">${global.NBN.esc(fullName(card))}</span>
       <span class="tc-back-sub">${global.NBN.esc(card.team)} · ${global.NBN.esc(fullSeason(card.season))} · ${num(s.G)} games</span>
       <span class="tc-stats">
         ${row('PTS', avg('PTS'))}${row('REB', avg('REB'))}${row('AST', avg('AST'))}
@@ -119,7 +153,7 @@
         <span class="pack-brand"><img src="/cards/mark.webp" alt=""><span>NBN<small>Trading Cards</small></span></span>
         <span class="pack-plate">
           <span class="pack-season">${global.NBN.esc(fullSeason(season))}</span>
-          ${cover ? `<span class="pack-cover">${global.NBN.esc(nameParts(cover).join(' ').trim())}, MVP</span>` : ''}
+          ${cover ? `<span class="pack-cover">${global.NBN.esc(fullName(cover))}, MVP</span>` : ''}
           <span class="pack-odds">${PACK_SIZE} cards. Look for Silver /${RUN.silver} and Gold /${RUN.gold}</span>
         </span>
         <span class="pack-gloss"></span><span class="pack-crimp"></span>
@@ -142,7 +176,7 @@
     return `<span class="tc-face tc-missing">
       <span class="tc-art"><img class="tc-photo" src="/api/players/${encodeURIComponent(card.slug)}/cutout?clear=1" alt="" loading="lazy" onerror="this.remove()"></span>
       ${card.traded ? '<span class="tc-traded">Traded</span>' : ''}
-      <span class="tc-plate"><span class="tc-first">No. ${card.no}</span><span class="tc-name">${global.NBN.esc(nameParts(card).join(' ').trim())}</span></span>
+      <span class="tc-plate"><span class="tc-first">${global.NBN.esc(card.team)} No. ${card.no}</span><span class="tc-name">${global.NBN.esc(fullName(card))}</span></span>
     </span>`;
   }
 
@@ -154,8 +188,8 @@
   /** A place on the season wall: the card's front or its silhouette, as a
    *  link. No back, so a whole season stays light to draw. */
   function slotHtml(card, owned, href) {
-    return `<a class="tc ${owned ? `tc--${owned.tier}` : 'tc--missing'}" data-team="${global.NBN.esc(card.team)}" href="${global.NBN.esc(href)}" aria-label="${global.NBN.esc(owned ? label(owned) : `${nameParts(card).join(' ').trim()}, ${card.team}, not collected`)}"><span class="tc-inner">${owned ? front(owned) : missing(card)}</span></a>`;
+    return `<a class="tc ${owned ? `tc--${owned.tier}` : 'tc--missing'}" data-team="${global.NBN.esc(card.team)}" href="${global.NBN.esc(href)}" aria-label="${global.NBN.esc(owned ? label(owned) : `${fullName(card)}, ${card.team}, not collected`)}"><span class="tc-inner">${owned ? front(owned) : missing(card)}</span></a>`;
   }
 
-  global.NbnCards = Object.freeze({ PACK_SIZE, RUN, deck, pulled, coverCard, html, packHtml, best, emptyHtml, slotHtml, label });
+  global.NbnCards = Object.freeze({ PACK_SIZE, RUN, deck, pulled, coverCard, html, packHtml, best, emptyHtml, slotHtml, label, fullName });
 })(typeof window !== 'undefined' ? window : globalThis);
