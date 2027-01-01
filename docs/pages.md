@@ -285,6 +285,7 @@ One page, six views: the Performances list, the Series list (`#series`), the Pla
 - **The binder is a wall of the whole season,** every card in its place by team. A card not owned is the player's cut-out blacked out in CSS; an owned one shows its best copy (`NbnCards.best`: Gold, Silver, Base). A card counts as collected in any version, here and on the server.
 - A wall asks for up to 440 cut-outs. They were all fetched into the cache on 2027-01-01. When a new season's packs open, warm its players one at a time first: a cold wall queues on `headshots.py`'s one-at-a-time fetch and can hold up the API.
 - **RC** goes on every card from a player's draft season (`NBN_DFT_YR`). Someone whose first card is a later season has none.
+- **The foil sits behind the player** (inside `.tc-art`, before `.tc-photo`). Over the whole front it put a gold stripe across his face. A Silver or Gold's border, number and foil all come from `--metal` and `--foil` on the card.
 - **Award lines** (`honors` in `cards.js`) are printed on the back, since they crowded the photo on the front. They go on his main card only, not a Traded one. A title is the exception: it goes on the card of the team that won it (round 4 of `playoff-brackets.csv`), so a champion whose only card is with another team doesn't show it.
 - **Owners are listed on the card's page, never on the card** (`GET /api/cards/sets/{season}/copies`).
 - **The binder search** (`q`) covers every season; the All, Collected or Missing filter (`show`) applies to the wall, a team page and a search.

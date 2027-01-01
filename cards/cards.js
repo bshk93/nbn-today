@@ -76,6 +76,7 @@
 
   const TIER = { base: 'Base', silver: 'Silver', gold: 'Gold' };
   const logo = t => `/logos/logo-${t === 'UTA' ? 'uta-dark' : t.toLowerCase()}.png`;
+  const badge = t => `<span class="tc-badge"><img src="/logos/sm/logo-${t.toLowerCase()}.webp" alt=""></span>`;
   const fullSeason = s => `20${s}`;
 
   function nameParts(card) {
@@ -97,19 +98,19 @@
     const fit = Math.min(1, 9 / Math.max(last.length, 1)).toFixed(3);
     return `<span class="tc-face tc-front">
       <span class="tc-art">
-        <img class="tc-mark" src="${logo(card.team)}" alt="" onerror="this.remove()">
+        ${card.tier === 'base' ? '' : '<span class="tc-foil"></span>'}
         <img class="tc-photo" src="/api/players/${encodeURIComponent(card.slug)}/cutout?clear=1" alt="" loading="lazy" onerror="this.remove()">
       </span>
-      <span class="tc-season">${global.NBN.esc(fullSeason(card.season))}</span>
+      <span class="tc-season"><img src="/cards/mark.webp" alt="">${global.NBN.esc(fullSeason(card.season))}</span>
       ${card.traded ? '<span class="tc-traded">Traded</span>' : ''}
-      ${card.serial ? `<span class="tc-serial">${card.serial}/${RUN[card.tier]}</span>` : ''}
       ${card.rookie ? '<span class="tc-rc">RC</span>' : ''}
       <span class="tc-plate">
         <span class="tc-first">${global.NBN.esc(first)}</span>
         <span class="tc-last" style="--fit:${fit}">${global.NBN.esc(last)}</span>
         <span class="tc-team">${global.NBN.esc(global.NBN.TEAMS[card.team] || card.team)}</span>
+        ${card.serial ? `<span class="tc-serial">${card.serial}/${RUN[card.tier]}</span>` : ''}
       </span>
-      ${card.tier === 'base' ? '' : '<span class="tc-foil"></span>'}
+      ${badge(card.team)}
     </span>`;
   }
 
@@ -119,8 +120,11 @@
     const pct = (m, a) => (num(s[a]) ? (100 * num(s[m]) / num(s[a])).toFixed(1) : '–');
     const row = (k, v) => `<span class="tc-stat"><span>${k}</span><b>${global.NBN.esc(v)}</b></span>`;
     return `<span class="tc-face tc-back">
-      <span class="tc-back-head"><span class="tc-back-name">${global.NBN.esc(fullName(card))}</span><img src="${logo(card.team)}" alt=""></span>
-      <span class="tc-back-sub">${global.NBN.esc(card.team)} · ${global.NBN.esc(fullSeason(card.season))} · ${num(s.G)} games</span>
+      <span class="tc-back-head">
+        <span><span class="tc-back-name">${global.NBN.esc(fullName(card))}</span>
+        <span class="tc-back-sub">${global.NBN.esc(fullSeason(card.season))} · ${num(s.G)} games</span></span>
+        ${badge(card.team)}
+      </span>
       <span class="tc-stats">
         ${row('PTS', avg('PTS'))}${row('REB', avg('REB'))}${row('AST', avg('AST'))}
         ${row('STL', avg('STL'))}${row('BLK', avg('BLK'))}${row('3PM', avg('3PM'))}

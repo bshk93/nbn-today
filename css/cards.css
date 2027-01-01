@@ -24,64 +24,94 @@
   border: 0.45em solid var(--edge); border-radius: var(--radius);
   background: var(--team-primary);
 }
+/* A Silver or Gold has a metal border, brushed light to dark around the card. */
+.tc--silver { --metal: silver, white 12%, darkgray 28%, gainsboro 46%, white 55%, gray 78%, silver; }
+.tc--gold { --metal: goldenrod, lemonchiffon 12%, darkgoldenrod 28%, gold 46%, lemonchiffon 55%, darkgoldenrod 78%, goldenrod; }
+.tc--silver :is(.tc-front, .tc-back), .tc--gold :is(.tc-front, .tc-back) {
+  border-color: transparent;
+  background: repeating-linear-gradient(var(--paper, var(--team-primary)) 0 100%) padding-box, repeating-linear-gradient(125deg, var(--metal)) border-box;
+}
+/* The hairline where the border meets the print. */
+.tc :is(.tc-front, .tc-back)::after { content: ""; position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 0 0.09em color-mix(in srgb, black 45%, transparent); }
 .tc-back, .tc-cover { transform: rotateY(180deg); }
 
-/* Front */
+/* The team's logo on a white disc, on both sides. */
+.tc .tc-badge {
+  display: grid; place-items: center; flex: none; width: 3.3em; height: 3.3em; border-radius: 50%;
+  background: white; border: 0.16em solid var(--team-accent);
+}
+[data-team="UTA"] .tc-badge { background: var(--team-primary); }   /* its logo is white */
+.tc-badge img { width: 76%; height: 76%; object-fit: contain; }
+
+/* Front: rays and a spotlight behind him. The foil is part of the backdrop,
+   so it never crosses his face. */
 .tc .tc-art {
-  position: absolute; inset: 0 0 5.6em; overflow: hidden;
-  background: repeating-linear-gradient(115deg, transparent 0 0.9em, color-mix(in srgb, white 7%, transparent) 0.9em 1.8em);
+  --ground: var(--team-primary);
+  position: absolute; inset: 0 0 5.3em; overflow: hidden;
+  background:
+    repeating-radial-gradient(circle at 50% 48%, color-mix(in srgb, white 34%, transparent) 0, transparent 8.5em, color-mix(in srgb, black 50%, transparent) 15em),
+    repeating-conic-gradient(from 4deg at 50% 62%, color-mix(in srgb, white 9%, transparent) 0 7deg, transparent 7deg 15deg)
+    var(--ground);
 }
-.tc-mark { position: absolute; top: -1em; right: -4em; width: 15em; height: 15em; object-fit: contain; opacity: 0.28; }
-.tc-photo { position: absolute; left: 50%; bottom: 0; width: 14.4em; height: 14.4em; object-fit: contain; object-position: bottom; transform: translateX(-50%); }
-.tc .tc-season { position: absolute; top: 0.5em; left: 0.6em; font-size: 1.05em; font-weight: 700; letter-spacing: 0.04em; text-shadow: 0 0.06em 0.2em black; }
+.tc-photo { position: absolute; left: 50%; bottom: 0; width: 14.2em; height: 14.2em; object-fit: contain; object-position: bottom; transform: translateX(-50%); filter: drop-shadow(0 0.1em 0.5em color-mix(in srgb, black 55%, transparent)); }
+.tc .tc-season { position: absolute; top: 0.45em; left: 0.5em; display: flex; align-items: center; gap: 0.35em; font-size: 1.05em; font-weight: 700; letter-spacing: 0.04em; text-shadow: 0 0.06em 0.25em black; }
+.tc-season img { width: 1.6em; height: 1.75em; object-fit: contain; }
 .tc .tc-plate {
-  position: absolute; left: 0; right: 0; bottom: 0; height: 5.6em; padding: 0.55em 0.8em 0;
-  background: color-mix(in srgb, var(--team-primary) 62%, black);
-  border-top: 0.3em solid var(--team-accent); text-transform: uppercase; white-space: nowrap;
+  position: absolute; left: 0; right: 0; bottom: 0; height: 5.5em; padding: 0.6em 0.8em 0;
+  background: color-mix(in srgb, var(--team-primary) 55%, black);
+  border-top: 0.22em solid var(--team-accent); text-transform: uppercase; white-space: nowrap;
 }
-.tc .tc-first { font-size: 1.05em; line-height: 1.05; min-height: 1.05em; font-weight: 600; }
+.tc .tc-first { font-size: 1.05em; line-height: 1.05; min-height: 1.05em; font-weight: 600; letter-spacing: 0.06em; }
 .tc .tc-last { font-size: calc(2.55em * var(--fit, 1)); line-height: 1; font-weight: 700; }
-.tc .tc-team { position: absolute; left: 0.94em; bottom: 0.4em; font-size: 0.85em; font-weight: 600; letter-spacing: 0.05em; opacity: 0.8; }
+.tc .tc-team { position: absolute; left: 0.94em; bottom: 0.5em; font-size: 0.85em; font-weight: 600; letter-spacing: 0.06em; opacity: 0.85; }
+.tc .tc-front > .tc-badge { position: absolute; right: 0.5em; bottom: 4.1em; }
 .tc .tc-traded {
-  position: absolute; top: 2em; left: 0.45em; padding: 0.1em 0.4em; font-size: 1.15em; font-weight: 700;
+  position: absolute; top: 2.1em; left: 0.45em; padding: 0.1em 0.4em; font-size: 1.15em; font-weight: 700;
   text-transform: uppercase; letter-spacing: 0.08em; transform: rotate(-9deg);
   color: crimson; background: white; border: 0.12em solid crimson;
 }
-.tc .tc-serial { position: absolute; top: 0.4em; right: 0.5em; padding: 0.05em 0.4em; font-size: 1.15em; font-weight: 700; color: black; background: gold; }
-/* Rookie card: the shield card makers use, under the number if there is one. */
+/* The print run, stamped in the card's own metal. */
+.tc .tc-serial { position: absolute; right: 0.55em; bottom: 0.3em; padding: 0 0.4em; font-size: 1.15em; line-height: 1.25; font-weight: 700; color: black; background: repeating-linear-gradient(125deg, var(--metal)); }
+/* Rookie card: the shield card makers use, outlined in white so it shows on a red team. */
 .tc .tc-rc {
-  position: absolute; top: 0.35em; right: 0.35em; padding: 0.25em 0.4em 0.55em; font-size: 1.4em; font-weight: 700; line-height: 1;
-  color: white; background: crimson; clip-path: polygon(0 0, 100% 0, 100% 68%, 50% 100%, 0 68%);
+  --shield: polygon(0 0, 100% 0, 100% 68%, 50% 100%, 0 68%);
+  position: absolute; top: 0.35em; right: 0.4em; padding: 0.35em 0.5em 0.65em; font-size: 1.35em; font-weight: 700; line-height: 1;
+  isolation: isolate; color: white; background: white; clip-path: var(--shield);
 }
-.tc .tc-serial + .tc-rc { top: 1.6em; }
+.tc-rc::before { content: ""; position: absolute; z-index: -1; inset: 0.1em 0.1em 0.13em; background: crimson; clip-path: var(--shield); }
 
-/* Foil: thin bands of light over the whole front, sliding as the card is shown */
+/* Foil: bands of light across the backdrop, sliding as the card is shown */
 .tc .tc-foil {
-  --shine: white;
-  position: absolute; inset: 0; pointer-events: none; mix-blend-mode: overlay;
-  background: repeating-linear-gradient(115deg, transparent 0 1.2em, color-mix(in srgb, var(--shine) 75%, transparent) 2.4em, transparent 3.6em 5em);
+  position: absolute; inset: 0; pointer-events: none; opacity: 0.75; mix-blend-mode: hard-light;
+  background: repeating-linear-gradient(115deg, var(--foil));
   background-size: 200% 100%;
 }
-.tc--silver .tc-art { background-color: color-mix(in srgb, silver 42%, var(--team-primary)); }
-.tc--gold .tc-foil { --shine: gold; }
-.tc--gold .tc-art { background-color: goldenrod; }
+.tc--silver { --foil: transparent 0 1em, color-mix(in srgb, white 70%, transparent) 2em, color-mix(in srgb, skyblue 45%, transparent) 2.8em, color-mix(in srgb, plum 45%, transparent) 3.6em, transparent 4.6em 6em; }
+.tc--gold { --foil: transparent 0 1em, color-mix(in srgb, lemonchiffon 80%, transparent) 2em, color-mix(in srgb, gold 55%, transparent) 2.8em, transparent 4.2em 6em; }
+.tc--silver .tc-art { --ground: color-mix(in srgb, darkgray 82%, var(--team-primary)); }
+.tc--gold .tc-art { --ground: darkgoldenrod; }
+.tc--silver .tc-plate { border-top-color: silver; }
 .tc--gold .tc-plate { border-top-color: gold; }
 
-/* Back */
-.tc .tc-back { padding: 0.8em; background: color-mix(in srgb, antiquewhite 70%, lightgray); color: black; line-height: 1.2; }
-.tc .tc-back-head { display: flex; align-items: center; justify-content: space-between; gap: 0.5em; }
-.tc-back-head img { flex: none; width: 2.8em; height: 2.8em; object-fit: contain; }
-.tc .tc-back-name { font-size: 1.5em; line-height: 1.05; font-weight: 700; text-transform: uppercase; }
-.tc .tc-back-sub { margin: 0.25em 0 0.6em; font-size: 0.95em; font-weight: 600; opacity: 0.75; }
-.tc .tc-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.3em; }
-.tc .tc-stat { padding: 0.15em 0; text-align: center; color: white; background: var(--team-primary); }
-.tc .tc-stat span { font-size: 0.8em; font-weight: 600; opacity: 0.85; }
-.tc .tc-stat b { font-size: 1.45em; line-height: 1.1; }
-.tc .tc-high { margin-top: 0.6em; font-size: 0.95em; font-weight: 600; }
+/* Back: a team band, then the season printed as a table on card stock */
+.tc .tc-back { --paper: color-mix(in srgb, antiquewhite 70%, lightgray); color: black; line-height: 1.2; }
+.tc--base .tc-back { background: var(--paper); }
+.tc .tc-back-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 0.5em; min-height: 4.9em; padding: 0.5em 0.7em 0.5em 0.8em;
+  color: white; background: color-mix(in srgb, var(--team-primary) 55%, black); border-bottom: 0.22em solid var(--team-accent);
+}
+.tc .tc-back-name { font-size: 1.5em; line-height: 1; font-weight: 700; text-transform: uppercase; }
+.tc .tc-back-sub { margin-top: 0.25em; font-size: 0.95em; font-weight: 600; opacity: 0.85; }
+.tc .tc-stats { display: grid; grid-template-columns: repeat(3, 1fr); margin: 0.3em 0.8em 0; }
+.tc .tc-stat { padding: 0.3em 0 0.2em; text-align: center; border-bottom: 0.07em solid color-mix(in srgb, black 30%, transparent); }
+.tc .tc-stat:not(:nth-child(3n)) { border-right: 0.07em solid color-mix(in srgb, black 30%, transparent); }
+.tc .tc-stat span { font-size: 0.8em; font-weight: 600; opacity: 0.7; }
+.tc .tc-stat b { font-size: 1.55em; line-height: 1.05; }
+.tc .tc-high { margin: 0.5em 0.85em 0; font-size: 0.95em; font-weight: 600; }
 /* His awards that season. Up to two lines fit above the foot. */
-.tc .tc-honors { display: flex; flex-wrap: wrap; gap: 0 0.8em; margin-top: 0.3em; font-size: 0.95em; font-weight: 700; }
+.tc .tc-honors { display: flex; flex-wrap: wrap; gap: 0 0.6em; margin: 0.15em 0.85em 0; font-size: 0.95em; font-weight: 700; }
 .tc .tc-honors > span { white-space: nowrap; }
-.tc .tc-back-foot { position: absolute; left: 0.9em; right: 0.9em; bottom: 0.5em; display: flex; justify-content: space-between; font-size: 0.9em; font-weight: 600; }
+.tc .tc-back-foot { position: absolute; left: 0.9em; right: 0.9em; bottom: 0.45em; display: flex; justify-content: space-between; font-size: 0.9em; font-weight: 600; }
 
 /* Cover: what a card shows in the stack. A Silver or Gold gives itself away
    only at the edge. */
@@ -194,6 +224,7 @@
 .tc--missing { --edge: var(--border); position: relative; cursor: default; }
 a.tc--missing { cursor: pointer; }
 .tc .tc-missing { background: color-mix(in srgb, var(--text-muted) 40%, var(--bg-subtle)); color: var(--text-primary); }
+.tc--missing .tc-art { --ground: transparent; bottom: 5.5em; }
 .tc--missing .tc-photo { filter: brightness(0); opacity: 0.7; }
 .tc--missing .tc-plate { background: none; border-top-color: var(--border); white-space: normal; }
 .tc .tc-name { font-size: 1.7em; line-height: 1; font-weight: 700; }
