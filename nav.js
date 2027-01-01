@@ -1196,6 +1196,13 @@ function _streamWork(me) {
   });
 }
 
+// Recruiting — committees/recruiting: applications still marked new.
+function _recruitWork(me) {
+  const roles = new Set(me.roles || []);
+  if (!roles.has('recruiter') && !roles.has('admin')) return Promise.resolve(0);
+  return _getJson('/api/join').then(apps => (apps || []).filter(a => a.status === 'new').length);
+}
+
 // /api/auth/me is what the committee pages themselves ask (it carries
 // owner_of, which /api/me doesn't); asked only when one of the counts needs it.
 function _loadWorkBadges() {
@@ -1206,6 +1213,7 @@ function _loadWorkBadges() {
       ['/committees/trc/', 'trc', _trcWork, n => `${n} trade${n === 1 ? '' : 's'} waiting on you`],
       ['/committees/pdc/', 'pdc', _pdcWork, n => `${n} free agent${n === 1 ? '' : 's'} waiting on you`],
       ['/committees/stats/', 'stats', _statsWork, n => `${n} game${n === 1 ? '' : 's'} awaiting a box score`],
+      ['/committees/recruiting/', 'recruiting', _recruitWork, n => `${n} new application${n === 1 ? '' : 's'}`],
       ['/committees/stream/', 'stream', _streamWork, n => `${n} stream request${n === 1 ? '' : 's'} to answer`],
     ];
     for (const [href, key, count, label] of work) {

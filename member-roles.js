@@ -29,7 +29,7 @@
     { id: 'stats', title: 'Stats', roles: ['stats'],
       desc: 'Triggers a stats build and logs NBNFL games.' },
     { id: 'recruiter', title: 'Recruiting', roles: ['recruiter'],
-      desc: 'Reads applications from the join form.' },
+      desc: 'Reads applications from the join form and tracks who has been contacted.' },
     { id: 'curator', title: 'Curators', roles: ['curator'],
       desc: 'Edits player bios and reviews news articles.' },
     { id: 'bookie', title: 'Bookies', roles: ['bookie'],

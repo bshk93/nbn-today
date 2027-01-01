@@ -45,6 +45,7 @@
     .app-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-2) var(--space-4); }
     .app-head .ui-section-title { margin-bottom: 0; text-transform: none; overflow-wrap: anywhere; }
     .app-date { font-size: var(--text-sm); color: var(--text-muted); }
+    .app-status { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); margin-top: var(--space-3); }
     .app-flags { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-2); }
     .app dl { display: grid; grid-template-columns: 9rem minmax(0, 1fr); gap: var(--space-2) var(--space-4); margin-top: var(--space-3); font-size: var(--text-base); line-height: 1.55; }
     .app dt { color: var(--text-muted); }
@@ -89,6 +90,43 @@
     return FLAG_TEXT[kind] ? FLAG_TEXT[kind](rest.join(':')) : flag;
   }
 
+  // nbn-api's _JOIN_STATUSES. The sidebar counts the ones still new (_recruitWork in nav.js).
+  const STATUSES = { new: 'New', contacted: 'Contacted', joined: 'Joined', passed: 'Passed' };
+  const statusNote = s => s.status_by ? `${s.status_by}, ${new Date(s.status_at).toLocaleDateString('en-US',
+    { month: 'short', day: 'numeric', year: 'numeric' })}` : '';
+
+  let apps = [];
+  const authHeaders = () => ({ Authorization: `Bearer ${localStorage.getItem('nbn_token')}` });
+
+  function countNew() {
+    const n = apps.filter(a => a.status === 'new').length;
+    try { sessionStorage.removeItem('nbn_work_recruiting'); } catch { /* ignore */ }
+    _setBadge('/committees/recruiting/', n, `${n} new application${n === 1 ? '' : 's'}`);
+  }
+
+  content.addEventListener('change', async e => {
+    const sel = e.target.closest('select[data-id]');
+    if (!sel) return;
+    const app = apps.find(a => a.id === sel.dataset.id);
+    const note = sel.closest('.app-status').querySelector('.app-date');
+    sel.disabled = true;
+    try {
+      const res = await fetch(`/api/join/${encodeURIComponent(app.id)}/status`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', ...authHeaders() },
+        body: JSON.stringify({ status: sel.value }),
+      });
+      if (!res.ok) throw new Error(res.status);
+      Object.assign(app, await res.json());
+      note.textContent = statusNote(app);
+      countNew();
+    } catch {
+      sel.value = app.status;
+      note.textContent = 'Couldn’t save that. Try again.';
+    }
+    sel.disabled = false;
+  });
+
   function renderApp(s) {
     const rows = [
       ['Reddit', s.reddit],
@@ -109,6 +147,11 @@
         <h2 class="ui-section-title">${esc(s.discord)}</h2>
         <span class="app-date">${esc(when)}</span>
       </div>
+      <div class="app-status">
+        <select class="ui-select" data-id="${esc(s.id)}" aria-label="Status">${Object.entries(STATUSES)
+          .map(([k, v]) => `<option value="${k}"${k === s.status ? ' selected' : ''}>${v}</option>`).join('')}</select>
+        <span class="app-date" role="status">${esc(statusNote(s))}</span>
+      </div>
       ${flags ? `<div class="app-flags">${flags}</div>` : ''}
       <dl>${rows.filter(r => r[1]).map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
     </article>`;
@@ -116,7 +159,7 @@
 
   async function init() {
     const token = localStorage.getItem('nbn_token');
-    const res = token ? await fetch('/api/join', { headers: { Authorization: `Bearer ${token}` } }).catch(() => null) : { status: 401 };
+    const res = token ? await fetch('/api/join', { headers: authHeaders() }).catch(() => null) : { status: 401 };
     if (res && (res.status === 401 || res.status === 403)) {
       content.innerHTML = `<div class="gate">
         <h2 class="ui-section-title">This page is for the Recruiting Committee</h2>
@@ -128,7 +171,7 @@
       content.innerHTML = '<p class="ui-empty">Couldn’t load the applications. Try again in a minute.</p>';
       return;
     }
-    const apps = (await res.json()).sort((a, b) => b.submitted_at.localeCompare(a.submitted_at));
+    apps = (await res.json()).sort((a, b) => b.submitted_at.localeCompare(a.submitted_at));
     content.innerHTML = apps.length ? apps.map(renderApp).join('')
       : '<p class="ui-empty">No applications yet.</p>';
   }

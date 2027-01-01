@@ -1,5 +1,5 @@
 [
-  { "version": "0.27.104", "date": "2027-01-01", "changes": ["Committees: Recruiting has its own page, listing every application from the Join page. It is open to members with the new Recruiter role."] },
+  { "version": "0.27.104", "date": "2027-01-01", "changes": ["Committees: Recruiting has its own page, listing every application from the Join page, with a status for each (new, contacted, joined or passed). It is open to members with the new Recruiter role."] },
   { "version": "0.27.103", "date": "2027-01-01", "changes": ["Search: nbn.today is easier to find on Google. The homepage and Join page now say what NBN is, a fantasy basketball GM league, and search engines get a sitemap and one address per page."] },
   { "version": "0.27.102", "date": "2026-12-31", "changes": ["NBNTV Classics: the ten closest series now have their own stories, on each series page above the numbers."] },
   { "version": "0.27.101", "date": "2026-12-31", "changes": ["Discord tradeblock: the board is now one permanent post that updates itself, instead of a new post every day at 11am. Players rated 81 or better still get their own 24-hour post."] },
