@@ -54,11 +54,6 @@
   color: white; background: crimson; clip-path: polygon(0 0, 100% 0, 100% 68%, 50% 100%, 0 68%);
 }
 .tc .tc-serial + .tc-rc { top: 1.6em; }
-.tc .tc-honors { position: absolute; left: 0; bottom: 6.1em; }
-.tc .tc-honors > span {
-  width: max-content; margin-top: 0.15em; padding: 0.1em 0.5em; font-size: 0.95em; font-weight: 700; line-height: 1.2;
-  color: black; background: color-mix(in srgb, white 88%, transparent);
-}
 
 /* Foil: thin bands of light over the whole front, sliding as the card is shown */
 .tc .tc-foil {
@@ -73,16 +68,19 @@
 .tc--gold .tc-plate { border-top-color: gold; }
 
 /* Back */
-.tc .tc-back { padding: 0.8em; background: ghostwhite; color: black; }
-.tc .tc-back-head { display: flex; align-items: center; justify-content: space-between; font-size: 1.1em; font-weight: 700; }
-.tc-back-head img { width: 2.6em; height: 2.6em; object-fit: contain; }
+.tc .tc-back { padding: 0.8em; background: ghostwhite; color: black; line-height: 1.2; }
+.tc .tc-back-head { display: flex; align-items: center; justify-content: space-between; gap: 0.5em; }
+.tc-back-head img { flex: none; width: 2.8em; height: 2.8em; object-fit: contain; }
 .tc .tc-back-name { font-size: 1.5em; line-height: 1.05; font-weight: 700; text-transform: uppercase; }
 .tc .tc-back-sub { margin: 0.25em 0 0.6em; font-size: 0.95em; font-weight: 600; opacity: 0.75; }
 .tc .tc-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.3em; }
-.tc .tc-stat { padding: 0.25em 0; text-align: center; color: white; background: var(--team-primary); }
+.tc .tc-stat { padding: 0.15em 0; text-align: center; color: white; background: var(--team-primary); }
 .tc .tc-stat span { font-size: 0.8em; font-weight: 600; opacity: 0.85; }
 .tc .tc-stat b { font-size: 1.45em; line-height: 1.1; }
 .tc .tc-high { margin-top: 0.6em; font-size: 0.95em; font-weight: 600; }
+/* His awards that season. Up to two lines fit above the foot. */
+.tc .tc-honors { display: flex; flex-wrap: wrap; gap: 0 0.8em; margin-top: 0.3em; font-size: 0.95em; font-weight: 700; }
+.tc .tc-honors > span { white-space: nowrap; }
 .tc .tc-back-foot { position: absolute; left: 0.9em; right: 0.9em; bottom: 0.5em; display: flex; justify-content: space-between; font-size: 0.9em; font-weight: 600; }
 
 /* Cover: what a card shows in the stack. A Silver or Gold gives itself away
@@ -180,7 +178,6 @@
 .binder-team-head img { width: 1.75rem; height: 1.75rem; object-fit: contain; }
 .binder-wall { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .binder-wall .tc { --card-w: 6.5rem; }
-.binder-wall .tc-honors { display: none; }   /* too small to read at this size */
 .binder-slots { display: flex; flex-wrap: wrap; gap: var(--space-5) var(--space-4); }
 .binder-slot { width: 11rem; }
 .binder-slot .tc { --card-w: 11rem; margin-bottom: var(--space-1); }

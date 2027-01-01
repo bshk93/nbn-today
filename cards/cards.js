@@ -104,7 +104,6 @@
       ${card.traded ? '<span class="tc-traded">Traded</span>' : ''}
       ${card.serial ? `<span class="tc-serial">${card.serial}/${RUN[card.tier]}</span>` : ''}
       ${card.rookie ? '<span class="tc-rc">RC</span>' : ''}
-      ${card.honors.length ? `<span class="tc-honors">${card.honors.map(h => `<span>${global.NBN.esc(h)}</span>`).join('')}</span>` : ''}
       <span class="tc-plate">
         <span class="tc-first">${global.NBN.esc(first)}</span>
         <span class="tc-last" style="--fit:${fit}">${global.NBN.esc(last)}</span>
@@ -120,8 +119,7 @@
     const pct = (m, a) => (num(s[a]) ? (100 * num(s[m]) / num(s[a])).toFixed(1) : '–');
     const row = (k, v) => `<span class="tc-stat"><span>${k}</span><b>${global.NBN.esc(v)}</b></span>`;
     return `<span class="tc-face tc-back">
-      <span class="tc-back-head"><span>No. ${card.no}</span><img src="${logo(card.team)}" alt=""></span>
-      <span class="tc-back-name">${global.NBN.esc(fullName(card))}</span>
+      <span class="tc-back-head"><span class="tc-back-name">${global.NBN.esc(fullName(card))}</span><img src="${logo(card.team)}" alt=""></span>
       <span class="tc-back-sub">${global.NBN.esc(card.team)} · ${global.NBN.esc(fullSeason(card.season))} · ${num(s.G)} games</span>
       <span class="tc-stats">
         ${row('PTS', avg('PTS'))}${row('REB', avg('REB'))}${row('AST', avg('AST'))}
@@ -129,6 +127,7 @@
         ${row('FG%', pct('FGM', 'FGA'))}${row('3P%', pct('3PM', '3PA'))}${row('FT%', pct('FTM', 'FTA'))}
       </span>
       <span class="tc-high">Season high: ${num(s.HIGH_P)} points</span>
+      ${card.honors.length ? `<span class="tc-honors">${card.honors.map(h => `<span>${global.NBN.esc(h)}</span>`).join('')}</span>` : ''}
       <span class="tc-back-foot"><span>${TIER[card.tier]}${card.serial ? ` ${card.serial}/${RUN[card.tier]}` : ''}</span><span>${card.no} of ${card.of}</span></span>
     </span>`;
   }
