@@ -238,8 +238,86 @@ a.tc--missing { cursor: pointer; }
 .tc--missing .tc-plate { background: none; border-top-color: var(--border); white-space: normal; }
 .tc .tc-name { font-size: 1.7em; line-height: 1; font-weight: 700; }
 
+/* ── Moments ────────────────────────────────────────────────────────────────
+   A card for one big game, lying on its side: a still from the VOD, the line
+   in huge type, and the score along the bottom. Its border is holo, and the
+   holo over the still follows the pointer (--mx, --my, set by cards.js). */
+.tc--moment { --edge: white; width: 22.4em; height: 16em; }
+.tc--moment { --metal: tomato, sandybrown 14%, khaki 28%, lightgreen 42%, turquoise 56%, mediumslateblue 70%, violet 84%, tomato; }
+.tc--moment :is(.tc-front, .tc-back) {
+  border-color: transparent;
+  background: repeating-linear-gradient(var(--paper, black) 0 100%) padding-box, repeating-linear-gradient(125deg, var(--metal)) border-box;
+}
+.tc .tc-mo-art { position: absolute; inset: 0; overflow: hidden; background: var(--team-primary); }
+.tc-mo-still { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: saturate(1.15) contrast(1.05); }
+/* No still yet: his cutout on the right, on the team's colour. */
+.tc-mo-cut { position: absolute; right: 0; bottom: 3.2em; height: 80%; width: 55%; object-fit: contain; object-position: bottom right; }
+/* Dark down the left for the numbers, and along the bottom for the board. */
+.tc .tc-mo-shade {
+  position: absolute; inset: 0;
+  background:
+    repeating-linear-gradient(90deg, color-mix(in srgb, var(--team-primary) 55%, black) 0, color-mix(in srgb, var(--team-primary) 35%, transparent) 38%, transparent 62% 100%),
+    repeating-linear-gradient(0deg, color-mix(in srgb, black 70%, transparent) 0, transparent 35% 100%);
+}
+.tc .tc-mo-holo {
+  position: absolute; inset: 0; pointer-events: none; mix-blend-mode: color-dodge; opacity: 0.22;
+  background:
+    repeating-radial-gradient(circle at calc(var(--mx, 0.3) * 100%) calc(var(--my, 0.3) * 100%), color-mix(in srgb, white 60%, transparent), transparent 35% 1000%),
+    repeating-linear-gradient(115deg, var(--metal));
+  -webkit-mask: radial-gradient(circle at calc(var(--mx, 0.3) * 100%) calc(var(--my, 0.3) * 100%), black, transparent 60%);
+  mask: radial-gradient(circle at calc(var(--mx, 0.3) * 100%) calc(var(--my, 0.3) * 100%), black, transparent 60%);
+  background-size: 100% 100%, 60% 60%;
+  background-position: 0 0, calc(var(--mx, 0.3) * 80%) calc(var(--my, 0.3) * 80%);
+}
+.tc .tc-mo-brand { position: absolute; top: 0.55em; left: 0.7em; display: flex; align-items: center; gap: 0.35em; text-shadow: 0 0.06em 0.25em black; }
+.tc-mo-brand img { width: 1.5em; height: 1.65em; object-fit: contain; }
+.tc-mo-brand > span { font-size: 1em; font-weight: 700; line-height: 1; letter-spacing: 0.14em; text-transform: uppercase; }
+.tc-mo-brand small { display: block; margin-top: 0.15em; font-size: 0.75em; font-weight: 600; letter-spacing: 0.06em; opacity: 0.85; }
+.tc .tc-mo-serial { position: absolute; top: 0.5em; right: 0.6em; padding: 0 0.45em; font-size: 1.1em; line-height: 1.3; font-weight: 700; color: black; background: repeating-linear-gradient(125deg, var(--metal)); }
+.tc .tc-mo-stat { position: absolute; left: 0.75em; bottom: 3.75em; max-width: 58%; text-transform: uppercase; text-shadow: 0 0.08em 0.4em color-mix(in srgb, black 70%, transparent); }
+.tc .tc-mo-big { display: flex; align-items: baseline; gap: 0.15em; line-height: 0.85; }
+.tc-mo-big b { font-size: 4.6em; font-weight: 800; letter-spacing: -0.03em; }
+.tc-mo-big i { font-size: 1.6em; font-style: normal; font-weight: 700; color: var(--team-accent); }
+[data-team="UTA"] .tc-mo-big i, [data-team="SAS"] .tc-mo-big i { color: white; }
+.tc .tc-mo-rest { display: flex; gap: 0.7em; margin-top: 0.3em; font-size: 0.95em; font-weight: 600; }
+.tc-mo-rest b { font-size: 1.25em; }
+.tc .tc-mo-first { margin-top: 0.55em; font-size: 0.95em; font-weight: 600; letter-spacing: 0.08em; line-height: 1; }
+.tc .tc-mo-last { font-size: calc(2.2em * var(--fit, 1)); font-weight: 700; line-height: 1; white-space: nowrap; }
+/* The scoreboard. */
+.tc .tc-mo-board {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 3.2em; display: flex; align-items: center; gap: 0.45em; padding: 0 0.6em;
+  background: color-mix(in srgb, black 72%, transparent); border-top: 0.16em solid var(--team-accent);
+}
+.tc-mo-board .tc-badge { width: 2.3em; height: 2.3em; border-width: 0.12em; }
+.tc .tc-mo-score { display: flex; gap: 0.35em; font-size: 1.15em; font-weight: 700; white-space: nowrap; }
+.tc .tc-mo-when { margin-left: auto; text-align: right; white-space: nowrap; font-size: 0.75em; font-weight: 600; line-height: 1.2; text-transform: uppercase; letter-spacing: 0.05em; }
+.tc-mo-when > span:first-child { color: var(--team-accent); }
+[data-team="UTA"] .tc-mo-when > span:first-child { color: white; }
+/* Back: the story, with the line beside it. */
+.tc .tc-mo-back { --paper: color-mix(in srgb, antiquewhite 70%, lightgray); }
+.tc .tc-mo-body { display: grid; grid-template-columns: 11em 1fr; gap: 0.9em; padding: 0.5em 0.9em 0; }
+.tc-mo-body .tc-stats { margin: 0; }
+.tc-mo-body .tc-stat b { font-size: 1.2em; }
+.tc .tc-mo-blurb { font-family: var(--font-body, inherit); font-size: 0.85em; line-height: 1.35; max-height: 8.2em; overflow: hidden; }
+.tc--moment .tc-back-foot { gap: 1em; }
+/* In the stack it lies across the pile, so its holo edge shows from the start. */
+.rip-stack > .tc.tc--moment:nth-child(n) { --card-w: 13.4rem; inset: 50% auto auto 50%; translate: -50% -50%; }
+.tc .tc--moment .tc-cover, .tc--moment .tc-cover {
+  border: 0.45em solid transparent;
+  background: repeating-linear-gradient(45deg, transparent 0 0.6em, color-mix(in srgb, white 6%, transparent) 0.6em 1.2em) padding-box,
+    repeating-linear-gradient(midnightblue 0 100%) padding-box, repeating-linear-gradient(125deg, var(--metal)) border-box;
+}
+.rip-tray.is-done .tc--moment.is-new::after { top: auto; bottom: -0.5em; }
+/* The season's moments in a binder. */
+.binder-moments { margin-top: var(--space-5); }
+.binder-moments .binder-wall .tc { --card-w: 9rem; }
+.tc--moment.tc--missing .tc-mo-still { filter: brightness(0.15) grayscale(1); }
+.tc--moment.tc--missing .tc-mo-art { background: color-mix(in srgb, var(--text-muted) 40%, var(--bg-subtle)); }
+.tc--moment.tc--missing .tc-mo-stat { bottom: 0.8em; color: white; opacity: 0.6; }
+
 @media (max-width: 480px) {
   .rip-tray .tc { --card-w: 4.9rem; }
+  .binder-moments .binder-wall .tc { --card-w: calc((100vw - 2rem) / 1.4); }
   .rip-tray.is-done .tc, .binder-slot .tc { --card-w: 10rem; }
   .binder-slot { width: 10rem; }
 }
@@ -254,7 +332,11 @@ a.tc--missing { cursor: pointer; }
   .tc:not(.is-flipped) .tc-foil { animation: foil-slide 3.5s ease-in-out infinite alternate; }
   .rip-stack .tc--silver.is-flipped:last-child, .rip-stack .tc--gold.is-flipped:last-child { animation: hit-shake 0.5s ease-in-out infinite; }
   .rip-stack .tc--gold:not(.is-flipped) { animation: hit-pop 0.6s ease-out; }
+  .rip-stack .tc--moment.is-flipped:last-child { animation: hit-shake 0.5s ease-in-out infinite; }
+  .rip-stack .tc--moment:not(.is-flipped) { animation: moment-pop 0.8s ease-out; }
 }
+@keyframes moment-pop { 0% { scale: 1; } 35% { scale: 1.16; } 100% { scale: 1; } }
+
 @keyframes pack-wiggle { 25% { rotate: -1.2deg; } 75% { rotate: 1.2deg; } }
 @keyframes pack-strip-off { to { translate: 9rem -7rem; rotate: 38deg; opacity: 0; } }
 @keyframes pack-drop { to { translate: 0 8rem; opacity: 0; } }

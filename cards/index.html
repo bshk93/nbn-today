@@ -101,7 +101,9 @@
 
     function deckFor(season) {
       if (!decks.has(season)) {
-        const d = getSet(season).then(s => NbnCards.deck(s.cards, rows, season, awards, brackets));
+        // The deck, with the season's moments hung on it as `.moments`.
+        const d = getSet(season).then(s => Object.assign(NbnCards.deck(s.cards, rows, season, awards, brackets), { set: s }))
+          .then(d => Object.assign(d, { moments: NbnCards.moments(d.set.moments, d, season) }));
         d.catch(() => decks.delete(season));   // a failed load can be tried again
         decks.set(season, d);
       }
@@ -289,7 +291,7 @@
       next.focus({ preventScroll: true });
       // A Silver or Gold waits for its own tap.
       if (pack[at].tier === 'base') setTimeout(() => turn(next), REDUCED ? 0 : 60);
-      else hint('Something shiny. Tap to turn it over.');
+      else hint(pack[at].tier === 'moment' ? 'One more card. A Moment. Tap to turn it over.' : 'Something shiny. Tap to turn it over.');
     }
 
     function turn(el) {
@@ -344,7 +346,7 @@
       const b = await api(`/api/cards/binder?member=${encodeURIComponent(who)}`);
       // A card is collected in any version, as the server counts it.
       const got = Object.fromEntries(info.seasons.map(({ season: s }) =>
-        [s, new Set([...Object.keys(b.base[s] || {}), ...b.hits.filter(h => h.season === s).map(h => h.card)])]));
+        [s, new Set([...Object.keys(b.base[s] || {}), ...b.hits.filter(h => h.season === s && h.tier !== 'moment').map(h => h.card)])]));
       const has = s => got[s.season].size;
       // With no season asked for, the one he has the most of.
       const on = (info.seasons.find(s => s.season === q.get('season')) || newestFirst().sort((x, y) => has(y) - has(x))[0]).season;
@@ -369,6 +371,7 @@
           <div class="ui-stat"><b>${fmt(owned)}<small>of ${fmt(total)}</small></b><span>Cards</span></div>
           <div class="ui-stat"><b>${fmt(count('silver'))}</b><span>Silver</span></div>
           <div class="ui-stat"><b>${fmt(count('gold'))}</b><span>Gold</span></div>
+          ${count('moment') ? `<div class="ui-stat"><b>${fmt(count('moment'))}</b><span>Moments</span></div>` : ''}
           <div class="ui-stat"><b>${fmt(b.opened)}</b><span>Packs opened</span></div>
         </div>
         <form class="binder-find" role="search">
@@ -413,9 +416,22 @@
         return `${n} of ${list.length}${place ? `, finished ${ordinal(place.place)}` : ''}`;
       }
 
+      // The season's moments: his best copy of each, the rest blacked out.
+      function momentsShelf() {
+        if (!cards.moments.size) return '';
+        const mine = b.hits.filter(h => h.season === on && h.tier === 'moment');
+        const held = new Set(mine.map(h => h.card)), n = held.size;
+        const list = [...cards.moments.values()].filter(m => !only || held.has(m.key) === (only === 'have'));
+        return `<section class="binder-moments"><div class="binder-team-head"><b>Moments</b><small>${n} of ${cards.moments.size}. One pack in 250 has one.</small></div>
+          <div class="binder-wall">${list.map(m => {
+            const h = mine.filter(x => x.card === m.key).sort((x, y) => x.serial - y.serial)[0];
+            return h ? NbnCards.html({ ...m, tier: 'moment', serial: h.serial }) : NbnCards.momentMissingHtml(m);
+          }).join('')}</div></section>`;
+      }
+
       function seasonPage() {
         const shown = [...teams].filter(([, list]) => list.some(wanted));
-        return `<h2 class="binder-year">${esc(yr(on))}</h2>${shown.map(([t, list]) => `<section class="binder-team">
+        return `<h2 class="binder-year">${esc(yr(on))}</h2>${momentsShelf()}${shown.map(([t, list]) => `<section class="binder-team">
           <a class="binder-team-head" href="${esc(link({ team: t }))}"><img src="/logos/sm/logo-${esc(t.toLowerCase())}.webp" alt="" loading="lazy">
             <b>${esc(teamName(t))}</b><small>${progress(t, list)}</small></a>
           ${wall(list.filter(wanted))}</section>`).join('') || '<div class="ui-empty">No cards match.</div>'}`;
@@ -477,9 +493,9 @@
     async function showCollectors() {
       const d = await api('/api/cards/collectors');
       $('collectors').innerHTML = d.collectors.length ? `<div class="ui-table-wrap"><table class="ui-table">
-        <thead><tr><th>Member</th><th class="num">Cards, of ${fmt(d.total)}</th><th class="num">Silver</th><th class="num">Gold</th><th class="num">Teams finished</th><th class="num">Packs</th></tr></thead>
+        <thead><tr><th>Member</th><th class="num">Cards, of ${fmt(d.total)}</th><th class="num">Silver</th><th class="num">Gold</th><th class="num">Moments</th><th class="num">Teams finished</th><th class="num">Packs</th></tr></thead>
         <tbody>${d.collectors.map(r => `<tr><td><a href="?tab=binder&amp;member=${encodeURIComponent(r.member)}">${esc(r.member)}</a></td>
-          <td class="num">${fmt(r.cards)}</td><td class="num">${fmt(r.silver)}</td><td class="num">${fmt(r.gold)}</td><td class="num">${fmt(r.teams)}</td><td class="num">${fmt(r.opened)}</td></tr>`).join('')}</tbody></table></div>`
+          <td class="num">${fmt(r.cards)}</td><td class="num">${fmt(r.silver)}</td><td class="num">${fmt(r.gold)}</td><td class="num">${fmt(r.moments || 0)}</td><td class="num">${fmt(r.teams)}</td><td class="num">${fmt(r.opened)}</td></tr>`).join('')}</tbody></table></div>`
         : '<div class="ui-empty">Nobody has opened a pack yet.</div>';
     }
 

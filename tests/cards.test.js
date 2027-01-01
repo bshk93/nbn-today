@@ -10,6 +10,8 @@
 //   - RC goes on a card from his draft season. A title goes on the champion's
 //     card, any other award on his main card only.
 //   - A pack's cards carry their tier and number without marking the deck.
+//   - A moment takes its player's name from his card, and a pack's moment
+//     comes from the season's moments, with its number.
 //   - Every card, pack and empty slot draws with no undefined or NaN in it.
 
 const assert = require('assert');
@@ -47,6 +49,17 @@ assert.strictEqual(pack[0].isNew, true);
 assert.strictEqual(C.label(pack[1]), 'Al a, BKN 21-22, Gold 7 of 10, Traded');
 assert(!deck.get('BKN:a').tier, 'a pack must not mark the deck');
 
+// Moments hang on the deck as .moments.
+deck.moments = C.moments([{ id: 'm1', slug: 'a', team: 'MIL', opp: 'BKN', date: '2022-05-01', score: [120, 110], title: '50 in Game 7', line: { PTS: 50, REB: 9, AST: 4 } },
+  { id: 'm2', slug: 'ghost', team: 'MIL' }], deck, '21-22');
+assert.strictEqual(deck.moments.get('m1').player, deck.get('MIL:a').player);
+assert.strictEqual(deck.moments.get('m2').player, 'ghost');
+const withMoment = C.pulled(deck, [{ card: 'MIL:a', tier: 'base' }, { card: 'm1', tier: 'moment', serial: 3, new: true }]);
+assert.strictEqual(C.label(withMoment[1]), 'Moment: Al a, 50 in Game 7, MIL vs BKN, 2022-05-01 3 of 10, new');
+assert(C.html(withMoment[1]).includes('tc--moment') && C.html(withMoment[1]).includes('3/10'));
+assert(!deck.moments.get('m1').tier, 'a pack must not mark the moments');
+pack.push(withMoment[1], { ...deck.moments.get('m2'), tier: 'moment' });
+
 const cover = C.coverCard(deck, [{ SEASON: '21-22', AWARD: 'Most Valuable Player', SLUG: 'a' }], '21-22');
 assert.strictEqual(cover.team, 'MIL');
 assert.strictEqual(C.coverCard(deck, [], '21-22'), null);
@@ -60,6 +73,6 @@ assert.strictEqual(at([hit('gold', 1, 'BKN:a')], 1), 'base');
 assert.strictEqual(at([], 0), null);
 
 const drawn = [...pack, { ...deck.get('MIL:nobody'), tier: 'base' }].flatMap(c => [C.html(c), C.html(c, { reverse: 'cover' })])
-  .concat([...deck.values()].map(C.emptyHtml), [...deck.values()].map(c => C.slotHtml(c, null, '?a=1&b=2')), C.slotHtml(pack[1], pack[1], '?'), C.packHtml('21-22', cover), C.packHtml('21-22', null), C.packHtml('21-22', cover, 'gold'));
+  .concat([...deck.values()].map(C.emptyHtml), [...deck.moments.values()].map(C.momentMissingHtml), [...deck.values()].map(c => C.slotHtml(c, null, '?a=1&b=2')), C.slotHtml(pack[1], pack[1], '?'), C.packHtml('21-22', cover), C.packHtml('21-22', null), C.packHtml('21-22', cover, 'gold'));
 for (const h of drawn) assert(!/undefined|NaN|null/.test(h), h);
 console.log('cards: ok');

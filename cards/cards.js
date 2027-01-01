@@ -5,12 +5,17 @@
 // card travels as "MIL:antetokounmpo-giannis", and its name and stats come
 // from player_seasons.csv.
 //
-// The pure half (deck, honors, pulled, best) is pinned by tests/cards.test.js.
+// A moment is a card for one big game, built around a still from its VOD. It
+// travels as its id in the season's `moments` list, and lies on its side.
+//
+// The pure half (deck, honors, pulled, best, moments) is pinned by
+// tests/cards.test.js.
 (function (global) {
   // Printed on the pack and the cards. nbn-api's tests/test_cards.py checks
   // them against the server's.
   const PACK_SIZE = 8;
   const RUN = { silver: 99, gold: 10 };
+  const MOMENT_RUN = 10;
 
   const num = v => { const n = parseFloat(v); return Number.isFinite(n) ? n : 0; };
 
@@ -60,9 +65,20 @@
     };
   }
 
-  /** The cards of an opened pack, ready to draw. */
+  /** A season's moments as cards, by id. `list` is the server's `moments`;
+   *  the player's name comes from his card in `set`, the season's deck. */
+  function moments(list, set, season) {
+    const names = new Map([...set.values()].map(c => [c.slug, c.player]));
+    return new Map((list || []).map((m, i) => [m.id, {
+      ...m, key: m.id, moment: true, season, player: names.get(m.slug) || m.player || m.slug,
+      line: m.line || {}, honors: [], no: i + 1, of: list.length,
+    }]));
+  }
+
+  /** The cards of an opened pack, ready to draw. `set` is a deck, with its
+   *  season's moments on `set.moments`. */
   function pulled(set, cards) {
-    return cards.map(c => ({ ...set.get(c.card), tier: c.tier, serial: c.serial, isNew: !!c.new }));
+    return cards.map(c => ({ ...(c.tier === 'moment' ? set.moments.get(c.card) : set.get(c.card)), tier: c.tier, serial: c.serial, isNew: !!c.new }));
   }
 
   /** The card on the front of a season's packs: its MVP. Null if none is on
@@ -74,7 +90,8 @@
 
   // ── Drawing ───────────────────────────────────────────────────────────────
 
-  const TIER = { base: 'Base', silver: 'Silver', gold: 'Gold' };
+  const TIER = { base: 'Base', silver: 'Silver', gold: 'Gold', moment: 'Moment' };
+  const runOf = tier => (tier === 'moment' ? MOMENT_RUN : RUN[tier]);
   const logo = t => `/logos/logo-${t === 'UTA' ? 'uta-dark' : t.toLowerCase()}.png`;
   const badge = t => `<span class="tc-badge"><img src="/logos/sm/logo-${t.toLowerCase()}.webp" alt=""></span>`;
   const fullSeason = s => `20${s}`;
@@ -88,7 +105,10 @@
   const fullName = card => nameParts(card).join(' ').trim();
 
   function label(card) {
-    const serial = card.serial ? ` ${card.serial} of ${RUN[card.tier]}` : '';
+    const serial = card.serial ? ` ${card.serial} of ${runOf(card.tier)}` : '';
+    if (card.moment) {
+      return `Moment: ${[fullName(card), card.title, card.opp ? `${card.team} vs ${card.opp}` : card.team, card.date].filter(Boolean).join(', ')}${serial}${card.isNew ? ', new' : ''}`;
+    }
     return `${fullName(card)}, ${card.team} ${card.season}, ${TIER[card.tier]}${serial}${card.traded ? ', Traded' : ''}${card.rookie ? ', rookie card' : ''}${card.honors.map(h => `, ${h}`).join('')}${card.isNew ? ', new' : ''}`;
   }
 
@@ -142,9 +162,83 @@
    *  (`back`), or the plain cover it wears in an unopened stack (`cover`). */
   function html(card, { reverse = 'back' } = {}) {
     const hidden = reverse === 'cover';
+    const [face, other] = card.moment ? [momentFront, momentBack] : [front, back];
     return `<button type="button" class="tc tc--${card.tier}${hidden ? ' is-flipped' : ''}${card.isNew ? ' is-new' : ''}" data-team="${global.NBN.esc(card.team)}" aria-label="${hidden ? 'Turn over the next card' : global.NBN.esc(label(card))}">
-      <span class="tc-inner">${front(card)}${hidden ? cover() : back(card)}</span>
+      <span class="tc-inner">${face(card)}${hidden ? cover() : other(card)}</span>
     </button>`;
+  }
+
+  // ── Moments ───────────────────────────────────────────────────────────────
+
+  // The stats a moment can print, in order. Its `big` one (points unless it
+  // says) is the headline; the next three with a number go under it.
+  const LINE = ['PTS', 'REB', 'AST', 'STL', 'BLK', '3PM'];
+  const shortDate = d => (d ? new Date(`${d}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '');
+
+  function momentFront(card) {
+    const [first, last] = nameParts(card), l = card.line, big = card.big || 'PTS';
+    const rest = LINE.filter(k => k !== big && num(l[k]) > 0).slice(0, 3);
+    const score = card.score || [];
+    const fit = Math.min(1, 8 / Math.max(last.length, 1)).toFixed(3);
+    return `<span class="tc-face tc-front tc-mo">
+      <span class="tc-mo-art">
+        ${card.image ? `<img class="tc-mo-still" src="/cards/moments/${encodeURIComponent(card.image)}" alt="" loading="lazy">`
+          : `<img class="tc-mo-cut" src="/api/players/${encodeURIComponent(card.slug)}/cutout?clear=1" alt="" loading="lazy" onerror="this.remove()">`}
+        <span class="tc-mo-shade"></span>
+        <span class="tc-mo-holo"></span>
+      </span>
+      <span class="tc-mo-brand"><img src="/cards/mark.webp" alt=""><span>Moments<small>${global.NBN.esc(fullSeason(card.season))}</small></span></span>
+      ${card.serial ? `<span class="tc-mo-serial">${card.serial}/${MOMENT_RUN}</span>` : ''}
+      <span class="tc-mo-stat">
+        <span class="tc-mo-big"><b>${global.NBN.esc(num(l[big]))}</b><i>${global.NBN.esc(big)}</i></span>
+        ${rest.length ? `<span class="tc-mo-rest">${rest.map(k => `<span><b>${global.NBN.esc(num(l[k]))}</b> ${global.NBN.esc(k)}</span>`).join('')}</span>` : ''}
+        <span class="tc-mo-first">${global.NBN.esc(first)}</span>
+        <span class="tc-mo-last" style="--fit:${fit}">${global.NBN.esc(last)}</span>
+      </span>
+      <span class="tc-mo-board">
+        ${badge(card.team)}<span class="tc-mo-score"><b>${global.NBN.esc(card.team)} ${global.NBN.esc(score[0] ?? '')}</b><span>–</span><b>${global.NBN.esc(score[1] ?? '')} ${global.NBN.esc(card.opp || '')}</b></span>${card.opp ? badge(card.opp) : ''}
+        <span class="tc-mo-when"><span>${global.NBN.esc(card.game || '')}</span><span>${global.NBN.esc(shortDate(card.date))}</span></span>
+      </span>
+    </span>`;
+  }
+
+  function momentBack(card) {
+    const l = card.line, score = card.score || [];
+    const row = (k, v) => `<span class="tc-stat"><span>${k}</span><b>${global.NBN.esc(v)}</b></span>`;
+    const shot = (m, a) => (num(l[a]) ? `${num(l[m])}-${num(l[a])}` : '–');
+    return `<span class="tc-face tc-back tc-mo-back">
+      <span class="tc-back-head">
+        <span><span class="tc-back-name">${global.NBN.esc(card.title || fullName(card))}</span>
+        <span class="tc-back-sub">${global.NBN.esc([fullName(card), score.length ? `${card.team} ${score[0]}, ${card.opp} ${score[1]}` : '', shortDate(card.date)].filter(Boolean).join(' · '))}</span></span>
+        ${badge(card.team)}
+      </span>
+      <span class="tc-mo-body">
+        <span class="tc-stats">${LINE.map(k => row(k, num(l[k]))).join('')}${row('FG', shot('FGM', 'FGA'))}${row('3P', shot('3PM', '3PA'))}${row('FT', shot('FTM', 'FTA'))}</span>
+        ${card.blurb ? `<span class="tc-mo-blurb">${global.NBN.esc(card.blurb)}</span>` : ''}
+      </span>
+      <span class="tc-back-foot"><span>Moment${card.serial ? ` ${card.serial}/${MOMENT_RUN}` : ''}</span><span>${global.NBN.esc(card.game || '')}</span><span>${card.no} of ${card.of}</span></span>
+    </span>`;
+  }
+
+  /** A moment not owned yet: the still blacked out, with its headline. */
+  function momentMissingHtml(card) {
+    const l = card.line, big = card.big || 'PTS';
+    return `<span class="tc tc--moment tc--missing" data-team="${global.NBN.esc(card.team)}"><span class="tc-face tc-missing tc-mo">
+      <span class="tc-mo-art">${card.image ? `<img class="tc-mo-still" src="/cards/moments/${encodeURIComponent(card.image)}" alt="" loading="lazy">` : ''}</span>
+      <span class="tc-mo-stat"><span class="tc-mo-big"><b>${global.NBN.esc(num(l[big]))}</b><i>${global.NBN.esc(big)}</i></span>
+        <span class="tc-mo-last">${global.NBN.esc(fullName(card))}</span></span>
+    </span></span>`;
+  }
+
+  // The holo follows the pointer across a moment.
+  if (typeof document !== 'undefined') {
+    document.addEventListener('pointermove', e => {
+      const face = e.target.closest && e.target.closest('.tc--moment .tc-mo');
+      if (!face) return;
+      const r = face.getBoundingClientRect();
+      face.style.setProperty('--mx', ((e.clientX - r.left) / r.width).toFixed(3));
+      face.style.setProperty('--my', ((e.clientY - r.top) / r.height).toFixed(3));
+    }, { passive: true });
   }
 
   /** A sealed pack. The strip along the top is its own element, to tear off. */
@@ -196,5 +290,5 @@
     return `<a class="tc ${owned ? `tc--${owned.tier}` : 'tc--missing'}" data-team="${global.NBN.esc(card.team)}" href="${global.NBN.esc(href)}" aria-label="${global.NBN.esc(owned ? label(owned) : `${fullName(card)}, ${card.team}, not collected`)}"><span class="tc-inner">${owned ? front(owned) : missing(card)}</span></a>`;
   }
 
-  global.NbnCards = Object.freeze({ PACK_SIZE, RUN, deck, pulled, coverCard, html, packHtml, best, emptyHtml, slotHtml, label, fullName });
+  global.NbnCards = Object.freeze({ PACK_SIZE, RUN, MOMENT_RUN, deck, moments, momentMissingHtml, pulled, coverCard, html, packHtml, best, emptyHtml, slotHtml, label, fullName });
 })(typeof window !== 'undefined' ? window : globalThis);
