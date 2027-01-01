@@ -222,6 +222,36 @@
 .binder-slot .tc { --card-w: 11rem; margin-bottom: var(--space-1); }
 .binder-slot > small { display: block; }
 .binder-slot > small b { display: block; color: var(--text-primary); }
+.binder-hits { display: flex; flex-wrap: wrap; gap: 0 var(--space-2); margin-top: var(--space-1); font-size: var(--text-xs); color: var(--text-muted); }
+.binder-hits > span { display: inline-flex; align-items: center; gap: 0.3em; white-space: nowrap; }
+.binder-hits > span::before { content: ""; width: 0.55em; height: 0.55em; border-radius: 50%; background: var(--dot); }
+.is-silver { --dot: darkgray; }
+.is-gold { --dot: goldenrod; }
+.is-moment { --dot: mediumslateblue; }
+
+/* ── Stock: every numbered copy as a dot, lit once it's pulled ─────────────── */
+.stock-note { margin: var(--space-4) 0 0; font-size: var(--text-sm); color: var(--text-secondary); }
+.stock-wall { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.stock-card, .stock-moment { display: flex; flex-direction: column; align-items: center; gap: 3px; width: 4.25rem; padding: var(--space-1) 0;
+  color: var(--text-muted); border: 1px solid transparent; border-radius: var(--radius); text-decoration: none; }
+.stock-card:hover { border-color: var(--border); }
+.stock-card.is-hit { color: var(--text-primary); }
+.stock-card small, .stock-moment small { max-width: 100%; overflow: hidden; font-size: var(--text-xs); line-height: 1.2; text-overflow: ellipsis; white-space: nowrap; }
+/* A grid of --cols × --rows cells, --cell apart. The empty dots are ::before,
+   cut to dots by a mask; a pulled serial is an <i> placed at its number,
+   counted across the rows. */
+.stock-dots { --cell: 5px; --dot-r: 1.3px; --empty: var(--border); position: relative; display: block;
+  width: calc(var(--cols) * var(--cell)); height: calc(var(--rows) * var(--cell)); }
+.stock-dots::before { content: ""; position: absolute; inset: 0; background: var(--empty);
+  mask: radial-gradient(circle, black var(--dot-r), transparent calc(var(--dot-r) + 0.3px)) 0 0 / var(--cell) var(--cell); }
+.stock-dots > i { position: absolute; width: var(--cell); height: var(--cell); border-radius: 50%; background: var(--lit);
+  left: calc(var(--x) * var(--cell)); top: calc(var(--y) * var(--cell)); transform: scale(0.9); }
+.stock-dots--silver { --cols: 11; --rows: 9; --lit: color-mix(in srgb, silver 55%, var(--text-primary)); }
+.stock-dots--gold { --cols: 5; --rows: 2; --lit: goldenrod; --empty: color-mix(in srgb, goldenrod 35%, transparent); }
+.stock-dots--moment { --cols: 10; --rows: 1; --cell: 9px; --dot-r: 2.6px; --lit: mediumslateblue; --empty: color-mix(in srgb, mediumslateblue 35%, transparent); }
+.stock-moments { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+.stock-moment { width: auto; min-width: 7rem; align-items: flex-start; padding: var(--space-2); border-color: var(--border); }
+.stock-moment small:first-of-type { color: var(--text-primary); }
 
 /* ── One card's page ────────────────────────────────────────────────────── */
 .card-page { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--space-5) var(--space-6); margin-bottom: var(--space-6); }

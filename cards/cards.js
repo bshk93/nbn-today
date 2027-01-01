@@ -294,5 +294,5 @@
     return `<a class="tc ${owned ? `tc--${owned.tier}` : 'tc--missing'}" data-team="${global.NBN.esc(card.team)}" href="${global.NBN.esc(href)}" aria-label="${global.NBN.esc(owned ? label(owned) : `${fullName(card)}, ${card.team}, not collected`)}"><span class="tc-inner">${owned ? front(owned) : missing(card)}</span></a>`;
   }
 
-  global.NbnCards = Object.freeze({ PACK_SIZE, RUN, MOMENT_RUN, deck, moments, momentMissingHtml, pulled, coverCard, html, packHtml, best, emptyHtml, slotHtml, label, fullName });
+  global.NbnCards = Object.freeze({ PACK_SIZE, RUN, MOMENT_RUN, deck, moments, momentMissingHtml, pulled, coverCard, html, packHtml, best, emptyHtml, slotHtml, label, fullName, nameParts });
 })(typeof window !== 'undefined' ? window : globalThis);
