@@ -77,6 +77,7 @@ PAGES = {
  '/nbyen/': ('NBN | NB¥ Balances', 'Every NB¥ balance, and every NB¥ that has moved since the restart.'),
  '/boxscores/': (None, 'Every NBN box score, searchable by game, team and player.'),
  '/boxscores/submit/': (None, 'Submit a box score to the NBN stats database.'),
+ '/cards/': (None, 'NBN trading cards: a card for every player season, opened a pack at a time.'),
  '/calendar/': (None, 'Key dates in the NBN league year — free agency, the draft, deadlines and windows.'),
  '/cap-settings/': (None, 'League-wide cap, apron and minimum-salary settings by season, and the § 7.1 rookie scale.'),
  '/cap-summary/': (None, 'Where all 30 NBN teams sit against the cap, the aprons and the roster floor.'),
@@ -168,7 +169,7 @@ for _d in sorted((ROOT / 'awards').glob('[0-9][0-9]-[0-9][0-9]')):
 
 # Member tools and forms: nothing a searcher wants, so they stay out of results.
 NOINDEX = {
-    '/404.html', '/backlog/', '/boxscores/submit/', '/committees/', '/committees/pdc/',
+    '/404.html', '/backlog/', '/boxscores/submit/', '/cards/', '/committees/', '/committees/pdc/',
     '/committees/recruiting/', '/committees/rosters/', '/committees/stats/', '/committees/stream/', '/committees/trc/',
     '/draft/pick/', '/inbox/', '/news/new/', '/proposals/new/', '/teams/notifications/',
     '/transactions/',

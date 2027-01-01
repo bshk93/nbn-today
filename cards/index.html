@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <!-- NBN:preload (build/head_preloads.py) -->
+  <link rel="preload" href="/css/theme.css" as="style" data-nbn-preload>
+  <link rel="preload" href="/css/nav-chrome.css" as="style" data-nbn-preload>
+  <link rel="preload" href="/css/fonts.css" as="style" data-nbn-preload>
+  <link rel="preload" href="/css/dialogs.css" as="style" data-nbn-preload>
+  <link rel="preload" href="/css/components.css" as="style" data-nbn-preload>
+  <link rel="preload" href="/css/sidebar.css" as="style" data-nbn-preload>
+  <link rel="preload" href="/css/team-colors.css" as="style" data-nbn-preload>
+  <link rel="preload" href="/css/ui-icons.css" as="style" data-nbn-preload>
+  <link rel="preload" href="/fonts/InterVariable.subset.woff2" as="font" type="font/woff2" crossorigin data-nbn-preload>
+  <link rel="preload" href="/fonts/BarlowCondensed-700-latin.woff2" as="font" type="font/woff2" crossorigin data-nbn-preload>
+  <link rel="preload" href="/fonts/BarlowCondensed-600-latin.woff2" as="font" type="font/woff2" crossorigin data-nbn-preload>
+  <!-- /NBN:preload -->
+  <script src="/theme-boot.js"></script>
+  <script src="/nbn-data.js"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="/css/shared.css">
+  <link rel="stylesheet" href="/css/cards.css">
+  <title>NBN | Trading Cards</title>
+  <!-- NBN:og -->
+  <meta name="description" content="NBN trading cards: a card for every player season, opened a pack at a time.">
+  <meta name="robots" content="noindex">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="NBN">
+  <meta property="og:title" content="NBN | Trading Cards">
+  <meta property="og:description" content="NBN trading cards: a card for every player season, opened a pack at a time.">
+  <meta property="og:url" content="https://nbn.today/cards/">
+  <meta property="og:image" content="https://nbn.today/og-default.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Nothing But Net — fantasy basketball GM simulation league">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#0d0e11">
+  <link rel="icon" href="/icons/favicon.png">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <link rel="manifest" href="/site.webmanifest">
+  <!-- /NBN:og -->
+</head>
+<body>
+  <div class="page ui-page ui-page--wide">
+    <nav class="nav"></nav>
+    <header class="ui-header">
+      <h1 class="ui-title">Trading Cards</h1>
+      <div class="ui-header-actions">
+        <select class="ui-select" id="season" aria-label="Pack season"></select>
+      </div>
+    </header>
+    <div class="rip-stage" id="stage"><div class="ui-loading">Loading…</div></div>
+    <p class="rip-hint" id="hint" aria-live="polite"></p>
+    <div class="rip-controls" id="controls"></div>
+    <div class="rip-tray" id="tray"></div>
+  </div>
+
+  <script src="/names.js"></script>
+  <script src="/nav.js"></script>
+  <script src="/cards/cards.js"></script>
+  <script>
+    const $ = id => document.getElementById(id);
+    const esc = NBN.esc;
+    const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const sets = new Map();   // season → its checklist
+    // Test control: ?hit=silver or ?hit=gold makes every pack hold one.
+    const forced = new URLSearchParams(location.search).get('hit');
+    let rows = [], pack = [], at = 0, round = 0;
+
+    const season = () => $('season').value;
+    const hint = t => { $('hint').textContent = t; };
+
+    function setFor(s) {
+      if (!sets.has(s)) sets.set(s, NbnCards.checklist(rows, s));
+      return sets.get(s);
+    }
+
+    function newPack() {
+      round++;
+      pack = NbnCards.rollPack(setFor(season()));
+      const last = pack[pack.length - 1];
+      if (forced === 'silver' || forced === 'gold') {
+        last.tier = forced;
+        last.serial = forced === 'gold' ? last.serial || 1 + Math.floor(Math.random() * NbnCards.GOLD_RUN) : undefined;
+      }
+      at = 0;
+      $('tray').innerHTML = '';
+      $('tray').classList.remove('is-done');
+      $('controls').innerHTML = '';
+      $('stage').hidden = false;
+      $('stage').innerHTML = `<button type="button" class="pack" aria-label="Open a 20${esc(season())} pack">
+        <span class="pack-body"><img src="/cards/mark.webp" alt=""><span class="pack-season">20${esc(season())}</span><span class="pack-sub">${NbnCards.PACK_SIZE} cards</span></span>
+        <span class="pack-strip"></span></button>`;
+      hint('Drag across the pack to tear it open, or tap it. Test packs: nothing is saved.');
+      wireTear($('stage').firstElementChild);
+    }
+
+    // The strip tears under the pointer; past 60% it goes the rest of the way.
+    function wireTear(el) {
+      let from = null, moved = false;
+      const width = () => el.getBoundingClientRect().width;
+      const torn = e => Math.max(0, Math.min(1, (e.clientX - from) / width()));
+      el.addEventListener('pointerdown', e => { from = e.clientX; moved = false; el.setPointerCapture(e.pointerId); });
+      el.addEventListener('pointermove', e => {
+        if (from === null) return;
+        if (Math.abs(e.clientX - from) > 6) moved = true;
+        el.style.setProperty('--torn', torn(e));
+        if (torn(e) >= 0.6) { from = null; openPack(el); }
+      });
+      const release = () => { from = null; if (!el.classList.contains('is-open')) el.style.setProperty('--torn', 0); };
+      el.addEventListener('pointerup', release);
+      el.addEventListener('pointercancel', release);
+      // A drag that stopped short also ends in a click; that one isn't a tap.
+      el.addEventListener('click', () => { if (!moved) openPack(el); moved = false; });
+    }
+
+    function openPack(el) {
+      if (el.classList.contains('is-open')) return;
+      el.classList.add('is-open');
+      const mine = round;
+      setTimeout(() => { if (mine === round) showStack(); }, REDUCED ? 0 : 650);
+    }
+
+    function showStack() {
+      const stack = document.createElement('div');
+      stack.className = 'rip-stack';
+      // Last in the markup is on top, so the pack goes in backwards.
+      stack.innerHTML = pack.slice().reverse().map(c => NbnCards.html(c, { reverse: 'cover' })).join('');
+      $('stage').replaceChildren(stack);
+      [...stack.children].forEach(el => { el.tabIndex = -1; });
+      stack.lastElementChild.tabIndex = 0;
+      stack.lastElementChild.focus({ preventScroll: true });
+      stack.addEventListener('click', () => step(stack));
+      $('controls').innerHTML = '<button type="button" class="ui-btn ui-btn--sm" id="all">Show all</button>';
+      $('all').onclick = finish;
+      hint(`Tap to turn over. ${pack.length} cards left.`);
+    }
+
+    function step(stack) {
+      const top = stack.lastElementChild;
+      if (top.classList.contains('is-flipped')) return turn(top);
+      top.remove();
+      $('tray').insertAdjacentHTML('beforeend', NbnCards.html(pack[at++]));
+      const next = stack.lastElementChild;
+      if (!next) return finish();
+      next.tabIndex = 0;
+      next.focus({ preventScroll: true });
+      // A Silver or Gold waits for its own tap.
+      if (pack[at].tier === 'base') setTimeout(() => turn(next), REDUCED ? 0 : 60);
+      else hint('Something shiny. Tap to turn it over.');
+    }
+
+    function turn(el) {
+      if (!el.isConnected || !el.classList.contains('is-flipped')) return;
+      el.classList.remove('is-flipped');
+      const c = pack[at], left = pack.length - at - 1;
+      el.setAttribute('aria-label', NbnCards.label(c));
+      hint(`${NbnCards.label(c)}. ${left ? `${left} left.` : 'Last card.'}`);
+    }
+
+    function finish() {
+      round++;
+      $('stage').hidden = true;
+      $('tray').innerHTML = pack.map(c => NbnCards.html(c)).join('');
+      $('tray').classList.add('is-done');
+      $('controls').innerHTML = '<button type="button" class="ui-btn ui-btn--primary" id="again">Open another</button>';
+      $('again').onclick = newPack;
+      hint('Tap a card to see its stats.');
+    }
+
+    $('tray').addEventListener('click', e => {
+      const card = e.target.closest('.tc');
+      if (card) card.classList.toggle('is-flipped');
+    });
+    $('season').addEventListener('change', newPack);
+
+    const csv = async url => {
+      const r = await fetch(url);
+      if (!r.ok) throw new Error(`${url}: ${r.status}`);
+      return NBN.parseCSV(await r.text());
+    };
+    Promise.all([csv('/players/player_seasons.csv'), csv('/standings/standings-history.csv')]).then(([players, standings]) => {
+      rows = players;
+      $('season').innerHTML = NbnCards.finishedSeasons(standings).reverse().map(s => `<option value="${esc(s)}">20${esc(s)}</option>`).join('');
+      newPack();
+    }).catch(() => { $('stage').innerHTML = '<div class="ui-empty">The cards could not be loaded. Try again in a minute.</div>'; });
+  </script>
+  <script src="/token-badge.js"></script>
+</body>
+</html>

@@ -1,0 +1,134 @@
+/* Trading cards (/cards/): the card itself, the pack and the rip.
+   Drawn by cards/cards.js. Everything on a card is sized in em off --card-w, so
+   one rule scales it. A card is an object, like the Tonight graphic's ticket:
+   its silver, gold and white paper are named colours that don't follow the
+   theme, and this page moves (docs/design-system.md § Trading cards). Team
+   colours still come from data-team. */
+
+.tc {
+  --card-w: 15rem;
+  --edge: white;
+  font-size: calc(var(--card-w) / 16);
+  display: block; flex: none; width: 16em; height: 22.4em; padding: 0;
+  border: 0; background: none; color: white; cursor: pointer;
+  font-family: var(--font-display); text-align: left; perspective: 60em;
+}
+.tc--silver { --edge: silver; }
+.tc--gold { --edge: gold; }
+.tc:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.tc span { display: block; }
+.tc .tc-inner { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; }
+.tc.is-flipped .tc-inner { transform: rotateY(180deg); }
+.tc .tc-face {
+  position: absolute; inset: 0; overflow: hidden; backface-visibility: hidden;
+  border: 0.45em solid var(--edge); border-radius: var(--radius);
+  background: var(--team-primary);
+}
+.tc-back, .tc-cover { transform: rotateY(180deg); }
+
+/* Front */
+.tc .tc-art {
+  position: absolute; inset: 0 0 5.6em; overflow: hidden;
+  background: repeating-linear-gradient(115deg, transparent 0 0.9em, color-mix(in srgb, white 7%, transparent) 0.9em 1.8em);
+}
+.tc-mark { position: absolute; top: -1em; right: -4em; width: 15em; height: 15em; object-fit: contain; opacity: 0.28; }
+.tc-photo { position: absolute; left: 50%; bottom: 0; width: 14.4em; height: 14.4em; object-fit: contain; object-position: bottom; transform: translateX(-50%); }
+.tc .tc-season { position: absolute; top: 0.5em; left: 0.6em; font-size: 1.05em; font-weight: 700; letter-spacing: 0.04em; text-shadow: 0 0.06em 0.2em black; }
+.tc .tc-plate {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 5.6em; padding: 0.55em 0.8em 0;
+  background: color-mix(in srgb, var(--team-primary) 62%, black);
+  border-top: 0.3em solid var(--team-accent); text-transform: uppercase; white-space: nowrap;
+}
+.tc .tc-first { font-size: 1.05em; line-height: 1.05; min-height: 1.05em; font-weight: 600; }
+.tc .tc-last { font-size: calc(2.55em * var(--fit, 1)); line-height: 1; font-weight: 700; }
+.tc .tc-team { position: absolute; left: 0.94em; bottom: 0.4em; font-size: 0.85em; font-weight: 600; letter-spacing: 0.05em; opacity: 0.8; }
+.tc .tc-traded {
+  position: absolute; top: 2em; left: 0.45em; padding: 0.1em 0.4em; font-size: 1.15em; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.08em; transform: rotate(-9deg);
+  color: crimson; background: white; border: 0.12em solid crimson;
+}
+.tc .tc-serial { position: absolute; top: 0.4em; right: 0.5em; padding: 0.05em 0.4em; font-size: 1.15em; font-weight: 700; color: black; background: gold; }
+
+/* Foil: thin bands of light over the whole front, sliding as the card is shown */
+.tc .tc-foil {
+  --shine: white;
+  position: absolute; inset: 0; pointer-events: none; mix-blend-mode: overlay;
+  background: repeating-linear-gradient(115deg, transparent 0 1.2em, color-mix(in srgb, var(--shine) 75%, transparent) 2.4em, transparent 3.6em 5em);
+  background-size: 200% 100%;
+}
+.tc--silver .tc-art { background-color: color-mix(in srgb, silver 42%, var(--team-primary)); }
+.tc--gold .tc-foil { --shine: gold; }
+.tc--gold .tc-art { background-color: goldenrod; }
+.tc--gold .tc-plate { border-top-color: gold; }
+
+/* Back */
+.tc .tc-back { padding: 0.8em; background: ghostwhite; color: black; }
+.tc .tc-back-head { display: flex; align-items: center; justify-content: space-between; font-size: 1.1em; font-weight: 700; }
+.tc-back-head img { width: 2.6em; height: 2.6em; object-fit: contain; }
+.tc .tc-back-name { font-size: 1.5em; line-height: 1.05; font-weight: 700; text-transform: uppercase; }
+.tc .tc-back-sub { margin: 0.25em 0 0.6em; font-size: 0.95em; font-weight: 600; opacity: 0.75; }
+.tc .tc-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.3em; }
+.tc .tc-stat { padding: 0.25em 0; text-align: center; color: white; background: var(--team-primary); }
+.tc .tc-stat span { font-size: 0.8em; font-weight: 600; opacity: 0.85; }
+.tc .tc-stat b { font-size: 1.45em; line-height: 1.1; }
+.tc .tc-high { margin-top: 0.6em; font-size: 0.95em; font-weight: 600; }
+.tc .tc-back-foot { position: absolute; left: 0.9em; right: 0.9em; bottom: 0.5em; display: flex; justify-content: space-between; font-size: 0.9em; font-weight: 600; }
+
+/* Cover: what a card shows in the stack. A Silver or Gold gives itself away
+   only at the edge. */
+.tc .tc-cover { display: grid; place-items: center; background: midnightblue repeating-linear-gradient(45deg, transparent 0 0.6em, color-mix(in srgb, white 6%, transparent) 0.6em 1.2em); }
+.tc-cover img { width: 9em; height: 9em; object-fit: contain; }
+
+/* The table the pack is opened on */
+.rip-stage { display: grid; place-items: center; align-content: center; gap: var(--space-4); min-height: 31rem; overflow-x: clip; }
+.rip-stage[hidden] { display: none; }
+.rip-hint { min-height: 1.5em; font-size: var(--text-sm); color: var(--text-secondary); text-align: center; }
+.rip-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-2); }
+
+.pack {
+  position: relative; display: block; width: 15rem; height: 23rem; padding: 0; border: 0; background: none;
+  color: white; cursor: grab; touch-action: pan-y; user-select: none; font-family: var(--font-display);
+}
+.pack:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.pack-body, .pack-strip { position: absolute; left: 0; right: 0; display: block; background: midnightblue repeating-linear-gradient(115deg, transparent 0 1rem, color-mix(in srgb, white 9%, transparent) 1rem 2rem); }
+.pack-body { top: 2.5rem; bottom: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-2); border-bottom: 0.9rem solid silver; }
+.pack-strip {
+  top: 0; height: 2.5rem; border-top: 0.9rem solid silver; border-bottom: 2px dashed white;
+  clip-path: inset(0 0 0 calc(var(--torn, 0) * 100%));
+}
+.pack-body img { width: 9rem; height: 9rem; object-fit: contain; pointer-events: none; }
+.pack-season { font-size: var(--text-2xl); line-height: 1; font-weight: 700; }
+.pack-sub { font-size: var(--text-base); font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; }
+
+.rip-stack { position: relative; width: 15rem; height: 21rem; }
+.rip-stack .tc { position: absolute; inset: 0 auto auto 0; }
+.rip-stack .tc:nth-last-child(2) { translate: 5px 5px; }
+.rip-stack .tc:nth-last-child(n + 3) { translate: 10px 10px; }
+
+.rip-tray { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-3); margin-top: var(--space-4); }
+.rip-tray .tc { --card-w: 9.5rem; }
+.rip-tray.is-done .tc { --card-w: 13rem; }
+@media (max-width: 480px) {
+  .rip-tray .tc { --card-w: 4.9rem; }
+  .rip-tray.is-done .tc { --card-w: 10rem; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .tc .tc-inner { transition: transform 0.5s cubic-bezier(0.3, 1.3, 0.5, 1); }
+  .pack:not(.is-open):hover .pack-body { animation: pack-wiggle 0.4s ease-in-out; }
+  .pack.is-open .pack-strip { clip-path: none; animation: pack-strip-off 0.45s ease-in forwards; }
+  .pack.is-open .pack-body { animation: pack-drop 0.5s 0.15s ease-in forwards; }
+  .rip-stack { animation: stack-rise 0.35s ease-out; }
+  .rip-tray .tc { animation: tray-in 0.25s ease-out; }
+  .tc:not(.is-flipped) .tc-foil { animation: foil-slide 3.5s ease-in-out infinite alternate; }
+  .rip-stack .tc--silver.is-flipped:last-child, .rip-stack .tc--gold.is-flipped:last-child { animation: hit-shake 0.5s ease-in-out infinite; }
+  .rip-stack .tc--gold:not(.is-flipped) { animation: hit-pop 0.6s ease-out; }
+}
+@keyframes pack-wiggle { 25% { rotate: -1.2deg; } 75% { rotate: 1.2deg; } }
+@keyframes pack-strip-off { to { translate: 9rem -7rem; rotate: 38deg; opacity: 0; } }
+@keyframes pack-drop { to { translate: 0 8rem; opacity: 0; } }
+@keyframes stack-rise { from { translate: 0 3rem; opacity: 0; } }
+@keyframes tray-in { from { translate: 0 -2rem; opacity: 0; } }
+@keyframes foil-slide { from { background-position: 0 0; } to { background-position: 100% 0; } }
+@keyframes hit-shake { 25% { rotate: -1deg; } 75% { rotate: 1deg; } }
+@keyframes hit-pop { 40% { scale: 1.12; } }
