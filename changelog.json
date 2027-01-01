@@ -1,4 +1,5 @@
 [
+  { "version": "0.27.103", "date": "2027-01-01", "changes": ["Search: nbn.today is easier to find on Google. The homepage and Join page now say what NBN is, a fantasy basketball GM league, and search engines get a sitemap and one address per page."] },
   { "version": "0.27.102", "date": "2026-12-31", "changes": ["NBNTV Classics: the ten closest series now have their own stories, on each series page above the numbers."] },
   { "version": "0.27.101", "date": "2026-12-31", "changes": ["Discord tradeblock: the board is now one permanent post that updates itself, instead of a new post every day at 11am. Players rated 81 or better still get their own 24-hour post."] },
   { "version": "0.27.100", "date": "2026-12-31", "changes": ["News editor: Preview now saves the draft first, so it always shows your latest edits.", "Mock drafts: when the standings or pick ownership change after you load the order, the editor says what moved and can re-sort the board to today's order, keeping each pick's prospect and write-up with its team."] },

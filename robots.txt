@@ -1,0 +1,5 @@
+# Don't block /api or the CSVs: search engines render these pages and need both.
+User-agent: *
+Disallow:
+
+Sitemap: https://nbn.today/sitemap.xml

@@ -31,12 +31,20 @@ The block also carries the icon links (favicon, apple-touch-icon, manifest;
 the files are build/make_icons.py's). Same reason as the tags: every page
 needs them, and this is the one thing that already writes every page's head.
 
+Search engines read the same block. Each page also gets a canonical link, or
+noindex if it is a member tool (NOINDEX), and sitemap.xml is written from the
+pages that are left. A page showing many items by query string (ITEM_PARAMS) has
+its canonical set by a small inline script, because a static one would tell
+Google that every player is the same page. robots.txt must never block /api or
+the CSVs: Google renders these pages and needs both.
+
 Re-runnable: an existing NBN:og block is replaced, never duplicated.
 
 The card images themselves (og-default.png, og/team-*.png) are generated
 artefacts committed to the repo; build/og_cards.py rebuilds them.
 """
 import html
+import json
 import re, sys, pathlib
 
 CHECK = '--check' in sys.argv
@@ -50,7 +58,7 @@ TAGLINE = 'Nothing But Net — fantasy basketball GM simulation league'
 
 # path -> (title override or None, description)
 PAGES = {
- '/': (None, 'Owner history, team pages, standings, player profiles, draft history and stats leaderboards for the NBN fantasy basketball GM simulation league.'),
+ '/': ('Nothing But Net (NBN) | Fantasy Basketball GM League', 'Nothing But Net (NBN) is a fantasy basketball GM league: members run all 30 NBA teams, make the trades, sign the free agents, draft the rookies and watch every game play out in NBA 2K.'),
  '/404.html': (None, 'That page does not exist on NBN.'),
  '/awards/': (None, 'NBN award winners by season — MVP, DPOY, All-NBN teams and the rest of the ballot.'),
  '/recap/': (None, 'One NBN team’s season on a page: record, result, who carried them, the game of the season, the trades and the honours.'),
@@ -97,7 +105,7 @@ PAGES = {
  '/teams/notifications/': (None, 'Choose what the NBN bot posts in your front office’s private Discord thread, and who it pings.'),
  '/inbox/': (None, 'Your NBN notifications.'),
  '/invest/': (None, 'Buy and sell shares in NBN teams. Prices move with game results.'),
- '/join/': (None, 'How to join the NBN sim league — what a GM does and how to get a team.'),
+ '/join/': ('Join a Fantasy Basketball GM League | NBN', 'Join Nothing But Net, a fantasy basketball GM league: run an NBA team as owner, GM or coach. What you would do, how much time it takes, and the application.'),
  '/legal/': (None, 'NBN disciplinary record — filings, findings and penalties.'),
  '/legal/nothing-but-net-sim-league-v-jdbeats/': (None, 'Disciplinary findings in NBN Sim League v. JDBeats.'),
  '/members/': (None, 'Everyone in NBN — tenures, teams, achievements and rings.'),
@@ -157,6 +165,68 @@ for _d in sorted((ROOT / 'awards').glob('[0-9][0-9]-[0-9][0-9]')):
     PAGES[f'/awards/{_s}/vote/'] = (f'NBN | {_y} Award Voting', f'Cast your ballot in the {_y} NBN awards.')
 
 
+# Member tools and forms: nothing a searcher wants, so they stay out of results.
+NOINDEX = {
+    '/404.html', '/backlog/', '/boxscores/submit/', '/committees/', '/committees/pdc/',
+    '/committees/rosters/', '/committees/stats/', '/committees/stream/', '/committees/trc/',
+    '/draft/pick/', '/inbox/', '/news/new/', '/proposals/new/', '/teams/notifications/',
+    '/transactions/',
+} | {u for u in PAGES if re.match(r'^/awards/[^/]+/vote/$', u)}
+
+# Pages where the query string picks the item: path -> the parameters that do.
+# Everything else in the query (filters, sorts, tabs) is dropped from the
+# canonical. /members/profile/ is the exception: its item is the path.
+ITEM_PARAMS = {
+    '/awards/race/': ['season'],
+    '/awards/weekly/': ['season'],
+    '/boxscores/': ['date', 'game'],
+    '/members/profile/': [],
+    '/nbntv-classics/': ['game', 'series', 'run', 'team'],
+    '/news/rankings/': ['id'],
+    '/news/view/': ['id'],
+    '/players/': ['p'],
+    '/players/contract/': ['p'],
+    '/players/history/': ['p'],
+    '/players/injuries/': ['p'],
+    '/players/ratings/': ['p'],
+    '/preview/': ['away', 'home', 'date'],
+    '/proposals/view/': ['id'],
+    '/recap/': ['team', 'season'],
+    '/teams/compare/': ['a', 'b'],
+    '/trades/': ['id'],
+    '/trades/tree/': ['id', 'team'],
+    '/trades/view/': ['id'],
+    '/twitter/': ['u'],
+}
+
+# Empty without an item, or just a redirect (/awards/{season}/), so the bare URL
+# stays out of the sitemap.
+UNLISTED = {
+    '/members/profile/', '/news/rankings/', '/news/view/', '/players/contract/',
+    '/players/history/', '/players/injuries/', '/players/ratings/', '/preview/',
+    '/proposals/view/', '/recap/', '/trades/tree/', '/trades/view/',
+} | {u for u in PAGES if re.match(r'^/awards/[0-9-]+/$', u)}
+
+
+def search_tags(url):
+    if url in NOINDEX:
+        return ['  <meta name="robots" content="noindex">']
+    if url not in ITEM_PARAMS:
+        return [f'  <link rel="canonical" href="{SITE}{url}">']
+    return ['  <script>(function () {'
+            " var q = new URLSearchParams(location.search), c = new URLSearchParams(), l = document.createElement('link');"
+            f' {json.dumps(ITEM_PARAMS[url])}.forEach(function (k) {{ if (q.get(k)) c.set(k, q.get(k)); }});'
+            f" l.rel = 'canonical'; l.href = '{SITE}' + location.pathname + (c.toString() ? '?' + c : '');"
+            ' document.head.appendChild(l); })();</script>']
+
+
+def sitemap(urls):
+    rows = ''.join(f'  <url><loc>{SITE}{u}</loc></url>\n' for u in sorted(urls))
+    return ('<?xml version="1.0" encoding="UTF-8"?>\n'
+            '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+            f'{rows}</urlset>\n')
+
+
 def url_for(p: pathlib.Path) -> str:
     rel = p.relative_to(ROOT).as_posix()
     return '/' + rel[:-len('index.html')] if rel.endswith('index.html') else '/' + rel
@@ -168,6 +238,7 @@ def block(title, desc, url, image, alt):
     return '\n'.join([
         BEGIN,
         f'  <meta name="description" content="{esc(desc)}">',
+        *search_tags(url),
         f'  <meta property="og:type" content="website">',
         f'  <meta property="og:site_name" content="NBN">',
         f'  <meta property="og:title" content="{esc(title)}">',
@@ -192,6 +263,7 @@ TEAMS = dict(re.findall(
 assert len(TEAMS) == 30
 
 changed = missing = stale = 0
+listed = []
 for p in sorted(ROOT.rglob('*.html')):
     rel = p.relative_to(ROOT).as_posix()
     # build/ holds test fixtures, not pages anyone links to or shares.
@@ -239,6 +311,14 @@ for p in sorted(ROOT.rglob('*.html')):
         if not CHECK:
             p.write_text(text)
     changed += 1
+    if url not in NOINDEX and url not in UNLISTED:
+        listed.append(url)
+
+sitemap_file = ROOT / 'sitemap.xml'
+if not sitemap_file.exists() or sitemap_file.read_text() != sitemap(listed):
+    stale += 1
+    if not CHECK:
+        sitemap_file.write_text(sitemap(listed))
 
 if CHECK:
     if missing or stale:
