@@ -170,6 +170,8 @@
 
   // ── Moments ───────────────────────────────────────────────────────────────
 
+  // A moment's `align: "right"` puts the numbers on the right, for a still
+  // with the player on the left.
   // The stats a moment can print, in order. Its `big` one (points unless it
   // says) is the headline; the next three with a number go under it.
   const LINE = ['PTS', 'REB', 'AST', 'STL', 'BLK', '3PM'];
@@ -180,7 +182,7 @@
     const rest = LINE.filter(k => k !== big && num(l[k]) > 0).slice(0, 3);
     const score = card.score || [];
     const fit = Math.min(1, 8 / Math.max(last.length, 1)).toFixed(3);
-    return `<span class="tc-face tc-front tc-mo">
+    return `<span class="tc-face tc-front tc-mo${card.align === 'right' ? ' tc-mo--right' : ''}">
       <span class="tc-mo-art">
         ${card.image ? `<img class="tc-mo-still" src="/cards/moments/${encodeURIComponent(card.image)}" alt="" loading="lazy">`
           : `<img class="tc-mo-cut" src="/api/players/${encodeURIComponent(card.slug)}/cutout?clear=1" alt="" loading="lazy" onerror="this.remove()">`}

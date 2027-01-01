@@ -283,6 +283,16 @@ a.tc--missing { cursor: pointer; }
 .tc-mo-rest b { font-size: 1.25em; }
 .tc .tc-mo-first { margin-top: 0.55em; font-size: 0.95em; font-weight: 600; letter-spacing: 0.08em; line-height: 1; }
 .tc .tc-mo-last { font-size: calc(2.2em * var(--fit, 1)); font-weight: 700; line-height: 1; white-space: nowrap; }
+/* The numbers on the right, for a still with the player on the left. */
+.tc .tc-mo--right .tc-mo-stat { left: auto; right: 0.75em; text-align: right; }
+.tc-mo--right :is(.tc-mo-big, .tc-mo-rest) { justify-content: flex-end; }
+.tc .tc-mo--right .tc-mo-brand { left: auto; right: 0.7em; flex-direction: row-reverse; text-align: right; }
+.tc .tc-mo--right .tc-mo-serial { right: auto; left: 0.6em; }
+.tc .tc-mo--right .tc-mo-shade {
+  background:
+    repeating-linear-gradient(270deg, color-mix(in srgb, var(--team-primary) 45%, transparent) 0, color-mix(in srgb, var(--team-primary) 20%, transparent) 35%, transparent 60% 100%),
+    repeating-linear-gradient(0deg, color-mix(in srgb, black 70%, transparent) 0, transparent 35% 100%);
+}
 /* The scoreboard. */
 .tc .tc-mo-board {
   position: absolute; left: 0; right: 0; bottom: 0; height: 3.2em; display: flex; align-items: center; gap: 0.45em; padding: 0 0.6em;

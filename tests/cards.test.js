@@ -58,6 +58,7 @@ const withMoment = C.pulled(deck, [{ card: 'MIL:a', tier: 'base' }, { card: 'm1'
 assert.strictEqual(C.label(withMoment[1]), 'Moment: Al a, 50 in Game 7, MIL vs BKN, 2022-05-01 3 of 10, new');
 assert(C.html(withMoment[1]).includes('tc--moment') && C.html(withMoment[1]).includes('3/10'));
 assert(!deck.moments.get('m1').tier, 'a pack must not mark the moments');
+assert(C.html({ ...withMoment[1], align: 'right' }).includes('tc-mo--right') && !C.html(withMoment[1]).includes('tc-mo--right'));
 pack.push(withMoment[1], { ...deck.moments.get('m2'), tier: 'moment' });
 
 const cover = C.coverCard(deck, [{ SEASON: '21-22', AWARD: 'Most Valuable Player', SLUG: 'a' }], '21-22');
