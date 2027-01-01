@@ -71,7 +71,7 @@ PAGES = {
  '/glossary/': (None, 'What the salary cap, trade and contract terms on NBN mean, in plain words: aprons, Bird rights, cap holds, exceptions and options.'),
  '/office/': (None, 'The NBN league office — proposals, suggestions, memos and league settings.'),
  '/media/': (None, 'NBN media — league news, NBNTV Classics and the YouTube channel.'),
- '/games/': (None, 'NBN games — the daily Perry and Poeltl, trivia and Tetris.'),
+ '/games/': (None, 'NBN games: trading cards, the daily Perry and Poeltl, trivia and Tetris.'),
  '/backlog/': (None, 'Internal working list of what needs doing on the NBN site.'),
  '/bet/': (None, 'Put NB¥ on NBN: open bets, the daily Pick\'em and futures markets, all in one place.'),
  '/nbyen/': ('NBN | NB¥ Balances', 'Every NB¥ balance, and every NB¥ that has moved since the restart.'),
@@ -169,7 +169,7 @@ for _d in sorted((ROOT / 'awards').glob('[0-9][0-9]-[0-9][0-9]')):
 
 # Member tools and forms: nothing a searcher wants, so they stay out of results.
 NOINDEX = {
-    '/404.html', '/backlog/', '/boxscores/submit/', '/cards/', '/committees/', '/committees/pdc/',
+    '/404.html', '/backlog/', '/boxscores/submit/', '/committees/', '/committees/pdc/',
     '/committees/recruiting/', '/committees/rosters/', '/committees/stats/', '/committees/stream/', '/committees/trc/',
     '/draft/pick/', '/inbox/', '/news/new/', '/proposals/new/', '/teams/notifications/',
     '/transactions/',

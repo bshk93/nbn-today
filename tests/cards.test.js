@@ -1,54 +1,47 @@
-// Unit tests for the pure half of /cards/cards.js.
+// Unit tests for the pure half of /cards/cards.js. Which cards exist and every
+// pull are the server's: nbn-api/tests/test_cards.py.
 //
 //     node tests/cards.test.js
 //
 // What is pinned:
-//   - 20 games for a team makes a card; 19 doesn't.
-//   - The team he played most for is the main card, the other is Traded.
-//   - 20 games only across several teams still makes one card.
-//   - A pack has no repeats, and a Silver or Gold is its last card.
+//   - A deck keeps the server's order and numbering, and reads each card's own
+//     team's stats.
+//   - A card whose stats row is gone keeps its place instead of vanishing.
+//   - A pack's cards carry their tier and number without marking the deck.
+//   - Every card, pack and empty slot draws with no undefined or NaN in it.
 
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
-const g = { console };
+const g = { console, nbnPlayerName: s => s.trim(), NBN: { esc: s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), TEAMS: { MIL: 'Milwaukee Bucks' } } };
 vm.createContext(g);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'cards', 'cards.js'), 'utf8'), g);
 const C = g.NbnCards;
 
-const row = (SLUG, TEAM, G, PTS = 100, SEASON = '21-22') => ({ SLUG, PLAYER: SLUG, TEAM, SEASON, G: String(G), PTS: String(PTS), MIN: '500' });
-const ids = cards => Array.from(cards, c => `${c.slug}:${c.team}${c.traded ? ':T' : ''}`).sort();
+const row = (SLUG, TEAM, G, SEASON = '21-22') => ({ SLUG, PLAYER: `${SLUG}, Al`, TEAM, SEASON, G: String(G), PTS: '100' });
+const rows = [row('a', 'BKN', 25), row('a', 'MIL', 40), row('a', 'MIL', 70, '22-23'), row('gone', 'MIL', 9, '20-21')];
+const deck = C.deck([['BKN', 'a', true], ['MIL', 'a', false], ['MIL', 'gone', false], ['MIL', 'nobody', false]], rows, '21-22');
 
-assert.deepStrictEqual(ids(C.checklist([row('a', 'MIL', 20), row('b', 'MIL', 19), row('c', 'MIL', 82, 9, '22-23'), { ...row('d', 'NA', 'NA') }], '21-22')), ['a:MIL']);
-assert.deepStrictEqual(ids(C.checklist([row('a', 'BKN', 25), row('a', 'MIL', 40)], '21-22')), ['a:BKN:T', 'a:MIL']);
-assert.deepStrictEqual(ids(C.checklist([row('a', 'BKN', 9), row('a', 'MIL', 15)], '21-22')), ['a:MIL']);
-assert.deepStrictEqual(ids(C.checklist([row('a', 'BKN', 9), row('a', 'MIL', 40)], '21-22')), ['a:MIL']);
+assert.deepStrictEqual([...deck.keys()], ['BKN:a', 'MIL:a', 'MIL:gone', 'MIL:nobody']);
+assert.strictEqual(deck.get('BKN:a').stats.G, '25');
+assert.strictEqual(deck.get('MIL:a').stats.G, '40');
+assert.strictEqual(deck.get('BKN:a').traded, true);
+assert.strictEqual(deck.get('MIL:gone').player, 'gone, Al');
+assert.strictEqual(deck.get('MIL:nobody').player, 'nobody');
+assert.strictEqual(`${deck.get('MIL:gone').no}/${deck.get('MIL:gone').of}`, '3/4');
 
-const set = C.checklist(Array.from({ length: 50 }, (_, i) => row(`p${i}`, 'MIL', 50, i)), '21-22');
-assert.strictEqual(set[0].slug, 'p49');
-assert.strictEqual(set[49].no, 50);
+const pack = C.pulled(deck, [{ card: 'MIL:a', tier: 'base', new: true }, { card: 'BKN:a', tier: 'gold', serial: 7 }]);
+assert.strictEqual(pack[0].isNew, true);
+assert.strictEqual(C.label(pack[1]), 'Al a, BKN 21-22, Gold 7 of 10, Traded');
+assert(!deck.get('BKN:a').tier, 'a pack must not mark the deck');
 
-const seen = { base: 0, silver: 0, gold: 0 };
-const N = 20000;
-for (let i = 0; i < N; i++) {
-  const pack = C.rollPack(set);
-  assert.strictEqual(new Set(pack.map(c => c.slug)).size, C.PACK_SIZE);
-  assert(pack.slice(0, -1).every(c => c.tier === 'base'));
-  const hit = pack[pack.length - 1];
-  seen[hit.tier]++;
-  if (hit.tier === 'base') assert.strictEqual(hit.serial, undefined);
-  else assert(hit.serial >= 1 && hit.serial <= C.RUN[hit.tier]);
-}
-assert(Math.abs(seen.silver / N - 1 / 4) < 0.02, `silver ${seen.silver / N}`);
-assert(Math.abs(seen.gold / N - 1 / 40) < 0.008, `gold ${seen.gold / N}`);
-assert(set.every(c => !c.tier), 'rolling must not mark the checklist');
+const cover = C.coverCard(deck, [{ SEASON: '21-22', AWARD: 'Most Valuable Player', SLUG: 'a' }], '21-22');
+assert.strictEqual(cover.team, 'MIL');
+assert.strictEqual(C.coverCard(deck, [], '21-22'), null);
 
-assert.deepStrictEqual(Array.from(C.finishedSeasons([
-  { SEASON: '21-22', PLAYOFF_RESULT: 'Champion' }, { SEASON: '20-21', PLAYOFF_RESULT: 'Champion' }, { SEASON: '26-27', PLAYOFF_RESULT: '' },
-])), ['20-21', '21-22']);
-const two = C.checklist([row('a', 'BKN', 25), row('a', 'MIL', 40)], '21-22');
-assert.strictEqual(C.coverCard(two, [{ SEASON: '21-22', AWARD: 'Most Valuable Player', SLUG: 'a' }], '21-22').team, 'MIL');
-assert.strictEqual(C.coverCard(two, [], '21-22'), null);
+const drawn = [...pack, { ...deck.get('MIL:nobody'), tier: 'base' }].flatMap(c => [C.html(c), C.html(c, { reverse: 'cover' })])
+  .concat([...deck.values()].map(C.emptyHtml), C.packHtml('21-22', cover), C.packHtml('21-22', null));
+for (const h of drawn) assert(!/undefined|NaN|null/.test(h), h);
 console.log('cards: ok');

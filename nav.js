@@ -603,6 +603,7 @@ function _mountQuickLinks() {
     html += '<div class="qk-grid">'
       + (team ? tile(`/teams/${team}/#coaching`, 'clipboard-list', 'Coaching', 'Lineup & minutes') : '')
       + tile('/bet/', 'dice', 'Betting', '<span class="qk-bal">Bets · Pick\'em · futures</span>', ' data-qk="bet"')
+      + tile('/cards/', 'cards', 'Trading Cards', '<span class="qk-pack">A pack a day</span>')
       + '</div>';
     card.innerHTML = html;
     card.hidden = false;
@@ -611,6 +612,12 @@ function _mountQuickLinks() {
       const el = card.querySelector('.qk-bal');
       if (el && n != null) el.textContent = _fmtNby(n) + ' to play';
     });
+    // The Trading Cards tile says whether there is a pack to open.
+    fetch('/api/cards', { headers: { Authorization: `Bearer ${token}` } }).then(r => r.ok ? r.json() : null).then(d => {
+      const el = card.querySelector('.qk-pack');
+      if (!el || !d || !d.me) return;
+      el.textContent = d.me.can_claim ? "Today's pack is ready" : d.me.packs.length ? 'You have a pack to open' : 'Next pack at midnight ET';
+    }).catch(() => {});
   }).catch(() => {});
 }
 
@@ -1868,6 +1875,7 @@ const NAV_SECTIONS = [
   // that page, unless `expand` draws it as a folding group like the rest.
   { label: 'Games', icon: 'controller', hub: '/games/', items: [
     { title: 'Games', href: '/games/', icon: 'controller', searchOnly: true },
+    { title: 'Trading Cards', href: '/cards/', icon: 'cards', desc: 'A free pack every day. Collect every player from every season.', keywords: ['packs', 'binder', 'collect', 'rip'] },
     { title: 'Daily Perry Game', href: '/perry/', icon: 'hoop', desc: 'One guess a day at the day\'s Perry.' },
     { title: 'Daily Poeltl', href: '/poeltl/', icon: 'silhouette', desc: 'Guess the NBN player in eight tries. A new one every day.' },
     { title: 'Trivia', href: '/trivia', icon: 'question', desc: 'How well do you actually know this league?' },

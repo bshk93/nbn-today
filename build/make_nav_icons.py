@@ -235,6 +235,11 @@ ICONS = {
         ('as', '<path d="M5.5 3L12 12.5 18.5 3M12 12.5V21"/>', 2.8),
         ('cs', '<path d="M7 13h10M7 17h10"/>', 2.4),
     ],
+    'cards': [
+        ('b', '<rect x="9" y="2.5" width="12" height="16.5" rx="1.5" transform="rotate(10 15 11)"/>'),
+        ('a', '<rect x="3" y="4.5" width="12" height="16.5" rx="1.5"/>'),
+        ('c', star(9, 12.75, 4)),
+    ],
     'dice': [
         ('a', '<rect x="3" y="3" width="18" height="18" rx="4"/>'),
         ('b', ''.join(f'<circle cx="{x}" cy="{y}" r="1.6"/>' for x, y in ((8, 8), (16, 8), (12, 12), (8, 16), (16, 16)))),

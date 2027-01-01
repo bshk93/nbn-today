@@ -23,7 +23,7 @@
   <title>NBN | Trading Cards</title>
   <!-- NBN:og -->
   <meta name="description" content="NBN trading cards: a card for every player season, opened a pack at a time.">
-  <meta name="robots" content="noindex">
+  <link rel="canonical" href="https://nbn.today/cards/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="NBN">
   <meta property="og:title" content="NBN | Trading Cards">
@@ -45,14 +45,23 @@
     <nav class="nav"></nav>
     <header class="ui-header">
       <h1 class="ui-title">Trading Cards</h1>
-      <div class="ui-header-actions">
-        <select class="ui-select" id="season" aria-label="Pack season"></select>
-      </div>
     </header>
-    <div class="rip-stage" id="stage"><div class="ui-loading">Loading…</div></div>
-    <p class="rip-hint" id="hint" aria-live="polite"></p>
-    <div class="rip-controls" id="controls"></div>
-    <div class="rip-tray" id="tray"></div>
+    <nav class="ui-tabs" id="tabs" aria-label="Trading cards">
+      <a class="ui-tab" data-tab="packs" href="?">Packs</a>
+      <a class="ui-tab" data-tab="binder" href="?tab=binder">Binder</a>
+      <a class="ui-tab" data-tab="collectors" href="?tab=collectors">Collectors</a>
+    </nav>
+
+    <section id="packs" hidden>
+      <div class="rip-controls" id="choose"></div>
+      <div class="rip-stage" id="stage"></div>
+      <p class="rip-hint" id="hint" aria-live="polite"></p>
+      <div class="rip-controls" id="controls"></div>
+      <div class="rip-tray" id="tray"></div>
+    </section>
+    <section id="binder" hidden></section>
+    <section id="collectors" hidden></section>
+    <div class="ui-loading" id="loading">Loading…</div>
   </div>
 
   <script src="/names.js"></script>
@@ -62,32 +71,122 @@
     const $ = id => document.getElementById(id);
     const esc = NBN.esc;
     const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const sets = new Map();   // season → its checklist
-    // Test control: ?hit=silver or ?hit=gold makes every pack hold one.
-    const forced = new URLSearchParams(location.search).get('hit');
-    let rows = [], awards = [], pack = [], at = 0, round = 0;
+    const TABS = ['packs', 'binder', 'collectors'];
+    const fmt = n => n.toLocaleString('en-US');
+    const yr = s => `20${s}`;
+    const plural = (n, one, many = `${one}s`) => `${fmt(n)} ${n === 1 ? one : many}`;
+    const ordinal = n => n + (['th', 'st', 'nd', 'rd'][(n % 100 >> 3 ^ 1) && n % 10] || 'th');
+    const teamName = t => NBN.TEAMS[t] || t;
 
-    const season = () => $('season').value;
-    const hint = t => { $('hint').textContent = t; };
+    let rows = [], awards = [], info = null;   // info: GET /api/cards
+    const decks = new Map();                   // season → promise of its deck
 
-    function setFor(s) {
-      if (!sets.has(s)) sets.set(s, NbnCards.checklist(rows, s));
-      return sets.get(s);
+    // ── The API ──────────────────────────────────────────────────────────────
+
+    const token = () => { try { return localStorage.getItem('nbn_token'); } catch { return null; } };
+
+    async function api(path, { method = 'GET', body } = {}) {
+      const headers = {};
+      if (token()) headers.Authorization = `Bearer ${token()}`;
+      if (body) headers['Content-Type'] = 'application/json';
+      const r = await fetch(path, { method, headers, body: body && JSON.stringify(body) });
+      const data = await r.json().catch(() => null);
+      if (!r.ok) throw new Error((data && typeof data.detail === 'string' && data.detail) || `The server said ${r.status}. Try again in a minute.`);
+      return data;
     }
 
-    function newPack() {
+    const getSet = season => api(`/api/cards/sets/${encodeURIComponent(season)}`);
+
+    function deckFor(season) {
+      if (!decks.has(season)) {
+        const d = getSet(season).then(s => NbnCards.deck(s.cards, rows, season));
+        d.catch(() => decks.delete(season));   // a failed load can be tried again
+        decks.set(season, d);
+      }
+      return decks.get(season);
+    }
+
+    const newestFirst = () => info.seasons.slice().reverse();
+    const seasonOptions = on => newestFirst().map(s => `<option value="${esc(s.season)}"${s.season === on ? ' selected' : ''}>${esc(yr(s.season))}</option>`).join('');
+
+    // ── Packs ────────────────────────────────────────────────────────────────
+
+    let chosen = null;      // the sealed pack on the stage, or null for today's unclaimed one
+    let season = null;      // the season today's pack would be
+    let pack = [], opened = null, at = 0, round = 0;
+
+    const hint = t => { $('hint').textContent = t; };
+    const sealed = () => (info.me ? info.me.packs : []);
+
+    function clearStage() {
       round++;
-      pack = NbnCards.rollPack(setFor(season()));
-      const last = pack[pack.length - 1];
-      if (forced === 'silver' || forced === 'gold') NbnCards.number(last, forced);
-      at = 0;
       $('tray').innerHTML = '';
       $('tray').classList.remove('is-done');
       $('controls').innerHTML = '';
       $('stage').hidden = false;
-      $('stage').innerHTML = NbnCards.packHtml(season(), NbnCards.coverCard(setFor(season()), awards, season()));
-      hint('Drag across the pack to tear it open, or tap it. Test packs: nothing is saved.');
-      wireTear($('stage').firstElementChild);
+      $('stage').innerHTML = '';
+    }
+
+    /** The pack to open or claim next. */
+    async function showPack() {
+      clearStage();
+      const mine = round, canClaim = !info.me || info.me.can_claim;
+      if (!sealed().includes(chosen)) chosen = canClaim ? null : sealed()[0] || null;
+      drawChoices(canClaim);
+      if (!chosen && !canClaim) {
+        $('stage').hidden = true;
+        hint('You have no packs left to open. The next one is ready at midnight Eastern.');
+        $('controls').innerHTML = '<a class="ui-btn" href="?tab=binder">See your binder</a>';
+        return;
+      }
+      const s = chosen ? chosen.season : season;
+      const cards = await deckFor(s);
+      if (mine !== round) return;
+      $('stage').innerHTML = NbnCards.packHtml(s, NbnCards.coverCard(cards, awards, s));
+      const el = $('stage').firstElementChild;
+      if (chosen) {
+        hint('Drag across the pack to tear it open, or tap it.');
+        wireTear(el);
+        return;
+      }
+      const odds = `Silver is 1 in ${Math.round(1 / info.odds.silver)} packs, Gold 1 in ${Math.round(1 / info.odds.gold)}.`;
+      el.disabled = true;
+      el.setAttribute('aria-label', `${yr(s)} pack`);
+      $('controls').innerHTML = `<button type="button" class="ui-btn ui-btn--primary" id="claim">${info.me ? `Claim this ${esc(yr(s))} pack` : 'Sign in to claim a pack'}</button>`;
+      $('claim').onclick = info.me ? claim : async () => { if (await promptForToken()) location.reload(); };
+      hint(`${info.me ? 'One pack a day, from any season.' : 'Members get one pack a day, from any season.'} ${odds}`);
+    }
+
+    function drawChoices(canClaim) {
+      const packs = sealed();
+      const tabs = (canClaim ? 1 : 0) + packs.length > 1
+        ? (canClaim ? `<button type="button" class="ui-btn ui-btn--sm" data-pack="" aria-pressed="${!chosen}">Today's pack</button>` : '')
+          + packs.map(p => `<button type="button" class="ui-btn ui-btn--sm" data-pack="${esc(p.id)}" aria-pressed="${p === chosen}">${esc(yr(p.season))}</button>`).join('')
+        : '';
+      $('choose').innerHTML = tabs + (chosen || !canClaim ? '' : `<select class="ui-select" id="season" aria-label="Season of today's pack">${seasonOptions(season)}</select>`);
+      if ($('season')) $('season').onchange = e => { season = e.target.value; show(); };
+    }
+
+    $('choose').addEventListener('click', e => {
+      const b = e.target.closest('[data-pack]');
+      if (!b) return;
+      chosen = sealed().find(p => p.id === b.dataset.pack) || null;
+      show();
+    });
+
+    async function claim() {
+      $('claim').disabled = true;
+      try {
+        const r = await api('/api/cards/claim', { method: 'POST', body: { season } });
+        info.me = r.me;
+        chosen = info.me.packs.find(p => p.id === r.pack.id);
+        await showPack();
+      } catch (e) {
+        // Most likely claimed in another tab: find out where things stand.
+        info = await api('/api/cards').catch(() => info);
+        await showPack().catch(() => {});
+        hint(e.message);
+      }
     }
 
     // The strip tears under the pointer; past 60% it goes the rest of the way.
@@ -109,11 +208,29 @@
       el.addEventListener('click', () => { if (!moved) openPack(el); moved = false; });
     }
 
-    function openPack(el) {
+    async function openPack(el) {
       if (el.classList.contains('is-open')) return;
       el.classList.add('is-open');
-      const mine = round;
-      setTimeout(() => { if (mine === round) showStack(); }, REDUCED ? 0 : 650);
+      $('choose').innerHTML = '';
+      const mine = round, id = chosen.id;
+      try {
+        const [r, cards] = await Promise.all([
+          api(`/api/cards/packs/${encodeURIComponent(id)}/open`, { method: 'POST' }),
+          deckFor(chosen.season),
+          new Promise(done => setTimeout(done, REDUCED ? 0 : 650)),
+        ]);
+        info.me = r.me;
+        if (mine !== round) return;
+        opened = r;
+        pack = NbnCards.pulled(cards, r.cards);
+        at = 0;
+        showStack();
+      } catch (e) {
+        // Nothing is lost: opening the same pack again gives the same cards.
+        if (mine !== round) return;
+        await showPack().catch(() => {});
+        hint(`The pack didn't open. ${e.message}`);
+      }
     }
 
     function showStack() {
@@ -158,28 +275,140 @@
       $('stage').hidden = true;
       $('tray').innerHTML = pack.map(c => NbnCards.html(c)).join('');
       $('tray').classList.add('is-done');
-      $('controls').innerHTML = '<button type="button" class="ui-btn ui-btn--primary" id="again">Open another</button>';
-      $('again').onclick = newPack;
-      hint('Tap a card to see its stats.');
+      const more = sealed().length || info.me.can_claim;
+      $('controls').innerHTML = `${more ? '<button type="button" class="ui-btn ui-btn--primary" id="again">Next pack</button>' : ''}
+        <a class="ui-btn" href="?tab=binder&amp;season=${encodeURIComponent(opened.season)}">See your binder</a>`;
+      if (more) $('again').onclick = show;
+      const done = opened.finished.map(t => `You finished the ${yr(opened.season)} ${teamName(t)}!`).join(' ');
+      const fresh = pack.filter(c => c.isNew).length;
+      hint(`${done ? `${done} ` : ''}${fresh ? `${plural(fresh, 'new Base card')}.` : 'No new Base cards this time.'} Tap a card to see its stats.`);
     }
 
-    $('tray').addEventListener('click', e => {
+    // ── Binder ───────────────────────────────────────────────────────────────
+
+    async function showBinder(q) {
+      const el = $('binder');
+      const who = q.get('member') || (info.me && info.me.name);
+      if (!who) {
+        el.innerHTML = '<div class="ui-empty">Sign in to see your binder, or pick someone on the Collectors tab.</div>';
+        return;
+      }
+      const on = info.seasons.some(s => s.season === q.get('season')) ? q.get('season') : newestFirst()[0].season;
+      const [b, set] = await Promise.all([api(`/api/cards/binder?member=${encodeURIComponent(who)}`), getSet(on)]);
+      const cards = NbnCards.deck(set.cards, rows, on);
+      const link = o => `?${new URLSearchParams({ tab: 'binder', member: who, season: on, ...o })}`;
+      const owned = Object.values(b.base).reduce((n, s) => n + Object.keys(s).length, 0);
+      const total = info.seasons.reduce((n, s) => n + s.cards, 0);
+      const count = t => b.hits.filter(h => h.tier === t).length;
+      const base = b.base[on] || {};
+      const teams = new Map();
+      for (const c of cards.values()) teams.set(c.team, [...(teams.get(c.team) || []), c]);
+      const team = teams.has(q.get('team')) ? q.get('team') : null;
+      const mine = info.me && info.me.name === who;
+
+      el.innerHTML = `
+        <div class="ui-section-head"><h2 class="ui-section-title">${mine ? 'Your binder' : `${esc(who)}'s binder`}</h2>
+          <select class="ui-select" id="binder-season" aria-label="Season">${seasonOptions(on)}</select></div>
+        <div class="ui-stats">
+          <div class="ui-stat"><b>${fmt(owned)}<small>of ${fmt(total)}</small></b><span>Base cards</span></div>
+          <div class="ui-stat"><b>${fmt(Object.keys(base).length)}<small>of ${fmt(cards.size)}</small></b><span>From ${esc(yr(on))}</span></div>
+          <div class="ui-stat"><b>${fmt(count('silver'))}</b><span>Silver</span></div>
+          <div class="ui-stat"><b>${fmt(count('gold'))}</b><span>Gold</span></div>
+          <div class="ui-stat"><b>${fmt(b.opened)}</b><span>Packs opened</span></div>
+        </div>
+        ${team ? teamPage(team, teams.get(team)) : seasonPage()}`;
+      $('binder-season').onchange = e => go(link({ season: e.target.value, ...(team && { team }) }));
+
+      function seasonPage() {
+        const hits = b.hits.filter(h => h.season === on).sort((x, y) => x.tier.localeCompare(y.tier) || y.at.localeCompare(x.at));
+        return `${hits.length ? `<h3 class="ui-section-title">Silver and Gold</h3><div class="rip-tray binder-cards">${NbnCards.pulled(cards, hits).map(c => NbnCards.html(c)).join('')}</div>` : ''}
+          <h3 class="ui-section-title">Teams</h3>
+          <div class="binder-teams">${[...teams].map(([t, list]) => {
+            const n = list.filter(c => base[c.key]).length, place = b.teams[`${on}:${t}`];
+            return `<a class="binder-team" data-team="${esc(t)}" href="${esc(link({ team: t }))}">
+              <img src="/logos/sm/logo-${esc(t.toLowerCase())}.webp" alt="" loading="lazy">
+              <span><b>${esc(teamName(t))}</b><small>${n} of ${list.length}${place ? `, finished ${ordinal(place.place)}` : ''}</small>
+              <progress max="${list.length}" value="${n}" aria-label="${esc(teamName(t))} cards"></progress></span></a>`;
+          }).join('')}</div>`;
+      }
+
+      function teamPage(t, list) {
+        const place = b.teams[`${on}:${t}`];
+        const left = (c, tier) => set.run[tier] - (set.pulled[tier][c.key] || 0);
+        return `<div class="ui-section-head"><h3 class="ui-section-title">${esc(yr(on))} ${esc(teamName(t))}</h3>
+            <a class="ui-btn ui-btn--sm" href="${esc(link({}))}">All teams</a></div>
+          ${place ? `<p class="rip-hint">Finished, ${ordinal(place.place)} to do it.</p>` : ''}
+          <div class="binder-slots">${list.map(c => {
+            const hits = NbnCards.pulled(cards, b.hits.filter(h => h.season === on && h.card === c.key));
+            const n = base[c.key] || 0;
+            return `<div class="binder-slot"><div class="binder-copies">${n ? NbnCards.html({ ...c, tier: 'base' }) : NbnCards.emptyHtml(c)}${hits.map(h => NbnCards.html(h)).join('')}</div>
+              <small>${n > 1 ? `${n} copies. ` : ''}Left in packs: ${left(c, 'silver')} Silver, ${left(c, 'gold')} Gold</small></div>`;
+          }).join('')}</div>`;
+      }
+    }
+
+    // ── Collectors ───────────────────────────────────────────────────────────
+
+    async function showCollectors() {
+      const d = await api('/api/cards/collectors');
+      $('collectors').innerHTML = d.collectors.length ? `<div class="ui-table-wrap"><table class="ui-table">
+        <thead><tr><th>Member</th><th class="num">Base, of ${fmt(d.total)}</th><th class="num">Silver</th><th class="num">Gold</th><th class="num">Teams finished</th><th class="num">Packs</th></tr></thead>
+        <tbody>${d.collectors.map(r => `<tr><td><a href="?tab=binder&amp;member=${encodeURIComponent(r.member)}">${esc(r.member)}</a></td>
+          <td class="num">${fmt(r.base)}</td><td class="num">${fmt(r.silver)}</td><td class="num">${fmt(r.gold)}</td><td class="num">${fmt(r.teams)}</td><td class="num">${fmt(r.opened)}</td></tr>`).join('')}</tbody></table></div>`
+        : '<div class="ui-empty">Nobody has opened a pack yet.</div>';
+    }
+
+    // ── Getting around ───────────────────────────────────────────────────────
+
+    let shown = 0;
+
+    function failed(e) {
+      $('loading').hidden = false;
+      $('loading').className = 'ui-empty';
+      $('loading').textContent = `The cards could not be loaded. ${e.message}`;
+    }
+
+    async function show() {
+      const q = new URLSearchParams(location.search), mine = ++shown;
+      const tab = TABS.includes(q.get('tab')) ? q.get('tab') : 'packs';
+      for (const a of $('tabs').children) {
+        a.classList.toggle('active', a.dataset.tab === tab);
+        if (a.dataset.tab === tab) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+      }
+      try {
+        await { packs: showPack, binder: () => showBinder(q), collectors: showCollectors }[tab]();
+        if (mine === shown) $('loading').hidden = true;
+      } catch (e) {
+        if (mine === shown) failed(e);
+      }
+      if (mine === shown) for (const t of TABS) $(t).hidden = t !== tab;
+    }
+
+    function go(href) {
+      history.pushState(null, '', href);
+      show();
+    }
+
+    document.querySelector('.page').addEventListener('click', e => {
+      const a = e.target.closest('a[href^="?"]');
+      if (a && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) { e.preventDefault(); return go(a.getAttribute('href')); }
       const card = e.target.closest('.tc');
-      if (card) card.classList.toggle('is-flipped');
+      if (card && !card.closest('.rip-stack')) card.classList.toggle('is-flipped');
     });
-    $('season').addEventListener('change', newPack);
+    addEventListener('popstate', show);
 
     const csv = async url => {
       const r = await fetch(url);
       if (!r.ok) throw new Error(`${url}: ${r.status}`);
       return NBN.parseCSV(await r.text());
     };
-    Promise.all([csv('/players/player_seasons.csv'), csv('/standings/standings-history.csv'), csv('/players/player_awards.csv')]).then(([players, standings, won]) => {
+    Promise.all([csv('/players/player_seasons.csv'), csv('/players/player_awards.csv'), api('/api/cards')]).then(([players, won, state]) => {
       rows = players;
       awards = won;
-      $('season').innerHTML = NbnCards.finishedSeasons(standings).reverse().map(s => `<option value="${esc(s)}">20${esc(s)}</option>`).join('');
-      newPack();
-    }).catch(() => { $('stage').innerHTML = '<div class="ui-empty">The cards could not be loaded. Try again in a minute.</div>'; });
+      info = state;
+      season = newestFirst()[0].season;
+      return show();
+    }).catch(failed);
   </script>
   <script src="/token-badge.js"></script>
 </body>

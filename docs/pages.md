@@ -275,6 +275,16 @@ One page, six views: the Performances list, the Series list (`#series`), the Pla
 
 `nbntv-classics/index.html` stores blurbs as a plain JS object (`BLURBS`) keyed by `"{DATE}_{player-slug}"` (e.g. `"2021-06-20_curry-stephen"`). This key is stable across rank changes. Empty string means the blurb hasn't been written yet. The slug is the player's real slug. A blank line (`\n\n`) in a blurb splits it into paragraphs on the page. The voice and shape (20% franchise setting, 80% the playoff run, outsider voice, no #leaguetalk quotes) are in the `/nbntv-classics` skill.
 
+## Trading Cards
+
+`/cards/` has three tabs, all in the URL: Packs, Binder (`?tab=binder&member=&season=&team=`) and Collectors.
+
+- **The server rolls.** The page claims a pack, and the tear calls `POST /api/cards/packs/{id}/open`. That call can be repeated safely: a rip that lost its connection gets the same cards back. Never roll in the browser.
+- **A card's numbers come from the published stats,** not the cards API. `NbnCards.deck` joins the frozen card list to `player_seasons.csv` by `TEAM:slug`, so a corrected box score corrects the card, but no card appears or disappears.
+- **Base** is a count per card. **Silver** (99) and **Gold** (10) are single numbered cards, and the binder shows each one. An empty slot says how many are left in packs.
+- A season with no champion yet has no packs.
+- On dev, a claim or a rip is real: `/api` is the live API.
+
 ## Team page layout
 
 The hero, then six tabs (redesigned 2026-11; one long page at first, switched to tabs the next day because it ran past 20,000px). Top to bottom:

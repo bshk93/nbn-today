@@ -139,11 +139,39 @@
 .rip-stack .tc:nth-last-child(n + 3) { translate: 10px 10px; }
 
 .rip-tray { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-3); margin-top: var(--space-4); }
-.rip-tray .tc { --card-w: 9.5rem; }
+.rip-tray .tc { --card-w: 9.5rem; position: relative; }
 .rip-tray.is-done .tc { --card-w: 13rem; }
+.rip-controls:empty { display: none; }
+.rip-controls [aria-pressed="true"] { border-color: var(--accent); }
+.pack:disabled { cursor: default; }
+
+/* A card this pack added to the binder. */
+.rip-tray.is-done .tc.is-new::after {
+  content: 'New'; position: absolute; top: -0.5em; right: -0.5em; padding: 0.1em 0.5em;
+  font-size: 1.1em; font-weight: 700; color: var(--text-on-accent); background: var(--accent-fill); pointer-events: none;
+}
+
+/* ── Binder ─────────────────────────────────────────────────────────────── */
+.binder-cards { justify-content: flex-start; margin: 0 0 var(--space-6); }
+.binder-teams { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 0 var(--space-5); }
+.binder-team { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) 0; border-bottom: 1px solid var(--border); color: var(--text-primary); }
+.binder-team > img { width: 2.25rem; height: 2.25rem; object-fit: contain; }
+.binder-team > span { flex: 1; min-width: 0; }
+.binder-team b { display: block; }
+.binder-team small, .binder-slot > small { font-size: var(--text-xs); color: var(--text-muted); }
+.binder-team progress { display: block; width: 100%; height: 0.35rem; margin-top: var(--space-1); accent-color: var(--accent); }
+.binder-slots { display: flex; flex-wrap: wrap; gap: var(--space-5) var(--space-4); }
+.binder-slot { max-width: 100%; }
+.binder-copies { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-bottom: var(--space-1); }
+.binder-slot .tc, .tc-empty { --card-w: 11rem; }
+.tc-empty {
+  display: grid; place-content: center; gap: var(--space-1); width: var(--card-w); aspect-ratio: 5 / 7; padding: var(--space-3);
+  border: 1px dashed var(--border); text-align: center; font-size: var(--text-sm); color: var(--text-muted);
+}
+
 @media (max-width: 480px) {
   .rip-tray .tc { --card-w: 4.9rem; }
-  .rip-tray.is-done .tc { --card-w: 10rem; }
+  .rip-tray.is-done .tc, .binder-cards .tc, .binder-slot .tc, .tc-empty { --card-w: 10rem; }
 }
 
 @media (prefers-reduced-motion: no-preference) {

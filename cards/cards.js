@@ -1,78 +1,45 @@
-// cards.js — NBN trading cards: which cards exist, what a pack holds, and what
-// a card looks like.
+// cards.js — NBN trading cards: what a card and a pack look like.
 //
-// One card per player, per team, per finished season, if he played MIN_GAMES
-// for that team. The team he played most for has his main card; any other is
-// stamped "Traded". A player who only reaches MIN_GAMES across several teams
-// gets one card, with the team he played most for.
+// Which cards exist, the daily pack and every pull are the server's
+// (nbn-api/routers/cards.py). This turns what it sends into cards to draw: a
+// card travels as "MIL:antetokounmpo-giannis", and its name and stats come
+// from player_seasons.csv.
 //
-// The page rolls its own packs for now, to settle the look and feel. Once
-// packs are claimed for real the server must do the rolling: a pull decided in
-// the browser can be picked by whoever owns the browser.
-//
-// The pure half (checklist, rollPack) is pinned by tests/cards.test.js.
+// The pure half (deck, pulled) is pinned by tests/cards.test.js.
 (function (global) {
-  const MIN_GAMES = 20;
+  // Printed on the pack and the cards. nbn-api's tests/test_cards.py checks
+  // them against the server's.
   const PACK_SIZE = 8;
-  // Chance that a pack's last card is one of these. Never both in one pack.
-  const ODDS = { gold: 1 / 40, silver: 1 / 4 };
-  // Copies of each card that will ever exist, numbered. Base is unlimited.
   const RUN = { silver: 99, gold: 10 };
 
   const num = v => { const n = parseFloat(v); return Number.isFinite(n) ? n : 0; };
 
-  /** Seasons with a champion on record, oldest first. */
-  function finishedSeasons(standings) {
-    return [...new Set(standings.filter(r => r.PLAYOFF_RESULT === 'Champion').map(r => r.SEASON))].sort();
-  }
-
-  /** One season's cards, numbered from 1 by team, then by points. */
-  function checklist(rows, season) {
-    const byPlayer = new Map();
+  /** One season's cards in the server's order, by their key. `list` is
+   *  [[team, slug, traded], …]; `rows` is player_seasons.csv. The list is
+   *  frozen and the stats aren't, so a row can be missing: that card keeps its
+   *  place and shows no stats. */
+  function deck(list, rows, season) {
+    const byKey = new Map(), names = new Map();
     for (const r of rows) {
-      if (r.SEASON !== season || !r.SLUG || !/^[A-Z]{3}$/.test(r.TEAM) || num(r.G) <= 0) continue;
-      if (!byPlayer.has(r.SLUG)) byPlayer.set(r.SLUG, []);
-      byPlayer.get(r.SLUG).push(r);
+      names.set(r.SLUG, r.PLAYER);
+      if (r.SEASON === season) byKey.set(`${r.TEAM}:${r.SLUG}`, r);
     }
-    const cards = [];
-    for (const stints of byPlayer.values()) {
-      stints.sort((a, b) => num(b.G) - num(a.G) || num(b.MIN) - num(a.MIN));
-      const total = stints.reduce((s, r) => s + num(r.G), 0);
-      stints.forEach((r, i) => {
-        if (num(r.G) >= MIN_GAMES || (i === 0 && total >= MIN_GAMES)) {
-          cards.push({ slug: r.SLUG, player: r.PLAYER, season, team: r.TEAM, traded: i > 0, stats: r });
-        }
-      });
-    }
-    cards.sort((a, b) => a.team.localeCompare(b.team) || num(b.stats.PTS) - num(a.stats.PTS) || a.slug.localeCompare(b.slug));
-    cards.forEach((c, i) => { c.no = i + 1; c.of = cards.length; });
-    return cards;
+    return new Map(list.map(([team, slug, traded], i) => {
+      const key = `${team}:${slug}`;
+      return [key, { key, slug, player: names.get(slug) || slug, season, team, traded, stats: byKey.get(key) || {}, no: i + 1, of: list.length }];
+    }));
   }
 
-  function number(card, tier, rand = Math.random) {
-    card.tier = tier;
-    card.serial = 1 + Math.floor(rand() * RUN[tier]);
+  /** The cards of an opened pack, ready to draw. */
+  function pulled(set, cards) {
+    return cards.map(c => ({ ...set.get(c.card), tier: c.tier, serial: c.serial, isNew: !!c.new }));
   }
 
   /** The card on the front of a season's packs: its MVP. Null if none is on
-   *  record. `awards` is player_awards.csv. */
+   *  record. `cards` is a deck; `awards` is player_awards.csv. */
   function coverCard(cards, awards, season) {
     const mvp = awards.find(a => a.SEASON === season && a.AWARD === 'Most Valuable Player');
-    return (mvp && cards.find(c => c.slug === mvp.SLUG && !c.traded)) || null;
-  }
-
-  /** PACK_SIZE different cards; any Silver or Gold is last. */
-  function rollPack(cards, rand = Math.random) {
-    const pool = cards.slice();
-    const pack = [];
-    while (pack.length < PACK_SIZE && pool.length) {
-      pack.push({ ...pool.splice(Math.floor(rand() * pool.length), 1)[0], tier: 'base' });
-    }
-    const roll = rand();
-    const hit = pack[pack.length - 1];
-    if (hit && roll < ODDS.gold) number(hit, 'gold', rand);
-    else if (hit && roll < ODDS.gold + ODDS.silver) number(hit, 'silver', rand);
-    return pack;
+    return (mvp && [...cards.values()].find(c => c.slug === mvp.SLUG && !c.traded)) || null;
   }
 
   // ── Drawing ───────────────────────────────────────────────────────────────
@@ -89,7 +56,7 @@
 
   function label(card) {
     const serial = card.serial ? ` ${card.serial} of ${RUN[card.tier]}` : '';
-    return `${nameParts(card).join(' ').trim()}, ${card.team} ${card.season}, ${TIER[card.tier]}${serial}${card.traded ? ', Traded' : ''}`;
+    return `${nameParts(card).join(' ').trim()}, ${card.team} ${card.season}, ${TIER[card.tier]}${serial}${card.traded ? ', Traded' : ''}${card.isNew ? ', new' : ''}`;
   }
 
   function front(card) {
@@ -99,7 +66,7 @@
     return `<span class="tc-face tc-front">
       <span class="tc-art">
         <img class="tc-mark" src="${logo(card.team)}" alt="" onerror="this.remove()">
-        <img class="tc-photo" src="/api/players/${encodeURIComponent(card.slug)}/cutout?clear=1" alt="" onerror="this.remove()">
+        <img class="tc-photo" src="/api/players/${encodeURIComponent(card.slug)}/cutout?clear=1" alt="" loading="lazy" onerror="this.remove()">
       </span>
       <span class="tc-season">${global.NBN.esc(fullSeason(card.season))}</span>
       ${card.traded ? '<span class="tc-traded">Traded</span>' : ''}
@@ -138,7 +105,7 @@
    *  (`back`), or the plain cover it wears in an unopened stack (`cover`). */
   function html(card, { reverse = 'back' } = {}) {
     const hidden = reverse === 'cover';
-    return `<button type="button" class="tc tc--${card.tier}${hidden ? ' is-flipped' : ''}" data-team="${global.NBN.esc(card.team)}" aria-label="${hidden ? 'Turn over the next card' : global.NBN.esc(label(card))}">
+    return `<button type="button" class="tc tc--${card.tier}${hidden ? ' is-flipped' : ''}${card.isNew ? ' is-new' : ''}" data-team="${global.NBN.esc(card.team)}" aria-label="${hidden ? 'Turn over the next card' : global.NBN.esc(label(card))}">
       <span class="tc-inner">${front(card)}${hidden ? cover() : back(card)}</span>
     </button>`;
   }
@@ -161,5 +128,10 @@
     </button>`;
   }
 
-  global.NbnCards = Object.freeze({ MIN_GAMES, PACK_SIZE, ODDS, RUN, finishedSeasons, checklist, coverCard, rollPack, number, html, packHtml, label });
+  /** The place of a card not owned yet. */
+  function emptyHtml(card) {
+    return `<span class="tc-empty"><span>No. ${card.no}</span><b>${global.NBN.esc(nameParts(card).join(' ').trim())}</b>${card.traded ? '<span>Traded</span>' : ''}</span>`;
+  }
+
+  global.NbnCards = Object.freeze({ PACK_SIZE, RUN, deck, pulled, coverCard, html, packHtml, emptyHtml, label });
 })(typeof window !== 'undefined' ? window : globalThis);
