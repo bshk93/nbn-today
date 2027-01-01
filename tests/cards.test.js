@@ -60,6 +60,6 @@ assert.strictEqual(at([hit('gold', 1, 'BKN:a')], 1), 'base');
 assert.strictEqual(at([], 0), null);
 
 const drawn = [...pack, { ...deck.get('MIL:nobody'), tier: 'base' }].flatMap(c => [C.html(c), C.html(c, { reverse: 'cover' })])
-  .concat([...deck.values()].map(C.emptyHtml), [...deck.values()].map(c => C.slotHtml(c, null, '?a=1&b=2')), C.slotHtml(pack[1], pack[1], '?'), C.packHtml('21-22', cover), C.packHtml('21-22', null));
+  .concat([...deck.values()].map(C.emptyHtml), [...deck.values()].map(c => C.slotHtml(c, null, '?a=1&b=2')), C.slotHtml(pack[1], pack[1], '?'), C.packHtml('21-22', cover), C.packHtml('21-22', null), C.packHtml('21-22', cover, 'gold'));
 for (const h of drawn) assert(!/undefined|NaN|null/.test(h), h);
 console.log('cards: ok');

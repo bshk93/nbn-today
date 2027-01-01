@@ -112,7 +112,7 @@
 
     // ── Packs ────────────────────────────────────────────────────────────────
 
-    // The pack brought to the front: {season, id}, with no id until it is
+    // The pack brought to the front: {season, id, sure}, with no id until it is
     // claimed. Null while they are all on the rack.
     let picked = null;
     let pack = [], opened = null, at = 0, round = 0;
@@ -144,13 +144,13 @@
       const seasons = newestFirst().map(s => s.season);
       const covers = new Map(await Promise.all(seasons.map(async s => [s, await coverOf(s)])));
       if (mine !== round) return;
-      const packs = (list, off) => `<div class="pack-rack${off ? ' is-off' : ''}">${list.map(p => NbnCards.packHtml(p.season, covers.get(p.season))).join('')}</div>`;
+      const packs = (list, off) => `<div class="pack-rack${off ? ' is-off' : ''}">${list.map(p => NbnCards.packHtml(p.season, covers.get(p.season), p.sure)).join('')}</div>`;
       $('stage').hidden = true;
       $('rack').innerHTML = (saved.length ? `<h2 class="ui-section-title">Your saved packs</h2>${packs(saved)}<h2 class="ui-section-title">Today's pack</h2>` : '')
         + packs(seasons.map(season => ({ season })), !canClaim);
-      const all = [...saved.map(p => ({ season: p.season, id: p.id })), ...seasons.map(season => ({ season }))];
+      const all = [...saved.map(p => ({ season: p.season, id: p.id, sure: p.sure })), ...seasons.map(season => ({ season }))];
       $('rack').querySelectorAll('.pack').forEach((el, i) => {
-        el.setAttribute('aria-label', `${yr(all[i].season)} pack${all[i].id ? ', saved' : ''}`);
+        el.setAttribute('aria-label', `${yr(all[i].season)} pack${all[i].id ? ', saved' : ''}${all[i].sure ? `, guaranteed ${all[i].sure}` : ''}`);
         el.disabled = !all[i].id && !canClaim;
         el.onclick = () => { picked = all[i]; pickUp(el.getBoundingClientRect()); };
       });
@@ -172,10 +172,10 @@
     }
 
     async function showPicked() {
-      const mine = round, { season, id } = picked;
+      const mine = round, { season, id, sure } = picked;
       const cover = await coverOf(season);
       if (mine !== round) return;
-      $('stage').innerHTML = NbnCards.packHtml(season, cover);
+      $('stage').innerHTML = NbnCards.packHtml(season, cover, sure);
       const el = $('stage').firstElementChild;
       $('controls').innerHTML = `${info.me ? '' : '<button type="button" class="ui-btn ui-btn--primary" id="signin">Sign in to open it</button>'}
         <button type="button" class="ui-btn" id="back">All packs</button>

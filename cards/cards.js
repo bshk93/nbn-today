@@ -148,7 +148,8 @@
   }
 
   /** A sealed pack. The strip along the top is its own element, to tear off. */
-  function packHtml(season, cover) {
+  // `sure` is the tier a gift pack guarantees, if it does.
+  function packHtml(season, cover, sure) {
     return `<button type="button" class="pack" data-team="${cover ? global.NBN.esc(cover.team) : ''}" aria-label="Open a ${global.NBN.esc(fullSeason(season))} pack">
       <span class="pack-body">
         ${cover ? `<img class="pack-mark" src="${logo(cover.team)}" alt="">
@@ -156,8 +157,9 @@
         <span class="pack-brand"><img src="/cards/mark.webp" alt=""><span>NBN<small>Trading Cards</small></span></span>
         <span class="pack-plate">
           <span class="pack-season">${global.NBN.esc(fullSeason(season))}</span>
-          ${cover ? `<span class="pack-cover">${global.NBN.esc(fullName(cover))}, MVP</span>` : ''}
-          <span class="pack-odds">${PACK_SIZE} cards. Look for Silver /${RUN.silver} and Gold /${RUN.gold}</span>
+          ${sure ? `<span class="pack-cover">Guaranteed ${TIER[sure]}</span>`
+            : cover ? `<span class="pack-cover">${global.NBN.esc(fullName(cover))}, MVP</span>` : ''}
+          <span class="pack-odds">${PACK_SIZE} cards. ${sure ? `One is a ${TIER[sure]} /${RUN[sure]}` : `Look for Silver /${RUN.silver} and Gold /${RUN.gold}`}</span>
         </span>
         <span class="pack-gloss"></span><span class="pack-crimp"></span>
       </span>
