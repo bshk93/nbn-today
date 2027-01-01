@@ -17,7 +17,7 @@
   // Chance that a pack's last card is one of these. Never both in one pack.
   const ODDS = { gold: 1 / 40, silver: 1 / 4 };
   // Copies of each card that will ever exist, numbered. Base is unlimited.
-  const RUN = { silver: 500, gold: 10 };
+  const RUN = { silver: 99, gold: 10 };
 
   const num = v => { const n = parseFloat(v); return Number.isFinite(n) ? n : 0; };
 
