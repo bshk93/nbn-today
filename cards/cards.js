@@ -291,8 +291,8 @@
   /** A place on the season wall: the card's front or its silhouette, as a
    *  link. No back, so a whole season stays light to draw. */
   function slotHtml(card, owned, href) {
-    return `<a class="tc ${owned ? `tc--${owned.tier}` : 'tc--missing'}" data-team="${global.NBN.esc(card.team)}" href="${global.NBN.esc(href)}" aria-label="${global.NBN.esc(owned ? label(owned) : `${fullName(card)}, ${card.team}, not collected`)}"><span class="tc-inner">${owned ? front(owned) : missing(card)}</span></a>`;
+    return `<a class="tc ${owned ? `tc--${owned.tier}` : 'tc--missing'}" data-team="${global.NBN.esc(card.team)}" href="${global.NBN.esc(href)}" aria-label="${global.NBN.esc(owned ? label(owned) : `${fullName(card)}, ${card.team}, not collected`)}"><span class="tc-inner">${owned ? (card.moment ? momentFront : front)(owned) : missing(card)}</span></a>`;
   }
 
-  global.NbnCards = Object.freeze({ PACK_SIZE, RUN, MOMENT_RUN, deck, moments, momentMissingHtml, pulled, coverCard, html, packHtml, best, emptyHtml, slotHtml, label, fullName, nameParts });
+  global.NbnCards = Object.freeze({ PACK_SIZE, RUN, TIER, MOMENT_RUN, deck, moments, momentMissingHtml, pulled, coverCard, html, packHtml, best, emptyHtml, slotHtml, label, fullName, nameParts });
 })(typeof window !== 'undefined' ? window : globalThis);

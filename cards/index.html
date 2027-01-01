@@ -48,6 +48,7 @@
     </header>
     <nav class="ui-tabs" id="tabs" aria-label="Trading cards">
       <a class="ui-tab" data-tab="packs" href="?">Packs</a>
+      <a class="ui-tab" data-tab="feed" href="?tab=feed">Feed</a>
       <a class="ui-tab" data-tab="binder" href="?tab=binder">Binder</a>
       <a class="ui-tab" data-tab="stock" href="?tab=stock">Stock</a>
       <a class="ui-tab" data-tab="collectors" href="?tab=collectors">Collectors</a>
@@ -60,6 +61,7 @@
       <div class="rip-controls" id="controls"></div>
       <div class="rip-tray" id="tray"></div>
     </section>
+    <section id="feed" hidden></section>
     <section id="binder" hidden></section>
     <section id="stock" hidden></section>
     <section id="collectors" hidden></section>
@@ -75,7 +77,7 @@
     const $ = id => document.getElementById(id);
     const esc = NBN.esc;
     const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const TABS = ['packs', 'binder', 'stock', 'collectors', 'card'];   // a card's own page has no tab
+    const TABS = ['packs', 'feed', 'binder', 'stock', 'collectors', 'card'];   // a card's own page has no tab
     const fmt = n => n.toLocaleString('en-US');
     const yr = s => `20${s}`;
     const plural = (n, one, many = `${one}s`) => `${fmt(n)} ${n === 1 ? one : many}`;
@@ -647,6 +649,27 @@
           <div class="stock-wall">${list.map(tile).join('')}</div></section>`).join('')}`;
     }
 
+    // ── Feed ─────────────────────────────────────────────────────────────────
+
+    /** Every Silver, Gold and Moment pulled, newest first, and who pulled it. */
+    async function showFeed() {
+      const d = await api('/api/cards/feed');
+      const decksBy = new Map(await Promise.all([...new Set(d.pulls.map(p => p.season))].map(async s => [s, await deckFor(s)])));
+      const item = p => {
+        const deck = decksBy.get(p.season), moment = p.tier === 'moment';
+        const c = moment ? deck.moments.get(p.card) : deck.get(p.card);
+        if (!c) return '';
+        const copy = { ...c, tier: p.tier, serial: p.serial };
+        const href = moment ? `?${new URLSearchParams({ tab: 'binder', member: p.member, season: p.season })}` : cardLink(c, p.member);
+        return `<li class="feed-item">${NbnCards.slotHtml(c, copy, href)}
+          <div><a href="?tab=binder&amp;member=${encodeURIComponent(p.member)}"><b>${esc(p.member)}</b></a> pulled
+            <span class="is-${p.tier}">${NbnCards.TIER[p.tier]}</span> <a href="${esc(href)}">${esc(NbnCards.fullName(c) + (moment && c.title ? `, ${c.title}` : ''))}</a>
+            <small>${esc(c.team)} · ${esc(yr(p.season))} · ${p.serial} of ${fmt(moment ? NbnCards.MOMENT_RUN : d.run[p.tier])} · ${esc(nbnFormatDateTime(new Date(p.at)))}</small></div></li>`;
+      };
+      $('feed').innerHTML = d.pulls.length ? `<ul class="feed-list">${d.pulls.map(item).join('')}</ul>`
+        : '<div class="ui-empty">Nobody has pulled a Silver, Gold or Moment yet.</div>';
+    }
+
     // ── Collectors ───────────────────────────────────────────────────────────
 
     async function showCollectors() {
@@ -677,7 +700,7 @@
         if (a.dataset.tab === lit) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
       }
       try {
-        await { packs: showPack, binder: () => showBinder(q), stock: () => showStock(q), collectors: showCollectors, card: () => showCard(q) }[tab]();
+        await { packs: showPack, feed: showFeed, binder: () => showBinder(q), stock: () => showStock(q), collectors: showCollectors, card: () => showCard(q) }[tab]();
         if (mine === shown) $('loading').hidden = true;
       } catch (e) {
         if (mine === shown) failed(e);
