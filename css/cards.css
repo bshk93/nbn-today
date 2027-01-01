@@ -68,7 +68,7 @@
 .tc--gold .tc-plate { border-top-color: gold; }
 
 /* Back */
-.tc .tc-back { padding: 0.8em; background: ghostwhite; color: black; line-height: 1.2; }
+.tc .tc-back { padding: 0.8em; background: color-mix(in srgb, antiquewhite 70%, lightgray); color: black; line-height: 1.2; }
 .tc .tc-back-head { display: flex; align-items: center; justify-content: space-between; gap: 0.5em; }
 .tc-back-head img { flex: none; width: 2.8em; height: 2.8em; object-fit: contain; }
 .tc .tc-back-name { font-size: 1.5em; line-height: 1.05; font-weight: 700; text-transform: uppercase; }
