@@ -41,7 +41,15 @@ const cover = C.coverCard(deck, [{ SEASON: '21-22', AWARD: 'Most Valuable Player
 assert.strictEqual(cover.team, 'MIL');
 assert.strictEqual(C.coverCard(deck, [], '21-22'), null);
 
+// The binder shows the best copy: Gold, then Silver, then Base.
+const hit = (tier, serial, card = 'MIL:a') => ({ card, tier, serial });
+const at = (hits, n) => { const b = C.best(deck.get('MIL:a'), hits, n); return b && [b.tier, b.serial].join(' ').trim(); };
+assert.strictEqual(at([hit('silver', 40), hit('gold', 9), hit('silver', 2)], 3), 'gold 9');
+assert.strictEqual(at([hit('silver', 40), hit('silver', 2)], 0), 'silver 2');
+assert.strictEqual(at([hit('gold', 1, 'BKN:a')], 1), 'base');
+assert.strictEqual(at([], 0), null);
+
 const drawn = [...pack, { ...deck.get('MIL:nobody'), tier: 'base' }].flatMap(c => [C.html(c), C.html(c, { reverse: 'cover' })])
-  .concat([...deck.values()].map(C.emptyHtml), C.packHtml('21-22', cover), C.packHtml('21-22', null));
+  .concat([...deck.values()].map(C.emptyHtml), [...deck.values()].map(c => C.slotHtml(c, null, '?a=1&b=2')), C.slotHtml(pack[1], pack[1], '?'), C.packHtml('21-22', cover), C.packHtml('21-22', null));
 for (const h of drawn) assert(!/undefined|NaN|null/.test(h), h);
 console.log('cards: ok');

@@ -293,56 +293,63 @@
         el.innerHTML = '<div class="ui-empty">Sign in to see your binder, or pick someone on the Collectors tab.</div>';
         return;
       }
-      const on = info.seasons.some(s => s.season === q.get('season')) ? q.get('season') : newestFirst()[0].season;
-      const [b, set] = await Promise.all([api(`/api/cards/binder?member=${encodeURIComponent(who)}`), getSet(on)]);
+      const b = await api(`/api/cards/binder?member=${encodeURIComponent(who)}`);
+      const has = s => Object.keys(b.base[s.season] || {}).length;
+      // With no season asked for, the one he has the most of.
+      const on = (info.seasons.find(s => s.season === q.get('season')) || newestFirst().sort((x, y) => has(y) - has(x))[0]).season;
+      const set = await getSet(on);
       const cards = NbnCards.deck(set.cards, rows, on);
       const link = o => `?${new URLSearchParams({ tab: 'binder', member: who, season: on, ...o })}`;
       const owned = Object.values(b.base).reduce((n, s) => n + Object.keys(s).length, 0);
       const total = info.seasons.reduce((n, s) => n + s.cards, 0);
       const count = t => b.hits.filter(h => h.tier === t).length;
       const base = b.base[on] || {};
+      const hits = b.hits.filter(h => h.season === on);
       const teams = new Map();
       for (const c of cards.values()) teams.set(c.team, [...(teams.get(c.team) || []), c]);
       const team = teams.has(q.get('team')) ? q.get('team') : null;
       const mine = info.me && info.me.name === who;
 
       el.innerHTML = `
-        <div class="ui-section-head"><h2 class="ui-section-title">${mine ? 'Your binder' : `${esc(who)}'s binder`}</h2>
-          <select class="ui-select" id="binder-season" aria-label="Season">${seasonOptions(on)}</select></div>
+        <div class="ui-section-head"><h2 class="ui-section-title">${mine ? 'Your binder' : `${esc(who)}'s binder`}</h2></div>
         <div class="ui-stats">
           <div class="ui-stat"><b>${fmt(owned)}<small>of ${fmt(total)}</small></b><span>Base cards</span></div>
-          <div class="ui-stat"><b>${fmt(Object.keys(base).length)}<small>of ${fmt(cards.size)}</small></b><span>From ${esc(yr(on))}</span></div>
           <div class="ui-stat"><b>${fmt(count('silver'))}</b><span>Silver</span></div>
           <div class="ui-stat"><b>${fmt(count('gold'))}</b><span>Gold</span></div>
           <div class="ui-stat"><b>${fmt(b.opened)}</b><span>Packs opened</span></div>
         </div>
+        <nav class="binder-seasons" aria-label="Season">${newestFirst().map(s => {
+          const n = has(s);
+          return `<a href="${esc(link({ season: s.season }))}"${s.season === on ? ' aria-current="page"' : ''}><b>${esc(yr(s.season))}</b>
+            <progress max="${s.cards}" value="${n}" aria-hidden="true"></progress><small>${fmt(n)} of ${fmt(s.cards)}</small></a>`;
+        }).join('')}</nav>
         ${team ? teamPage(team, teams.get(team)) : seasonPage()}`;
-      $('binder-season').onchange = e => go(link({ season: e.target.value, ...(team && { team }) }));
+
+      function progress(t, list) {
+        const n = list.filter(c => base[c.key]).length, place = b.teams[`${on}:${t}`];
+        return `${n} of ${list.length} Base${place ? `, finished ${ordinal(place.place)}` : ''}`;
+      }
 
       function seasonPage() {
-        const hits = b.hits.filter(h => h.season === on).sort((x, y) => x.tier.localeCompare(y.tier) || y.at.localeCompare(x.at));
-        return `${hits.length ? `<h3 class="ui-section-title">Silver and Gold</h3><div class="rip-tray binder-cards">${NbnCards.pulled(cards, hits).map(c => NbnCards.html(c)).join('')}</div>` : ''}
-          <h3 class="ui-section-title">Teams</h3>
-          <div class="binder-teams">${[...teams].map(([t, list]) => {
-            const n = list.filter(c => base[c.key]).length, place = b.teams[`${on}:${t}`];
-            return `<a class="binder-team" data-team="${esc(t)}" href="${esc(link({ team: t }))}">
-              <img src="/logos/sm/logo-${esc(t.toLowerCase())}.webp" alt="" loading="lazy">
-              <span><b>${esc(teamName(t))}</b><small>${n} of ${list.length}${place ? `, finished ${ordinal(place.place)}` : ''}</small>
-              <progress max="${list.length}" value="${n}" aria-label="${esc(teamName(t))} cards"></progress></span></a>`;
-          }).join('')}</div>`;
+        return `<h2 class="binder-year">${esc(yr(on))}</h2>${[...teams].map(([t, list]) => `<section class="binder-team">
+          <a class="binder-team-head" href="${esc(link({ team: t }))}"><img src="/logos/sm/logo-${esc(t.toLowerCase())}.webp" alt="" loading="lazy">
+            <b>${esc(teamName(t))}</b><small>${progress(t, list)}</small></a>
+          <div class="binder-wall">${list.map(c => NbnCards.slotHtml(c, NbnCards.best(c, hits, base[c.key]), link({ team: t }))).join('')}</div></section>`).join('')}`;
       }
 
       function teamPage(t, list) {
-        const place = b.teams[`${on}:${t}`];
         const left = (c, tier) => set.run[tier] - (set.pulled[tier][c.key] || 0);
-        return `<div class="ui-section-head"><h3 class="ui-section-title">${esc(yr(on))} ${esc(teamName(t))}</h3>
+        const copies = c => [
+          base[c.key] && `Base${base[c.key] > 1 ? ` ×${base[c.key]}` : ''}`,
+          ...hits.filter(h => h.card === c.key).map(h => `${h.tier === 'gold' ? 'Gold' : 'Silver'} ${h.serial}/${set.run[h.tier]}`),
+        ].filter(Boolean).join(', ');
+        return `<div class="ui-section-head"><h2 class="binder-year">${esc(yr(on))} ${esc(teamName(t))}</h2>
             <a class="ui-btn ui-btn--sm" href="${esc(link({}))}">All teams</a></div>
-          ${place ? `<p class="rip-hint">Finished, ${ordinal(place.place)} to do it.</p>` : ''}
+          <p class="rip-hint">${progress(t, list)}</p>
           <div class="binder-slots">${list.map(c => {
-            const hits = NbnCards.pulled(cards, b.hits.filter(h => h.season === on && h.card === c.key));
-            const n = base[c.key] || 0;
-            return `<div class="binder-slot"><div class="binder-copies">${n ? NbnCards.html({ ...c, tier: 'base' }) : NbnCards.emptyHtml(c)}${hits.map(h => NbnCards.html(h)).join('')}</div>
-              <small>${n > 1 ? `${n} copies. ` : ''}Left in packs: ${left(c, 'silver')} Silver, ${left(c, 'gold')} Gold</small></div>`;
+            const top = NbnCards.best(c, hits, base[c.key]);
+            return `<div class="binder-slot">${top ? NbnCards.html(top) : NbnCards.emptyHtml(c)}
+              <small>${top ? `<b>${copies(c)}</b>` : ''}Left in packs: ${left(c, 'silver')} Silver, ${left(c, 'gold')} Gold</small></div>`;
           }).join('')}</div>`;
       }
     }
@@ -385,15 +392,16 @@
     }
 
     function go(href) {
+      const team = new URLSearchParams(href).get('team');
       history.pushState(null, '', href);
-      show();
+      show().then(() => { if (team) scrollTo(0, 0); });
     }
 
     document.querySelector('.page').addEventListener('click', e => {
       const a = e.target.closest('a[href^="?"]');
       if (a && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) { e.preventDefault(); return go(a.getAttribute('href')); }
       const card = e.target.closest('.tc');
-      if (card && !card.closest('.rip-stack')) card.classList.toggle('is-flipped');
+      if (card && card.matches('button') && !card.closest('.rip-stack')) card.classList.toggle('is-flipped');
     });
     addEventListener('popstate', show);
 

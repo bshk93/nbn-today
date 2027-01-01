@@ -152,26 +152,37 @@
 }
 
 /* ── Binder ─────────────────────────────────────────────────────────────── */
-.binder-cards { justify-content: flex-start; margin: 0 0 var(--space-6); }
-.binder-teams { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 0 var(--space-5); }
-.binder-team { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) 0; border-bottom: 1px solid var(--border); color: var(--text-primary); }
-.binder-team > img { width: 2.25rem; height: 2.25rem; object-fit: contain; }
-.binder-team > span { flex: 1; min-width: 0; }
-.binder-team b { display: block; }
-.binder-team small, .binder-slot > small { font-size: var(--text-xs); color: var(--text-muted); }
-.binder-team progress { display: block; width: 100%; height: 0.35rem; margin-top: var(--space-1); accent-color: var(--accent); }
+.binder-seasons { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: var(--space-2); margin: var(--space-5) 0; }
+.binder-seasons > a { padding: var(--space-3); color: var(--text-secondary); border: 1px solid var(--border); border-radius: var(--radius); text-decoration: none; }
+.binder-seasons > a:hover { border-color: var(--text-muted); }
+.binder-seasons > [aria-current] { color: var(--text-primary); background: var(--bg-subtle); border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.binder-seasons b { display: block; font-family: var(--font-display); font-size: var(--text-lg); font-weight: 700; line-height: 1.1; }
+.binder-seasons progress { display: block; width: 100%; height: 0.35rem; margin: var(--space-2) 0 var(--space-1); accent-color: var(--accent); }
+.binder-seasons small, .binder-team-head small, .binder-slot > small { font-size: var(--text-xs); color: var(--text-muted); }
+.binder-year { margin: 0; font-family: var(--font-display); font-size: var(--text-xl); font-weight: 700; line-height: 1.1; }
+.binder-team { margin-top: var(--space-5); }
+.binder-team-head { display: flex; align-items: center; gap: var(--space-2); margin-bottom: var(--space-2); color: var(--text-primary); }
+.binder-team-head img { width: 1.75rem; height: 1.75rem; object-fit: contain; }
+.binder-wall { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.binder-wall .tc { --card-w: 6.5rem; }
 .binder-slots { display: flex; flex-wrap: wrap; gap: var(--space-5) var(--space-4); }
-.binder-slot { max-width: 100%; }
-.binder-copies { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-bottom: var(--space-1); }
-.binder-slot .tc, .tc-empty { --card-w: 11rem; }
-.tc-empty {
-  display: grid; place-content: center; gap: var(--space-1); width: var(--card-w); aspect-ratio: 5 / 7; padding: var(--space-3);
-  border: 1px dashed var(--border); text-align: center; font-size: var(--text-sm); color: var(--text-muted);
-}
+.binder-slot { width: 11rem; }
+.binder-slot .tc { --card-w: 11rem; margin-bottom: var(--space-1); }
+.binder-slot > small { display: block; }
+.binder-slot > small b { display: block; color: var(--text-primary); }
+
+/* A card not owned yet: the same shape, with his photo blacked out. */
+.tc--missing { --edge: var(--border); position: relative; cursor: default; }
+a.tc--missing { cursor: pointer; }
+.tc .tc-missing { background: color-mix(in srgb, var(--text-muted) 40%, var(--bg-subtle)); color: var(--text-primary); }
+.tc--missing .tc-photo { filter: brightness(0); opacity: 0.7; }
+.tc--missing .tc-plate { background: none; border-top-color: var(--border); white-space: normal; }
+.tc .tc-name { font-size: 1.7em; line-height: 1; font-weight: 700; }
 
 @media (max-width: 480px) {
   .rip-tray .tc { --card-w: 4.9rem; }
-  .rip-tray.is-done .tc, .binder-cards .tc, .binder-slot .tc, .tc-empty { --card-w: 10rem; }
+  .rip-tray.is-done .tc, .binder-slot .tc { --card-w: 10rem; }
+  .binder-slot { width: 10rem; }
 }
 
 @media (prefers-reduced-motion: no-preference) {

@@ -5,7 +5,7 @@
 // card travels as "MIL:antetokounmpo-giannis", and its name and stats come
 // from player_seasons.csv.
 //
-// The pure half (deck, pulled) is pinned by tests/cards.test.js.
+// The pure half (deck, pulled, best) is pinned by tests/cards.test.js.
 (function (global) {
   // Printed on the pack and the cards. nbn-api's tests/test_cards.py checks
   // them against the server's.
@@ -128,10 +128,34 @@
     </button>`;
   }
 
-  /** The place of a card not owned yet. */
-  function emptyHtml(card) {
-    return `<span class="tc-empty"><span>No. ${card.no}</span><b>${global.NBN.esc(nameParts(card).join(' ').trim())}</b>${card.traded ? '<span>Traded</span>' : ''}</span>`;
+  /** The best copy of a card a member has: Gold, then Silver (lowest number
+   *  first), then Base. Null if none. `hits` are his binder's numbered cards
+   *  from the card's season; `n` is how many Base copies he has. */
+  function best(card, hits, n) {
+    const mine = hits.filter(h => h.card === card.key);
+    const hit = ['gold', 'silver'].map(t => mine.filter(h => h.tier === t).sort((a, b) => a.serial - b.serial)[0]).find(Boolean);
+    return hit ? { ...card, tier: hit.tier, serial: hit.serial } : n ? { ...card, tier: 'base' } : null;
   }
 
-  global.NbnCards = Object.freeze({ PACK_SIZE, RUN, deck, pulled, coverCard, html, packHtml, emptyHtml, label });
+  /** The place of a card not owned yet: his photo blacked out. */
+  function missing(card) {
+    return `<span class="tc-face tc-missing">
+      <span class="tc-art"><img class="tc-photo" src="/api/players/${encodeURIComponent(card.slug)}/cutout?clear=1" alt="" loading="lazy" onerror="this.remove()"></span>
+      ${card.traded ? '<span class="tc-traded">Traded</span>' : ''}
+      <span class="tc-plate"><span class="tc-first">No. ${card.no}</span><span class="tc-name">${global.NBN.esc(nameParts(card).join(' ').trim())}</span></span>
+    </span>`;
+  }
+
+  /** A card not owned yet, where a card would be. */
+  function emptyHtml(card) {
+    return `<span class="tc tc--missing">${missing(card)}</span>`;
+  }
+
+  /** A place on the season wall: the card's front or its silhouette, as a
+   *  link. No back, so a whole season stays light to draw. */
+  function slotHtml(card, owned, href) {
+    return `<a class="tc ${owned ? `tc--${owned.tier}` : 'tc--missing'}" data-team="${global.NBN.esc(card.team)}" href="${global.NBN.esc(href)}" aria-label="${global.NBN.esc(owned ? label(owned) : `${nameParts(card).join(' ').trim()}, ${card.team}, not collected`)}"><span class="tc-inner">${owned ? front(owned) : missing(card)}</span></a>`;
+  }
+
+  global.NbnCards = Object.freeze({ PACK_SIZE, RUN, deck, pulled, coverCard, html, packHtml, best, emptyHtml, slotHtml, label });
 })(typeof window !== 'undefined' ? window : globalThis);
