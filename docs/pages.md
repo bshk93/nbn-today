@@ -279,7 +279,7 @@ One page, six views: the Performances list, the Series list (`#series`), the Pla
 
 `/cards/` has three tabs, all in the URL: Packs, Binder (`?tab=binder&member=&season=&team=&show=&q=`) and Collectors. A card's own page is `?tab=card&season=&card=MIL:slug`, reached from the binder.
 
-- **The server rolls.** The page claims a pack, and the tear calls `POST /api/cards/packs/{id}/open`. That call can be repeated safely: a rip that lost its connection gets the same cards back. Never roll in the browser.
+- **The server rolls.** The Packs tab opens on a rack of every season's pack, newest first, with saved packs above it. Clicking one only brings it to the front. Tearing it claims it (`POST /api/cards/claim`) if it isn't a saved one, then calls `POST /api/cards/packs/{id}/open`. That call can be repeated safely: a rip that lost its connection gets the same cards back. Never roll in the browser.
 - **A card's numbers come from the published stats,** not the cards API. `NbnCards.deck` joins the frozen card list to `player_seasons.csv` by `TEAM:slug`, so a corrected box score corrects the card, but no card appears or disappears.
 - **Base** is a count per card. **Silver** (99) and **Gold** (10) are single numbered cards, and the team view lists each one with how many are left in packs.
 - **The binder is a wall of the whole season,** every card in its place by team. A card not owned is the player's cut-out blacked out in CSS; an owned one shows its best copy (`NbnCards.best`: Gold, Silver, Base). A card counts as collected in any version, here and on the server.

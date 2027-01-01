@@ -53,7 +53,7 @@
     </nav>
 
     <section id="packs" hidden>
-      <div class="rip-controls" id="choose"></div>
+      <div id="rack"></div>
       <div class="rip-stage" id="stage"></div>
       <p class="rip-hint" id="hint" aria-live="polite"></p>
       <div class="rip-controls" id="controls"></div>
@@ -109,12 +109,12 @@
     }
 
     const newestFirst = () => info.seasons.slice().reverse();
-    const seasonOptions = on => newestFirst().map(s => `<option value="${esc(s.season)}"${s.season === on ? ' selected' : ''}>${esc(yr(s.season))}</option>`).join('');
 
     // ── Packs ────────────────────────────────────────────────────────────────
 
-    let chosen = null;      // the sealed pack on the stage, or null for today's unclaimed one
-    let season = null;      // the season today's pack would be
+    // The pack brought to the front: {season, id}, with no id until it is
+    // claimed. Null while they are all on the rack.
+    let picked = null;
     let pack = [], opened = null, at = 0, round = 0;
 
     const hint = t => { $('hint').textContent = t; };
@@ -124,76 +124,100 @@
       round++;
       $('tray').innerHTML = '';
       $('tray').classList.remove('is-done');
+      $('rack').innerHTML = '';
       $('controls').innerHTML = '';
       $('stage').hidden = false;
       $('stage').innerHTML = '';
     }
 
-    /** The pack to open or claim next. */
+    /** Every pack on the rack, or the one picked from it. */
     async function showPack() {
       clearStage();
-      const mine = round, canClaim = !info.me || info.me.can_claim;
-      if (!sealed().includes(chosen)) chosen = canClaim ? null : sealed()[0] || null;
-      drawChoices(canClaim);
-      if (!chosen && !canClaim) {
-        $('stage').hidden = true;
-        hint('You have no packs left to open. The next one is ready at midnight Eastern.');
-        $('controls').innerHTML = '<a class="ui-btn" href="?tab=binder">See your binder</a>';
-        return;
-      }
-      const s = chosen ? chosen.season : season;
-      const cards = await deckFor(s);
+      if (picked && !(picked.id ? sealed().some(p => p.id === picked.id) : !info.me || info.me.can_claim)) picked = null;
+      await (picked ? showPicked() : showRack());
+    }
+
+    const coverOf = async s => NbnCards.coverCard(await deckFor(s), awards, s);
+
+    async function showRack() {
+      const mine = round, canClaim = !info.me || info.me.can_claim, saved = sealed();
+      const seasons = newestFirst().map(s => s.season);
+      const covers = new Map(await Promise.all(seasons.map(async s => [s, await coverOf(s)])));
       if (mine !== round) return;
-      $('stage').innerHTML = NbnCards.packHtml(s, NbnCards.coverCard(cards, awards, s));
+      const packs = (list, off) => `<div class="pack-rack${off ? ' is-off' : ''}">${list.map(p => NbnCards.packHtml(p.season, covers.get(p.season))).join('')}</div>`;
+      $('stage').hidden = true;
+      $('rack').innerHTML = (saved.length ? `<h2 class="ui-section-title">Your saved packs</h2>${packs(saved)}<h2 class="ui-section-title">Today's pack</h2>` : '')
+        + packs(seasons.map(season => ({ season })), !canClaim);
+      const all = [...saved.map(p => ({ season: p.season, id: p.id })), ...seasons.map(season => ({ season }))];
+      $('rack').querySelectorAll('.pack').forEach((el, i) => {
+        el.setAttribute('aria-label', `${yr(all[i].season)} pack${all[i].id ? ', saved' : ''}`);
+        el.disabled = !all[i].id && !canClaim;
+        el.onclick = () => { picked = all[i]; pickUp(el.getBoundingClientRect()); };
+      });
+      hint(!canClaim ? `You've had today's pack. The next one is ready at midnight Eastern.`
+        : `${info.me ? 'Pick one. You get one pack a day, from any season.' : 'Members get one pack a day, from any season.'} Silver is 1 in ${Math.round(1 / info.odds.silver)} packs, Gold 1 in ${Math.round(1 / info.odds.gold)}.`);
+    }
+
+    /** Bring the picked pack to the front, from where it sat on the rack. */
+    async function pickUp(from) {
+      await show();
+      const el = $('stage').querySelector('.pack');
+      if (!el) return;
+      $('stage').scrollIntoView({ block: 'nearest' });
+      el.focus({ preventScroll: true });
+      if (REDUCED) return;
+      const to = el.getBoundingClientRect();
+      el.animate([{ transform: `translate(${from.left + from.width / 2 - to.left - to.width / 2}px, ${from.top + from.height / 2 - to.top - to.height / 2}px) scale(${from.width / to.width})` }, {}],
+        { duration: 350, easing: 'cubic-bezier(0.3, 1.2, 0.5, 1)' });
+    }
+
+    async function showPicked() {
+      const mine = round, { season, id } = picked;
+      const cover = await coverOf(season);
+      if (mine !== round) return;
+      $('stage').innerHTML = NbnCards.packHtml(season, cover);
       const el = $('stage').firstElementChild;
-      if (chosen) {
-        hint('Drag across the pack to tear it open, or tap it.');
-        wireTear(el);
+      $('controls').innerHTML = `${info.me ? '' : '<button type="button" class="ui-btn ui-btn--primary" id="signin">Sign in to open it</button>'}
+        <button type="button" class="ui-btn" id="back">All packs</button>
+        ${info.me && !id ? '<button type="button" class="ui-btn" id="save">Save it for later</button>' : ''}`;
+      $('back').onclick = () => { picked = null; show(); };
+      if (!info.me) {
+        el.disabled = true;
+        $('signin').onclick = async () => { if (await promptForToken()) location.reload(); };
+        hint('');
         return;
       }
-      const odds = `Silver is 1 in ${Math.round(1 / info.odds.silver)} packs, Gold 1 in ${Math.round(1 / info.odds.gold)}.`;
-      el.disabled = true;
-      el.setAttribute('aria-label', `${yr(s)} pack`);
-      $('controls').innerHTML = `<button type="button" class="ui-btn ui-btn--primary" id="claim">${info.me ? `Claim this ${esc(yr(s))} pack` : 'Sign in to claim a pack'}</button>`;
-      $('claim').onclick = info.me ? claim : async () => { if (await promptForToken()) location.reload(); };
-      hint(`${info.me ? 'One pack a day, from any season.' : 'Members get one pack a day, from any season.'} ${odds}`);
+      if ($('save')) $('save').onclick = save;
+      hint(`Drag across the pack to tear it open, or tap it.${id ? '' : ' This uses your pack for today.'}`);
+      wireTear(el);
     }
 
-    function drawChoices(canClaim) {
-      const packs = sealed();
-      const tabs = (canClaim ? 1 : 0) + packs.length > 1
-        ? (canClaim ? `<button type="button" class="ui-btn ui-btn--sm" data-pack="" aria-pressed="${!chosen}">Today's pack</button>` : '')
-          + packs.map(p => `<button type="button" class="ui-btn ui-btn--sm" data-pack="${esc(p.id)}" aria-pressed="${p === chosen}">${esc(yr(p.season))}</button>`).join('')
-        : '';
-      $('choose').innerHTML = tabs + (chosen || !canClaim ? '' : `<select class="ui-select" id="season" aria-label="Season of today's pack">${seasonOptions(season)}</select>`);
-      if ($('season')) $('season').onchange = e => { season = e.target.value; show(); };
-    }
-
-    $('choose').addEventListener('click', e => {
-      const b = e.target.closest('[data-pack]');
-      if (!b) return;
-      chosen = sealed().find(p => p.id === b.dataset.pack) || null;
-      show();
-    });
-
+    /** Claim the picked season as today's pack. */
     async function claim() {
-      $('claim').disabled = true;
-      try {
-        const r = await api('/api/cards/claim', { method: 'POST', body: { season } });
-        info.me = r.me;
-        chosen = info.me.packs.find(p => p.id === r.pack.id);
-        await showPack();
-      } catch (e) {
-        // Most likely claimed in another tab: find out where things stand.
-        info = await api('/api/cards').catch(() => info);
-        await showPack().catch(() => {});
-        hint(e.message);
-      }
+      const r = await api('/api/cards/claim', { method: 'POST', body: { season: picked.season } });
+      info.me = r.me;
+      picked = { season: r.pack.season, id: r.pack.id };
+    }
+
+    // A claim that failed was most likely made in another tab: find out where
+    // things stand.
+    async function claimFailed(e) {
+      info = await api('/api/cards').catch(() => info);
+      await showPack().catch(() => {});
+      hint(e.message);
+    }
+
+    async function save() {
+      $('save').disabled = true;
+      try { await claim(); } catch (e) { return claimFailed(e); }
+      picked = null;
+      await show();
     }
 
     // The strip tears under the pointer; past 60% it goes the rest of the way.
     function wireTear(el) {
       let from = null, moved = false;
+      const shown = performance.now();   // a double-click on the rack must not open it
       const width = () => el.getBoundingClientRect().width;
       const torn = e => Math.max(0, Math.min(1, (e.clientX - from) / width()));
       el.addEventListener('pointerdown', e => { from = e.clientX; moved = false; el.setPointerCapture(e.pointerId); });
@@ -207,18 +231,22 @@
       el.addEventListener('pointerup', release);
       el.addEventListener('pointercancel', release);
       // A drag that stopped short also ends in a click; that one isn't a tap.
-      el.addEventListener('click', () => { if (!moved) openPack(el); moved = false; });
+      el.addEventListener('click', () => { if (!moved && performance.now() - shown > 500) openPack(el); moved = false; });
     }
 
     async function openPack(el) {
       if (el.classList.contains('is-open')) return;
       el.classList.add('is-open');
-      $('choose').innerHTML = '';
-      const mine = round, id = chosen.id;
+      $('controls').innerHTML = '';
+      const mine = round;
+      if (!picked.id) {
+        try { await claim(); } catch (e) { return claimFailed(e); }
+      }
+      const { season, id } = picked;
       try {
         const [r, cards] = await Promise.all([
           api(`/api/cards/packs/${encodeURIComponent(id)}/open`, { method: 'POST' }),
-          deckFor(chosen.season),
+          deckFor(season),
           new Promise(done => setTimeout(done, REDUCED ? 0 : 650)),
         ]);
         info.me = r.me;
@@ -274,6 +302,7 @@
 
     function finish() {
       round++;
+      picked = null;
       $('stage').hidden = true;
       $('tray').innerHTML = pack.map(c => NbnCards.html(c)).join('');
       $('tray').classList.add('is-done');
@@ -506,7 +535,6 @@
       awards = won;
       brackets = series;
       info = state;
-      season = newestFirst()[0].season;
       return show();
     }).catch(failed);
   </script>
