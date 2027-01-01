@@ -106,7 +106,7 @@
     <!-- Self-contained; see the script block. -->
     <div class="tet-card" id="tetris">
       <div class="tet-wrap">
-        <canvas class="tet-board" id="tet-board" tabindex="0" aria-label="Tetris board. Arrow keys move and rotate, space drops, P pauses."></canvas>
+        <canvas class="tet-board" id="tet-board" tabindex="0" aria-label="Tetris board. Arrow keys or WASD move and rotate, space drops, P pauses."></canvas>
         <div class="tet-side">
           <div class="tet-label">Next</div>
           <canvas class="tet-next" id="tet-next" aria-hidden="true"></canvas>
@@ -117,7 +117,7 @@
             <div><span class="tet-label">Best</span><b id="tet-best">0</b></div>
           </div>
           <button type="button" class="ui-btn tet-start" id="tet-start">Start</button>
-          <div class="tet-help">← → move · ↑ rotate · ↓ soft drop · space hard drop · P pause</div>
+          <div class="tet-help">← → or A D move · ↑ or W rotate · ↓ or S soft drop · space hard drop · P pause</div>
         </div>
       </div>
       <div class="tet-pad" aria-label="Touch controls">
@@ -380,10 +380,11 @@
     board.addEventListener('blur', () => { if (Date.now() - padAt > 800) pause(true); });
     document.addEventListener('visibilitychange', () => { if (document.hidden) pause(true); });
 
-    const KEYS = { ArrowLeft: 'left', ArrowRight: 'right', ArrowDown: 'down', ArrowUp: 'rotate', ' ': 'drop', x: 'rotate', X: 'rotate' };
+    const KEYS = { ArrowLeft: 'left', ArrowRight: 'right', ArrowDown: 'down', ArrowUp: 'rotate', ' ': 'drop', a: 'left', d: 'right', s: 'down', w: 'rotate', x: 'rotate' };
     board.addEventListener('keydown', e => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;  // Ctrl+W, Ctrl+S and the like stay the browser's
       if (e.key === 'p' || e.key === 'P' || e.key === 'Escape') { if (state === 'play' || state === 'pause') { e.preventDefault(); pause(state === 'play'); } return; }
-      const a = KEYS[e.key];
+      const a = KEYS[e.key] || KEYS[e.key.toLowerCase()];
       if (!a) return;
       e.preventDefault();
       if (state === 'pause') pause(false);

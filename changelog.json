@@ -1,4 +1,5 @@
 [
+  { "version": "0.27.114", "date": "2027-01-01", "changes": ["Tetris: you can play with WASD as well as the arrow keys. A and D move, W rotates, S soft drops."] },
   { "version": "0.27.113", "date": "2027-01-01", "changes": ["Trading Cards: show off a card in Discord with /card. Start typing a player and it offers the cards in your own binder; pick one and the bot posts the card, front and back, exactly as it looks on the site."] },
   { "version": "0.27.112", "date": "2027-01-01", "changes": ["Trading Cards: a new Feed tab lists every Silver, Gold and Moment pulled, newest first, with who pulled it, the serial number and when."] },
   { "version": "0.27.111", "date": "2027-01-01", "changes": ["Trading Cards: your binder has a Showcase of up to 5 cards you own, shown big at the top for anyone who opens it. Add a card from its own page (pick which copy: Base, Silver or Gold) or a Moment from your Moments shelf, and reorder or remove them from the binder."] },
