@@ -277,7 +277,7 @@ a.tc--missing { cursor: pointer; }
 .tc .tc-mo-stat { position: absolute; left: 0.75em; bottom: 3.75em; max-width: 58%; text-transform: uppercase; text-shadow: 0 0.08em 0.4em color-mix(in srgb, black 70%, transparent); }
 .tc .tc-mo-big { display: flex; align-items: baseline; gap: 0.15em; line-height: 0.85; }
 .tc-mo-big b { font-size: 4.6em; font-weight: 800; letter-spacing: -0.03em; }
-.tc-mo-big i { font-size: 1.6em; font-style: normal; font-weight: 700; color: var(--team-accent); }
+.tc-mo-big i { font-size: 1.6em; font-style: normal; font-weight: 700; color: var(--team-accent); text-shadow: 0 0 0.15em black, 0 0.05em 0.4em black; }
 [data-team="UTA"] .tc-mo-big i, [data-team="SAS"] .tc-mo-big i { color: white; }
 .tc .tc-mo-rest { display: flex; gap: 0.7em; margin-top: 0.3em; font-size: 0.95em; font-weight: 600; }
 .tc-mo-rest b { font-size: 1.25em; }
