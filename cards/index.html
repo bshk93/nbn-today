@@ -65,7 +65,7 @@
     const sets = new Map();   // season → its checklist
     // Test control: ?hit=silver or ?hit=gold makes every pack hold one.
     const forced = new URLSearchParams(location.search).get('hit');
-    let rows = [], pack = [], at = 0, round = 0;
+    let rows = [], awards = [], pack = [], at = 0, round = 0;
 
     const season = () => $('season').value;
     const hint = t => { $('hint').textContent = t; };
@@ -79,18 +79,13 @@
       round++;
       pack = NbnCards.rollPack(setFor(season()));
       const last = pack[pack.length - 1];
-      if (forced === 'silver' || forced === 'gold') {
-        last.tier = forced;
-        last.serial = forced === 'gold' ? last.serial || 1 + Math.floor(Math.random() * NbnCards.GOLD_RUN) : undefined;
-      }
+      if (forced === 'silver' || forced === 'gold') NbnCards.number(last, forced);
       at = 0;
       $('tray').innerHTML = '';
       $('tray').classList.remove('is-done');
       $('controls').innerHTML = '';
       $('stage').hidden = false;
-      $('stage').innerHTML = `<button type="button" class="pack" aria-label="Open a 20${esc(season())} pack">
-        <span class="pack-body"><img src="/cards/mark.webp" alt=""><span class="pack-season">20${esc(season())}</span><span class="pack-sub">${NbnCards.PACK_SIZE} cards</span></span>
-        <span class="pack-strip"></span></button>`;
+      $('stage').innerHTML = NbnCards.packHtml(season(), NbnCards.coverCard(setFor(season()), awards, season()));
       hint('Drag across the pack to tear it open, or tap it. Test packs: nothing is saved.');
       wireTear($('stage').firstElementChild);
     }
@@ -179,8 +174,9 @@
       if (!r.ok) throw new Error(`${url}: ${r.status}`);
       return NBN.parseCSV(await r.text());
     };
-    Promise.all([csv('/players/player_seasons.csv'), csv('/standings/standings-history.csv')]).then(([players, standings]) => {
+    Promise.all([csv('/players/player_seasons.csv'), csv('/standings/standings-history.csv'), csv('/players/player_awards.csv')]).then(([players, standings, won]) => {
       rows = players;
+      awards = won;
       $('season').innerHTML = NbnCards.finishedSeasons(standings).reverse().map(s => `<option value="${esc(s)}">20${esc(s)}</option>`).join('');
       newPack();
     }).catch(() => { $('stage').innerHTML = '<div class="ui-empty">The cards could not be loaded. Try again in a minute.</div>'; });

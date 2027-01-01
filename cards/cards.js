@@ -16,7 +16,8 @@
   const PACK_SIZE = 8;
   // Chance that a pack's last card is one of these. Never both in one pack.
   const ODDS = { gold: 1 / 40, silver: 1 / 4 };
-  const GOLD_RUN = 10;   // copies of each Gold, numbered
+  // Copies of each card that will ever exist, numbered. Base is unlimited.
+  const RUN = { silver: 500, gold: 10 };
 
   const num = v => { const n = parseFloat(v); return Number.isFinite(n) ? n : 0; };
 
@@ -48,6 +49,18 @@
     return cards;
   }
 
+  function number(card, tier, rand = Math.random) {
+    card.tier = tier;
+    card.serial = 1 + Math.floor(rand() * RUN[tier]);
+  }
+
+  /** The card on the front of a season's packs: its MVP. Null if none is on
+   *  record. `awards` is player_awards.csv. */
+  function coverCard(cards, awards, season) {
+    const mvp = awards.find(a => a.SEASON === season && a.AWARD === 'Most Valuable Player');
+    return (mvp && cards.find(c => c.slug === mvp.SLUG && !c.traded)) || null;
+  }
+
   /** PACK_SIZE different cards; any Silver or Gold is last. */
   function rollPack(cards, rand = Math.random) {
     const pool = cards.slice();
@@ -57,12 +70,8 @@
     }
     const roll = rand();
     const hit = pack[pack.length - 1];
-    if (hit && roll < ODDS.gold) {
-      hit.tier = 'gold';
-      hit.serial = 1 + Math.floor(rand() * GOLD_RUN);
-    } else if (hit && roll < ODDS.gold + ODDS.silver) {
-      hit.tier = 'silver';
-    }
+    if (hit && roll < ODDS.gold) number(hit, 'gold', rand);
+    else if (hit && roll < ODDS.gold + ODDS.silver) number(hit, 'silver', rand);
     return pack;
   }
 
@@ -79,7 +88,7 @@
   }
 
   function label(card) {
-    const serial = card.serial ? ` ${card.serial} of ${GOLD_RUN}` : '';
+    const serial = card.serial ? ` ${card.serial} of ${RUN[card.tier]}` : '';
     return `${nameParts(card).join(' ').trim()}, ${card.team} ${card.season}, ${TIER[card.tier]}${serial}${card.traded ? ', Traded' : ''}`;
   }
 
@@ -94,7 +103,7 @@
       </span>
       <span class="tc-season">${global.NBN.esc(fullSeason(card.season))}</span>
       ${card.traded ? '<span class="tc-traded">Traded</span>' : ''}
-      ${card.serial ? `<span class="tc-serial">${card.serial}/${GOLD_RUN}</span>` : ''}
+      ${card.serial ? `<span class="tc-serial">${card.serial}/${RUN[card.tier]}</span>` : ''}
       <span class="tc-plate">
         <span class="tc-first">${global.NBN.esc(first)}</span>
         <span class="tc-last" style="--fit:${fit}">${global.NBN.esc(last)}</span>
@@ -119,7 +128,7 @@
         ${row('FG%', pct('FGM', 'FGA'))}${row('3P%', pct('3PM', '3PA'))}${row('FT%', pct('FTM', 'FTA'))}
       </span>
       <span class="tc-high">Season high: ${num(s.HIGH_P)} points</span>
-      <span class="tc-back-foot"><span>${TIER[card.tier]}${card.serial ? ` ${card.serial}/${GOLD_RUN}` : ''}</span><span>${card.no} of ${card.of}</span></span>
+      <span class="tc-back-foot"><span>${TIER[card.tier]}${card.serial ? ` ${card.serial}/${RUN[card.tier]}` : ''}</span><span>${card.no} of ${card.of}</span></span>
     </span>`;
   }
 
@@ -134,5 +143,23 @@
     </button>`;
   }
 
-  global.NbnCards = Object.freeze({ MIN_GAMES, PACK_SIZE, ODDS, GOLD_RUN, finishedSeasons, checklist, rollPack, html, label });
+  /** A sealed pack. The strip along the top is its own element, to tear off. */
+  function packHtml(season, cover) {
+    return `<button type="button" class="pack" data-team="${cover ? global.NBN.esc(cover.team) : ''}" aria-label="Open a ${global.NBN.esc(fullSeason(season))} pack">
+      <span class="pack-body">
+        ${cover ? `<img class="pack-mark" src="${logo(cover.team)}" alt="">
+        <img class="pack-photo" src="/api/players/${encodeURIComponent(cover.slug)}/cutout?clear=1" alt="" onerror="this.remove()">` : ''}
+        <span class="pack-brand"><img src="/cards/mark.webp" alt=""><span>NBN<small>Trading Cards</small></span></span>
+        <span class="pack-plate">
+          <span class="pack-season">${global.NBN.esc(fullSeason(season))}</span>
+          ${cover ? `<span class="pack-cover">${global.NBN.esc(nameParts(cover).join(' ').trim())}, MVP</span>` : ''}
+          <span class="pack-odds">${PACK_SIZE} cards. Look for Silver /${RUN.silver} and Gold /${RUN.gold}</span>
+        </span>
+        <span class="pack-gloss"></span><span class="pack-crimp"></span>
+      </span>
+      <span class="pack-strip"><span class="pack-gloss"></span><span class="pack-crimp"></span></span>
+    </button>`;
+  }
+
+  global.NbnCards = Object.freeze({ MIN_GAMES, PACK_SIZE, ODDS, RUN, finishedSeasons, checklist, coverCard, rollPack, number, html, packHtml, label });
 })(typeof window !== 'undefined' ? window : globalThis);

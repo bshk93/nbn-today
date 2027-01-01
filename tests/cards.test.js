@@ -38,7 +38,8 @@ for (let i = 0; i < N; i++) {
   assert(pack.slice(0, -1).every(c => c.tier === 'base'));
   const hit = pack[pack.length - 1];
   seen[hit.tier]++;
-  assert.strictEqual(hit.tier === 'gold', hit.serial >= 1 && hit.serial <= C.GOLD_RUN);
+  if (hit.tier === 'base') assert.strictEqual(hit.serial, undefined);
+  else assert(hit.serial >= 1 && hit.serial <= C.RUN[hit.tier]);
 }
 assert(Math.abs(seen.silver / N - 1 / 4) < 0.02, `silver ${seen.silver / N}`);
 assert(Math.abs(seen.gold / N - 1 / 40) < 0.008, `gold ${seen.gold / N}`);
@@ -47,4 +48,7 @@ assert(set.every(c => !c.tier), 'rolling must not mark the checklist');
 assert.deepStrictEqual(Array.from(C.finishedSeasons([
   { SEASON: '21-22', PLAYOFF_RESULT: 'Champion' }, { SEASON: '20-21', PLAYOFF_RESULT: 'Champion' }, { SEASON: '26-27', PLAYOFF_RESULT: '' },
 ])), ['20-21', '21-22']);
+const two = C.checklist([row('a', 'BKN', 25), row('a', 'MIL', 40)], '21-22');
+assert.strictEqual(C.coverCard(two, [{ SEASON: '21-22', AWARD: 'Most Valuable Player', SLUG: 'a' }], '21-22').team, 'MIL');
+assert.strictEqual(C.coverCard(two, [], '21-22'), null);
 console.log('cards: ok');
