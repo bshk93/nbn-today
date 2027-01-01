@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <script src="/nbn-data.js"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="/css/shared.css">
+  <link rel="stylesheet" href="/css/cards.css">
+  <title>NBN | Card</title>
+  <!-- NBN:og -->
+  <meta name="description" content="One NBN trading card, front and back, drawn for the Discord /card command.">
+  <meta name="robots" content="noindex">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="NBN">
+  <meta property="og:title" content="NBN | Card">
+  <meta property="og:description" content="One NBN trading card, front and back, drawn for the Discord /card command.">
+  <meta property="og:url" content="https://nbn.today/cards/render/">
+  <meta property="og:image" content="https://nbn.today/og-default.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Nothing But Net — fantasy basketball GM simulation league">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#0d0e11">
+  <link rel="icon" href="/icons/favicon.png">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <link rel="manifest" href="/site.webmanifest">
+  <!-- /NBN:og -->
+  <style>
+    /* One card, front and back, for the API to screenshot for Discord's /card
+       (nbn-api/routers/card_image.py). The window it opens is exactly this
+       page: a card is 320 x 448 px, a Moment 448 x 320, with 16 px round the
+       edge and 24 px between. Change a size here and SIZES there together. */
+    html, body { margin: 0; background: transparent; overflow: hidden; }
+    .render { position: fixed; inset: 0; display: flex; align-items: flex-start; gap: 24px; padding: 16px; }
+    .render .tc { --card-w: 20rem; cursor: default; }
+  </style>
+</head>
+<body>
+  <div class="render" id="render"></div>
+
+  <script src="/names.js"></script>
+  <script src="/cards/cards.js"></script>
+  <script>
+    (async () => {
+      const q = new URLSearchParams(location.search);
+      const season = q.get('season') || '', key = q.get('card') || '', tier = q.get('tier') || 'base';
+      const get = async url => {
+        const r = await fetch(url);
+        if (!r.ok) throw new Error(`${url}: ${r.status}`);
+        return url.endsWith('.csv') ? NBN.parseCSV(await r.text()) : r.json();
+      };
+      const [set, rows, awards, brackets] = await Promise.all([get(`/api/cards/sets/${encodeURIComponent(season)}`),
+        get('/players/player_seasons.csv'), get('/players/player_awards.csv'), get('/standings/playoff-brackets.csv').catch(() => [])]);
+      const deck = NbnCards.deck(set.cards, rows, season, awards, brackets);
+      const card = tier === 'moment' ? NbnCards.moments(set.moments, deck, season).get(key) : deck.get(key);
+      if (!card) throw new Error('No such card');
+      const copy = { ...card, tier, serial: tier === 'base' ? undefined : +q.get('serial') };
+      const box = document.getElementById('render');
+      box.innerHTML = NbnCards.html(copy) + NbnCards.html(copy);
+      box.lastElementChild.classList.add('is-flipped');
+    })().catch(e => { document.body.textContent = e.message; });
+  </script>
+</body>
+</html>
