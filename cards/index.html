@@ -121,6 +121,10 @@
 
     const hint = t => { $('hint').textContent = t; };
     const sealed = () => (info.me ? info.me.packs : []);
+    const canClaim = () => !info.me || info.me.can_claim;
+    // Bought packs only come after today's free one.
+    const canBuy = () => !!info.me && !info.me.can_claim && info.me.can_buy > 0;
+    const nby = n => `NB¥${Math.round(n).toLocaleString()}`;
 
     function clearStage() {
       round++;
@@ -135,28 +139,29 @@
     /** Every pack on the rack, or the one picked from it. */
     async function showPack() {
       clearStage();
-      if (picked && !(picked.id ? sealed().some(p => p.id === picked.id) : !info.me || info.me.can_claim)) picked = null;
+      if (picked && !(picked.id ? sealed().some(p => p.id === picked.id) : canClaim() || canBuy())) picked = null;
       await (picked ? showPicked() : showRack());
     }
 
     const coverOf = async s => NbnCards.coverCard(await deckFor(s), awards, s);
 
     async function showRack() {
-      const mine = round, canClaim = !info.me || info.me.can_claim, saved = sealed();
+      const mine = round, free = canClaim(), buy = canBuy(), saved = sealed();
       const seasons = newestFirst().map(s => s.season);
       const covers = new Map(await Promise.all(seasons.map(async s => [s, await coverOf(s)])));
       if (mine !== round) return;
       const packs = (list, off) => `<div class="pack-rack${off ? ' is-off' : ''}">${list.map(p => NbnCards.packHtml(p.season, covers.get(p.season), p.sure)).join('')}</div>`;
       $('stage').hidden = true;
-      $('rack').innerHTML = (saved.length ? `<h2 class="ui-section-title">Your saved packs</h2>${packs(saved)}<h2 class="ui-section-title">Today's pack</h2>` : '')
-        + packs(seasons.map(season => ({ season })), !canClaim);
+      $('rack').innerHTML = (saved.length ? `<h2 class="ui-section-title">Your saved packs</h2>${packs(saved)}<h2 class="ui-section-title">${free || !buy ? "Today's pack" : 'Buy a pack'}</h2>` : '')
+        + packs(seasons.map(season => ({ season })), !free && !buy);
       const all = [...saved.map(p => ({ season: p.season, id: p.id, sure: p.sure })), ...seasons.map(season => ({ season }))];
       $('rack').querySelectorAll('.pack').forEach((el, i) => {
         el.setAttribute('aria-label', `${yr(all[i].season)} pack${all[i].id ? ', saved' : ''}${all[i].sure ? `, guaranteed ${all[i].sure}` : ''}`);
-        el.disabled = !all[i].id && !canClaim;
+        el.disabled = !all[i].id && !free && !buy;
         el.onclick = () => { picked = all[i]; pickUp(el.getBoundingClientRect()); };
       });
-      hint(!canClaim ? `You've had today's pack. The next one is ready at midnight Eastern.`
+      hint(buy ? `You've had today's free pack. You can buy ${info.me.can_buy} more today at ${nby(info.price)} each. You have ${nby(info.me.nbyen)}.`
+        : !free ? `You've had today's pack${info.me.can_buy ? '' : ` and bought ${info.buy_limit} more`}. The next one is ready at midnight Eastern.`
         : `${info.me ? 'Pick one. You get one pack a day, from any season.' : 'Members get one pack a day, from any season.'} Silver is 1 in ${Math.round(1 / info.odds.silver)} packs, Gold 1 in ${Math.round(1 / info.odds.gold)}.`);
     }
 
@@ -181,7 +186,7 @@
       const el = $('stage').firstElementChild;
       $('controls').innerHTML = `${info.me ? '' : '<button type="button" class="ui-btn ui-btn--primary" id="signin">Sign in to open it</button>'}
         <button type="button" class="ui-btn" id="back">All packs</button>
-        ${info.me && !id ? '<button type="button" class="ui-btn" id="save">Save it for later</button>' : ''}`;
+        ${info.me && !id && canClaim() ? '<button type="button" class="ui-btn" id="save">Save it for later</button>' : ''}`;
       $('back').onclick = () => { picked = null; show(); };
       if (!info.me) {
         el.disabled = true;
@@ -189,9 +194,31 @@
         hint('');
         return;
       }
+      if (!id && !canClaim()) return showBuy(el);
       if ($('save')) $('save').onclick = save;
       hint(`Drag across the pack to tear it open, or tap it.${id ? '' : ' This uses your pack for today.'}`);
       wireTear(el);
+    }
+
+    /** A pack past the free one: bought with a button, never by tearing it. */
+    function showBuy(el) {
+      el.disabled = true;
+      const short = info.me.nbyen < info.price;
+      $('controls').insertAdjacentHTML('afterbegin', `<button type="button" class="ui-btn ui-btn--primary" id="buy"${short ? ' disabled' : ''}>Buy it for ${nby(info.price)}</button>`);
+      $('buy').onclick = buy;
+      hint(short ? `A pack is ${nby(info.price)} and you have ${nby(info.me.nbyen)}.`
+        : `You have ${nby(info.me.nbyen)}. You can buy ${info.me.can_buy} more today.`);
+    }
+
+    async function buy() {
+      $('buy').disabled = true;
+      let r;
+      try {
+        r = await api('/api/cards/buy', { method: 'POST', body: { season: picked.season } });
+      } catch (e) { return claimFailed(e); }
+      info.me = r.me;
+      picked = { season: r.pack.season, id: r.pack.id };
+      await show();
     }
 
     /** Claim the picked season as today's pack. */
@@ -308,7 +335,7 @@
       $('stage').hidden = true;
       $('tray').innerHTML = pack.map(c => NbnCards.html(c)).join('');
       $('tray').classList.add('is-done');
-      const more = sealed().length || info.me.can_claim;
+      const more = sealed().length || canClaim() || canBuy();
       $('controls').innerHTML = `${more ? '<button type="button" class="ui-btn ui-btn--primary" id="again">Next pack</button>' : ''}
         <a class="ui-btn" href="?tab=binder&amp;season=${encodeURIComponent(opened.season)}">See your binder</a>`;
       if (more) $('again').onclick = show;

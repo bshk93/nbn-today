@@ -1,4 +1,5 @@
 [
+  { "version": "0.27.109", "date": "2027-01-01", "changes": ["Trading Cards: after your free pack each day, you can buy up to 2 more for NB¥500 each, from any season. A bought pack is the same as a free one and keeps until you open it."] },
   { "version": "0.27.108", "date": "2027-01-01", "changes": ["Trading Cards: Moments are in packs. One pack in 250 has one: a card for one big game, built around a still from the stream, numbered to 10. The first three are Stephen Curry's 80 and Paul George's 64 in the Finals in 2020-21 packs, and Kevin Durant's 73 in 2025-26 packs. Your binder shows each season's Moments at the top."] },
   { "version": "0.27.107", "date": "2027-01-01", "changes": ["Trading Cards: Collectors has a Moments column, ready for Moments: rare cards, one pack in 250, for one big game, built around a still from the stream."] },
   { "version": "0.27.106", "date": "2027-01-01", "changes": ["Trading Cards: gift packs. One sits with your saved packs until you open it, and a pack with a guaranteed Silver or Gold says so on the front."] },

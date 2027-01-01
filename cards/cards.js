@@ -14,6 +14,8 @@
   // Printed on the pack and the cards. nbn-api's tests/test_cards.py checks
   // them against the server's.
   const PACK_SIZE = 8;
+  const PACK_PRICE = 500;
+  const BUY_LIMIT = 2;
   const RUN = { silver: 99, gold: 10 };
   const MOMENT_RUN = 10;
 
