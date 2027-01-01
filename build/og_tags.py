@@ -84,8 +84,9 @@ PAGES = {
  '/champions/': (None, 'Every NBN champion, finals matchup and title run.'),
  '/changelog/': (None, 'What changed on nbn.today, release by release.'),
  '/compare/': (None, 'Put any two NBN players side by side, career or season.'),
- '/committees/': (None, 'The five NBN committees — who runs what, which roles sit on each, and the dashboard each one works from.'),
+ '/committees/': (None, 'The NBN committees — who runs what, which roles sit on each, and the dashboard each one works from.'),
  '/committees/pdc/': (None, 'The Player Decision Committee dashboard — free-agency review, ballots and rulings.'),
+ '/committees/recruiting/': (None, 'The recruiting committee dashboard — applications sent in from the join page.'),
  '/committees/rosters/': (None, 'The rosters committee dashboard — who is out of compliance with the rulebook, which draft picks need a ruling, and which player records are incomplete.'),
  '/committees/stats/': (None, 'The stats committee dashboard — each day\'s games, their box score screenshots, and which still need entering.'),
  '/committees/stream/': (None, 'The streamer dashboard — claim games to broadcast and enter team coaching settings into the game.'),
@@ -168,7 +169,7 @@ for _d in sorted((ROOT / 'awards').glob('[0-9][0-9]-[0-9][0-9]')):
 # Member tools and forms: nothing a searcher wants, so they stay out of results.
 NOINDEX = {
     '/404.html', '/backlog/', '/boxscores/submit/', '/committees/', '/committees/pdc/',
-    '/committees/rosters/', '/committees/stats/', '/committees/stream/', '/committees/trc/',
+    '/committees/recruiting/', '/committees/rosters/', '/committees/stats/', '/committees/stream/', '/committees/trc/',
     '/draft/pick/', '/inbox/', '/news/new/', '/proposals/new/', '/teams/notifications/',
     '/transactions/',
 } | {u for u in PAGES if re.match(r'^/awards/[^/]+/vote/$', u)}

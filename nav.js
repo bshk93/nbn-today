@@ -1877,6 +1877,8 @@ const NAV_SECTIONS = [
     // The same roles the dashboard's own boot gate admits; anyone else is sent home.
     { title: 'Player Decision Committee (PDC) — free agency & extensions', short: 'PDC', href: '/committees/pdc/', icon: 'ballot',
       roles: ['fac', 'fac_head', 'agent', 'poext', 'poext_head'] },
+    { title: 'Recruiting Committee — join applications', short: 'Recruiting', href: '/committees/recruiting/', icon: 'person-plus',
+      roles: ['recruiter'] },
     { title: 'Stats Committee — build health & missing box scores', short: 'Stats', href: '/committees/stats/', icon: 'folder-chart' },
     { title: 'Stream Committee — claim games & coaching settings', short: 'Stream', href: '/committees/stream/', icon: 'camera',
       roles: ['streamer'] },

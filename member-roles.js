@@ -28,6 +28,8 @@
       desc: 'Ticks off ratings changes once they are in the 2K roster file.' },
     { id: 'stats', title: 'Stats', roles: ['stats'],
       desc: 'Triggers a stats build and logs NBNFL games.' },
+    { id: 'recruiter', title: 'Recruiting', roles: ['recruiter'],
+      desc: 'Reads applications from the join form.' },
     { id: 'curator', title: 'Curators', roles: ['curator'],
       desc: 'Edits player bios and reviews news articles.' },
     { id: 'bookie', title: 'Bookies', roles: ['bookie'],
@@ -38,7 +40,7 @@
     admin: 'Admin', bod: 'Board', rosters: 'Rosters', curator: 'Curator',
     stats: 'Stats', bookie: 'Bookie', updates: 'Updates', streamer: 'Streamer',
     fac: 'PDC FA', fac_head: 'PDC FA head', agent: 'Agent',
-    poext: 'PDC Ext', poext_head: 'PDC Ext head', trc: 'TRC', trc_head: 'TRC head',
+    poext: 'PDC Ext', poext_head: 'PDC Ext head', trc: 'TRC', trc_head: 'TRC head', recruiter: 'Recruiter',
   };
 
   const IMPLIES = {

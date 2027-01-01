@@ -21,12 +21,12 @@
   <link rel="stylesheet" href="/css/shared.css">
   <title>NBN | Committees</title>
   <!-- NBN:og -->
-  <meta name="description" content="The five NBN committees — who runs what, which roles sit on each, and the dashboard each one works from.">
+  <meta name="description" content="The NBN committees — who runs what, which roles sit on each, and the dashboard each one works from.">
   <meta name="robots" content="noindex">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="NBN">
   <meta property="og:title" content="NBN | Committees">
-  <meta property="og:description" content="The five NBN committees — who runs what, which roles sit on each, and the dashboard each one works from.">
+  <meta property="og:description" content="The NBN committees — who runs what, which roles sit on each, and the dashboard each one works from.">
   <meta property="og:url" content="https://nbn.today/committees/">
   <meta property="og:image" content="https://nbn.today/og-default.png">
   <meta property="og:image:width" content="1200">
@@ -93,12 +93,14 @@
       about: 'Enters every box score. All the standings, leaders and player pages are built from them.' },
     { key: 'updates', name: 'Updates', href: '/ratings-changes/', roles: ['updates'],
       about: 'Copies real 2K ratings changes into the league’s own roster file, and ticks each one off when it’s in.' },
+    { key: 'recruiting', name: 'Recruiting', href: '/committees/recruiting/', roles: ['recruiter'],
+      about: 'Finds new members. Reads each application from the join page and reaches out on Discord.' },
   ];
 
   const esc = NBN.esc;
   // "Head" and "Members" read better than a role code; only the PDC has more
   // than one group, so its rows keep their names.
-  const WHO = { rosters: 'Members', trc_head: 'Head', trc: 'Members', streamer: 'Streamers', stats: 'Members', updates: 'Members',
+  const WHO = { rosters: 'Members', trc_head: 'Head', trc: 'Members', streamer: 'Streamers', stats: 'Members', updates: 'Members', recruiter: 'Members',
     fac_head: 'Free agency heads', fac: 'Free agency', poext_head: 'Extensions head', poext: 'Extensions', agent: 'Agents' };
 
   document.getElementById('cards').innerHTML = COMMITTEES.map(c => `<section class="cmte">

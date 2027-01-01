@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <!-- NBN:preload (build/head_preloads.py) -->
+  <link rel="preload" href="/css/theme.css" as="style" data-nbn-preload>
+  <link rel="preload" href="/css/nav-chrome.css" as="style" data-nbn-preload>
+  <link rel="preload" href="/css/fonts.css" as="style" data-nbn-preload>
+  <link rel="preload" href="/css/dialogs.css" as="style" data-nbn-preload>
+  <link rel="preload" href="/css/components.css" as="style" data-nbn-preload>
+  <link rel="preload" href="/css/sidebar.css" as="style" data-nbn-preload>
+  <link rel="preload" href="/css/team-colors.css" as="style" data-nbn-preload>
+  <link rel="preload" href="/css/ui-icons.css" as="style" data-nbn-preload>
+  <link rel="preload" href="/fonts/InterVariable.subset.woff2" as="font" type="font/woff2" crossorigin data-nbn-preload>
+  <link rel="preload" href="/fonts/BarlowCondensed-700-latin.woff2" as="font" type="font/woff2" crossorigin data-nbn-preload>
+  <link rel="preload" href="/fonts/BarlowCondensed-600-latin.woff2" as="font" type="font/woff2" crossorigin data-nbn-preload>
+  <!-- /NBN:preload -->
+  <script src="/theme-boot.js"></script>
+  <script src="/nbn-data.js"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="/css/shared.css">
+  <title>NBN | Recruiting</title>
+  <!-- NBN:og -->
+  <meta name="description" content="The recruiting committee dashboard — applications sent in from the join page.">
+  <meta name="robots" content="noindex">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="NBN">
+  <meta property="og:title" content="NBN | Recruiting">
+  <meta property="og:description" content="The recruiting committee dashboard — applications sent in from the join page.">
+  <meta property="og:url" content="https://nbn.today/committees/recruiting/">
+  <meta property="og:image" content="https://nbn.today/og-default.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Nothing But Net — fantasy basketball GM simulation league">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#0d0e11">
+  <link rel="icon" href="/icons/favicon.png">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <link rel="manifest" href="/site.webmanifest">
+  <!-- /NBN:og -->
+  <style>
+    .gate { max-width: 30rem; margin: var(--space-6) auto; text-align: center; }
+    .gate p { margin: var(--space-3) 0; font-size: var(--text-base); line-height: 1.55; color: var(--text-secondary); }
+    .app { padding: var(--space-4) 0 var(--space-5); border-top: 2px solid var(--text-primary); }
+    .app-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-2) var(--space-4); }
+    .app-head .ui-section-title { margin-bottom: 0; text-transform: none; overflow-wrap: anywhere; }
+    .app-date { font-size: var(--text-sm); color: var(--text-muted); }
+    .app-flags { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-2); }
+    .app dl { display: grid; grid-template-columns: 9rem minmax(0, 1fr); gap: var(--space-2) var(--space-4); margin-top: var(--space-3); font-size: var(--text-base); line-height: 1.55; }
+    .app dt { color: var(--text-muted); }
+    .app dd { color: var(--text-primary); white-space: pre-wrap; overflow-wrap: anywhere; }
+    @media (max-width: 600px) { .app dl { grid-template-columns: 1fr; gap: 0; } .app dd { margin-bottom: var(--space-3); } }
+  </style>
+</head>
+<body data-mine-off>
+  <div class="page ui-page">
+    <nav class="nav"></nav>
+
+    <header class="ui-header">
+      <div>
+        <h1 class="ui-title">Recruiting Committee</h1>
+      </div>
+    </header>
+
+    <div id="content"><p class="ui-loading">Loading…</p></div>
+  </div>
+
+  <script src="/nav.js"></script>
+  <script>
+  const esc = NBN.esc;
+  const content = document.getElementById('content');
+
+  // The join form's checkbox values, shortened from its own labels.
+  const BACKGROUND = { 'gm-league': 'Similar GM league', '2k': '2K MyLeague/MyGM', scouting: 'Prospect scouting',
+    stathead: 'Stathead', fan: 'NBA fan' };
+
+  // nbn-api's post_join flags, "kind" or "kind:detail", in words.
+  const FLAG_TEXT = {
+    honeypot_triggered: () => 'Likely a bot: filled the hidden field',
+    fast_submit: ms => `Sent ${(parseInt(ms, 10) / 1000).toFixed(1)}s after opening the page`,
+    blacklisted_ip: () => 'Blacklisted IP',
+    blacklisted_fingerprint: () => 'Blacklisted browser',
+    // Mobile carriers share addresses, so neither match proves anything.
+    ip_match: who => `Same IP as ${who}`,
+    fingerprint_match: who => `Same browser setup as ${who}`,
+  };
+  function flagText(flag) {
+    const [kind, ...rest] = String(flag).split(':');
+    return FLAG_TEXT[kind] ? FLAG_TEXT[kind](rest.join(':')) : flag;
+  }
+
+  function renderApp(s) {
+    const rows = [
+      ['Reddit', s.reddit],
+      [s.social_platform || 'Social', s.social_handle],
+      ['Location', s.location],
+      ['Activity', s.activity_level],
+      ['Teams', s.teams_interest],
+      ['Team plan', s.team_plan],
+      ['Background', (s.background || []).map(b => BACKGROUND[b] || b).join(', ')],
+      ['More on that', s.background_notes],
+      ['Found us', s.how_found],
+    ];
+    const when = new Date(s.submitted_at).toLocaleString('en-US',
+      { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+    const flags = (s.flags || []).map(f => `<span class="ui-chip ui-chip--warning">${esc(flagText(f))}</span>`).join('');
+    return `<article class="app">
+      <div class="app-head">
+        <h2 class="ui-section-title">${esc(s.discord)}</h2>
+        <span class="app-date">${esc(when)}</span>
+      </div>
+      ${flags ? `<div class="app-flags">${flags}</div>` : ''}
+      <dl>${rows.filter(r => r[1]).map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
+    </article>`;
+  }
+
+  async function init() {
+    const token = localStorage.getItem('nbn_token');
+    const res = token ? await fetch('/api/join', { headers: { Authorization: `Bearer ${token}` } }).catch(() => null) : { status: 401 };
+    if (res && (res.status === 401 || res.status === 403)) {
+      content.innerHTML = `<div class="gate">
+        <h2 class="ui-section-title">This page is for the Recruiting Committee</h2>
+        <p>${res.status === 403 ? 'Your account doesn’t have the Recruiter role.' : 'Sign in to see it.'}</p>
+        <a href="/committees/">Back to committees</a></div>`;
+      return;
+    }
+    if (!res || !res.ok) {
+      content.innerHTML = '<p class="ui-empty">Couldn’t load the applications. Try again in a minute.</p>';
+      return;
+    }
+    const apps = (await res.json()).sort((a, b) => b.submitted_at.localeCompare(a.submitted_at));
+    content.innerHTML = apps.length ? apps.map(renderApp).join('')
+      : '<p class="ui-empty">No applications yet.</p>';
+  }
+  init();
+  </script>
+</body>
+</html>
