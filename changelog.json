@@ -1,4 +1,5 @@
 [
+  { "version": "0.27.116", "date": "2027-01-02", "changes": ["Trading Cards: the Traded stamp now means he didn't finish the season with the team on that card. Before, it was on every team but the one he played most for. His awards are on the card of the team he finished with. The cards you own are the same ones; only the stamp and awards moved."] },
   { "version": "0.27.115", "date": "2027-01-02", "changes": ["Trading Cards: what a player won now shows on the front of his card. A champion has a gold laurel around the team badge, MVP, DPOY, ROTY, 6MOY and MIP each get a seal, and an All-Star has a gold star by the season. Cards you already own have them too."] },
   { "version": "0.27.114", "date": "2027-01-01", "changes": ["Tetris: you can play with WASD as well as the arrow keys. A and D move, W rotates, S soft drops."] },
   { "version": "0.27.113", "date": "2027-01-01", "changes": ["Trading Cards: show off a card in Discord with /card. Start typing a player and it offers the cards in your own binder; pick one and the bot posts the card, front and back, exactly as it looks on the site."] },

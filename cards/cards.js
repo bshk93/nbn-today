@@ -22,7 +22,9 @@
   const num = v => { const n = parseFloat(v); return Number.isFinite(n) ? n : 0; };
 
   /** One season's cards in the server's order, by their key. `list` is
-   *  [[team, slug, traded], …]; `rows` is player_seasons.csv. The list is
+   *  [[team, slug, traded, main], …]: `traded` is a team he didn't end the
+   *  season with, `main` the one card of his that carries his awards (both
+   *  can be true). `rows` is player_seasons.csv. The list is
    *  frozen and the stats aren't, so a row can be missing: that card keeps its
    *  place and shows no stats. `awards` and `brackets` are player_awards.csv
    *  and playoff-brackets.csv, for the lines printed on a card. */
@@ -33,10 +35,10 @@
       drafted.set(r.SLUG, r.NBN_DFT_YR);
       if (r.SEASON === season) byKey.set(`${r.TEAM}:${r.SLUG}`, r);
     }
-    return new Map(list.map(([team, slug, traded], i) => {
+    return new Map(list.map(([team, slug, traded, main = !traded], i) => {
       const key = `${team}:${slug}`;
-      return [key, { key, slug, player: names.get(slug) || slug, season, team, traded, stats: byKey.get(key) || {}, no: i + 1, of: list.length,
-        rookie: drafted.get(slug) === fullSeason(season).slice(0, 4), honors: won(team, slug, traded) }];
+      return [key, { key, slug, player: names.get(slug) || slug, season, team, traded, main, stats: byKey.get(key) || {}, no: i + 1, of: list.length,
+        rookie: drafted.get(slug) === fullSeason(season).slice(0, 4), honors: won(team, slug, main) }];
     }));
   }
 
@@ -51,9 +53,9 @@
   // The ones with a seal on the front. The rest are only on the back.
   const SEALS = ['MVP', 'DPOY', 'ROTY', '6MOY', 'MIP'];
 
-  /** Who won what in a season: (team, slug, traded) → the lines on that card.
+  /** Who won what in a season: (team, slug, main) → the lines on that card.
    *  A title goes on the champion's card. Everything else goes on his main
-   *  card, not a Traded one. */
+   *  card. */
   function honors(awards, brackets, season) {
     const final = brackets.find(b => b.SEASON === season && b.ROUND === '4');
     const won = new Map();
@@ -61,11 +63,11 @@
       if (a.SEASON.slice(0, 5) !== season) continue;   // a title is filed under "24-25 Playoffs"
       won.set(a.SLUG, (won.get(a.SLUG) || new Set()).add(a.AWARD));
     }
-    return (team, slug, traded) => {
+    return (team, slug, main) => {
       const his = won.get(slug) || new Set();
       return [
         ...(final && final.WINNER === team && his.has('Champion') ? ['Champion'] : []),
-        ...(traded ? [] : Object.keys(HONORS).filter(a => his.has(a)).map(a => HONORS[a])),
+        ...(main ? Object.keys(HONORS).filter(a => his.has(a)).map(a => HONORS[a]) : []),
       ];
     };
   }
@@ -90,7 +92,7 @@
    *  record. `cards` is a deck; `awards` is player_awards.csv. */
   function coverCard(cards, awards, season) {
     const mvp = awards.find(a => a.SEASON === season && a.AWARD === 'Most Valuable Player');
-    return (mvp && [...cards.values()].find(c => c.slug === mvp.SLUG && !c.traded)) || null;
+    return (mvp && [...cards.values()].find(c => c.slug === mvp.SLUG && c.main)) || null;
   }
 
   // ── Drawing ───────────────────────────────────────────────────────────────
@@ -128,8 +130,8 @@
         <img class="tc-photo" src="/api/players/${encodeURIComponent(card.slug)}/cutout?clear=1" alt="" loading="lazy" onerror="this.remove()">
       </span>
       <span class="tc-season"><img src="/cards/mark.webp" alt="">${global.NBN.esc(fullSeason(card.season))}${card.honors.includes('All-Star') ? '<span class="tc-star"></span>' : ''}</span>
-      ${seals.length ? `<span class="tc-seals">${seals.map(h => `<span><b>${h}</b></span>`).join('')}</span>` : ''}
       ${card.traded ? '<span class="tc-traded">Traded</span>' : ''}
+      ${seals.length ? `<span class="tc-seals">${seals.map(h => `<span><b>${h}</b></span>`).join('')}</span>` : ''}
       ${card.rookie ? '<span class="tc-rc">RC</span>' : ''}
       <span class="tc-plate">
         <span class="tc-first">${global.NBN.esc(first)}</span>

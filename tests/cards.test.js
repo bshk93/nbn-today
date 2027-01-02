@@ -48,6 +48,12 @@ assert(!C.html({ ...lines.get('MIL:a'), tier: 'base' }).includes('tc-champ'));
 const all = C.html({ ...lines.get('MIL:a'), honors: ['Champion', 'MVP', 'DPOY', 'All-NBN 1st', 'All-Star'], tier: 'base' });
 assert(['tc-champ', 'tc-star', 'tc-seals"><span><b>MVP</b></span><span><b>DPOY</b></span></span>'].every(x => all.includes(x)), 'a title, two awards and All-Star all fit on one front');
 
+// Main and Traded are separate: his last team may have no card, so a Traded card can carry the awards.
+const left = C.deck([['BKN', 'a', true, true], ['MIL', 'a', true, false]], rows, '21-22', [{ SLUG: 'a', SEASON: '21-22', AWARD: 'Most Valuable Player' }]);
+assert.deepStrictEqual([...left.values()].map(c => `${c.traded} ${c.honors}`), ['true MVP', 'true ']);
+assert(/tc-traded.*tc-seals/s.test(C.html({ ...left.get('BKN:a'), tier: 'base' })), 'the seals sit below the stamp');
+assert.strictEqual(C.coverCard(left, [{ SEASON: '21-22', AWARD: 'Most Valuable Player', SLUG: 'a' }], '21-22').team, 'BKN');
+
 const pack = C.pulled(deck, [{ card: 'MIL:a', tier: 'base', new: true }, { card: 'BKN:a', tier: 'gold', serial: 7 }]);
 assert.strictEqual(pack[0].isNew, true);
 assert.strictEqual(C.label(pack[1]), 'Al a, BKN 21-22, Gold 7 of 10, Traded');

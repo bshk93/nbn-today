@@ -80,11 +80,12 @@
 }
 .tc-rc::before { content: ""; position: absolute; z-index: -1; inset: 0.1em 0.1em 0.13em; background: crimson; clip-path: var(--shield); }
 /* What he won, each in its own place so they can all be on one card: the title
-   round the team's badge, his own awards as seals down the left edge (where
-   Traded goes, and a Traded card has none), All-Star as a star by the season.
+   round the team's badge, his own awards as seals down the left edge (below the
+   Traded stamp, if there is one), All-Star as a star by the season.
    All of it is the Gold card's metal, whatever the card. */
 .tc { --gilt: goldenrod, lemonchiffon 12%, darkgoldenrod 28%, gold 46%, lemonchiffon 55%, darkgoldenrod 78%, goldenrod; }
 .tc .tc-seals { position: absolute; left: 0.4em; top: 2.6em; display: grid; gap: 0.25em; }
+.tc .tc-traded ~ .tc-seals { top: 4.6em; }
 .tc .tc-seals > span { width: 2.75em; height: 2.75em; padding: 0.16em; border-radius: 50%; background: repeating-linear-gradient(125deg, var(--gilt)); filter: drop-shadow(0 0.06em 0.12em black); }
 .tc-seals b {
   display: grid; place-items: center; width: 100%; height: 100%; border-radius: 50%; font-size: 0.9em; font-weight: 700;
