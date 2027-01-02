@@ -47,6 +47,7 @@ was cut by ten at launch, so every price in it divides by ten.
 | Futures shares | at the market price, plus a 2% fee. No cap unless a bookie sets one on that market |
 | Leak a rumor to @NBNRumorMill | 200 (`rumor`, kept off the public ledger so the leaker stays anonymous; `nbn-api/routers/tweets.py`) |
 | A trading card pack | 500, up to 2 a day on top of the free one (`card_pack`, `nbn-api/routers/cards.py`) |
+| A card from another member | what the two agree on, 10 or more (`card_buy`). The seller gets it less a 5% fee, at least 1 (`card_sell`); the fee goes to nobody. `nbn-api/routers/card_market.py` |
 
 Themes, avatars and name colours people already own stay theirs. Buying new
 ones is paused (§ 6).
@@ -312,6 +313,10 @@ rule change in the replay, so the choice can wait until a reversal is real.
 - **Tips** move NB¥ between members, so a replay would have to carry pots from
   one member to the next. Tips are paused; if they come back, a tip's two
   lines share a `post()`, which is enough to do it.
+- **Card sales** move NB¥ between members too, and are live. The buyer's
+  `card_buy` and the seller's `card_sell` share a `post()` and a
+  `cardsale:{id}` ref, so a replay can carry the buyer's mix across. The gap
+  between the two amounts is the fee, which leaves circulation.
 - **Admin adjustments** carry only a reason. One that corrects a specific line
   should set a `ref` and, if it undoes another kind, go in `nbyen.CORRECTS`.
 

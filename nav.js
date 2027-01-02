@@ -1875,7 +1875,7 @@ const NAV_SECTIONS = [
   // that page, unless `expand` draws it as a folding group like the rest.
   { label: 'Games', icon: 'controller', hub: '/games/', items: [
     { title: 'Games', href: '/games/', icon: 'controller', searchOnly: true },
-    { title: 'Trading Cards', href: '/cards/', icon: 'cards', desc: 'A free pack every day. Collect every player from every season.', keywords: ['packs', 'binder', 'collect', 'rip'] },
+    { title: 'Trading Cards', href: '/cards/', icon: 'cards', desc: 'A free pack every day. Collect every player from every season.', keywords: ['packs', 'binder', 'collect', 'rip', 'market', 'buy', 'sell'] },
     { title: 'Daily Perry Game', href: '/perry/', icon: 'hoop', desc: 'One guess a day at the day\'s Perry.' },
     { title: 'Daily Poeltl', href: '/poeltl/', icon: 'silhouette', desc: 'Guess the NBN player in eight tries. A new one every day.' },
     { title: 'Trivia', href: '/trivia', icon: 'question', desc: 'How well do you actually know this league?' },

@@ -48,11 +48,10 @@
     </header>
     <nav class="ui-tabs" id="tabs" aria-label="Trading cards">
       <a class="ui-tab" data-tab="packs" href="?">Packs</a>
-      <a class="ui-tab" data-tab="feed" href="?tab=feed">Feed</a>
       <a class="ui-tab" data-tab="binder" href="?tab=binder">Binder</a>
-      <a class="ui-tab" data-tab="gallery" href="?tab=gallery">Gallery</a>
-      <a class="ui-tab" data-tab="stock" href="?tab=stock">Stock</a>
-      <a class="ui-tab" data-tab="collectors" href="?tab=collectors">Collectors</a>
+      <a class="ui-tab" data-tab="market" href="?tab=market">Market</a>
+      <a class="ui-tab" data-tab="checklist" href="?tab=checklist">Checklist</a>
+      <a class="ui-tab" data-tab="league" href="?tab=league">League</a>
     </nav>
 
     <section id="packs" hidden>
@@ -62,11 +61,10 @@
       <div class="rip-controls" id="controls"></div>
       <div class="rip-tray" id="tray"></div>
     </section>
-    <section id="feed" hidden></section>
     <section id="binder" hidden></section>
-    <section id="gallery" hidden></section>
-    <section id="stock" hidden></section>
-    <section id="collectors" hidden></section>
+    <section id="market" hidden></section>
+    <section id="checklist" hidden></section>
+    <section id="league" hidden></section>
     <section id="card" hidden></section>
     <div class="ui-loading" id="loading">Loading…</div>
   </div>
@@ -79,7 +77,8 @@
     const $ = id => document.getElementById(id);
     const esc = NBN.esc;
     const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const TABS = ['packs', 'feed', 'binder', 'gallery', 'stock', 'collectors', 'card'];   // a card's own page has no tab
+    const TABS = ['packs', 'binder', 'market', 'checklist', 'league', 'card'];   // a card's own page has no tab
+    const MOVED = { gallery: 'checklist', stock: 'checklist', feed: 'league', collectors: 'league' };   // tabs until 2027-01-02, for old links
     const fmt = n => n.toLocaleString('en-US');
     const yr = s => `20${s}`;
     const plural = (n, one, many = `${one}s`) => `${fmt(n)} ${n === 1 ? one : many}`;
@@ -118,7 +117,7 @@
 
     const newestFirst = () => info.seasons.slice().reverse();
 
-    // The two kinds of moment, which Binder, Stock and Gallery list apart.
+    // The two kinds of moment, which Binder and Checklist list apart.
     // To the server both are the 'moment' tier, sharing one roll per pack.
     const KINDS = [
       { name: 'Moment', css: 'is-moment', has: m => !m.doh },
@@ -363,11 +362,12 @@
 
     /** What a member has, from his binder: `best(card)` is the version to show,
      *  `copies(card)` lists them all. */
-    function holdings(b) {
+    function holdings(b, listings = []) {
+      const selling = c => listings.some(x => x.seller === b.member && x.season === c.season && x.card === c.key);
       const base = c => (b.base[c.season] || {})[c.key];
       const hits = c => b.hits.filter(h => h.season === c.season && h.card === c.key);
       return {
-        best: c => NbnCards.best(c, hits(c), base(c)),
+        best: c => { const top = NbnCards.best(c, hits(c), base(c)); return top && { ...top, selling: selling(c) }; },
         copies: c => [
           base(c) && `Base${base(c) > 1 ? ` ×${base(c)}` : ''}`,
           ...hits(c).map(h => `${h.tier === 'gold' ? 'Gold' : 'Silver'} ${h.serial}/${NbnCards.RUN[h.tier]}`),
@@ -403,7 +403,7 @@
       const last = shown.length - 1;
       return `<section class="binder-showcase" aria-label="Showcase"><div class="binder-team-head"><b>Showcase</b><small>${shown.length} of ${SHOWCASE}</small></div>
         <div class="binder-showcase-row">${shown.map(({ p, c }, i) => `<div class="binder-showcase-slot">${NbnCards.html(c)}
-          <small>${c.moment ? esc(yr(p.season)) : `<a href="${esc(cardLink(c, b.member))}">${esc(yr(p.season))} ${esc(c.team)}</a>`}</small>
+          <small><a href="${esc(cardLink(c, b.member))}">${esc(yr(p.season))} ${esc(c.team)}</a></small>
           ${mine ? `<span class="binder-showcase-tools" data-i="${i}">
             <button type="button" class="ui-btn ui-btn--sm" data-move="-1" aria-label="Move left"${i ? '' : ' disabled'}>&larr;</button>
             <button type="button" class="ui-btn ui-btn--sm" data-move="1" aria-label="Move right"${i < last ? '' : ' disabled'}>&rarr;</button>
@@ -430,11 +430,12 @@
       const el = $('binder');
       const who = q.get('member') || (info.me && info.me.name);
       if (!who) {
-        el.innerHTML = '<div class="ui-empty">Sign in to see your binder, or pick someone on the Collectors tab.</div>';
+        el.innerHTML = '<div class="ui-empty">Sign in to see your binder, or pick someone on the League tab.</div>';
         return;
       }
       const [b, people] = await Promise.all([api(`/api/cards/binder?member=${encodeURIComponent(who)}`),
         api('/api/cards/collectors').then(d => d.collectors.map(r => r.member)).catch(() => [])]);
+      const { listings } = await getMarket().catch(() => ({ listings: [] }));
       const names = [...new Set([who, ...(info.me ? [info.me.name] : []), ...people])].sort((x, y) => x.localeCompare(y));
       // A card is collected in any version, as the server counts it.
       const got = Object.fromEntries(info.seasons.map(({ season: s }) =>
@@ -446,7 +447,7 @@
       // Each season's moments, to tell a Moment he holds from a D'oh-ment.
       const momentsOf = new Map(await Promise.all(info.seasons.filter(s => s.moments).map(async s => [s.season, (await deckFor(s.season)).moments])));
       const isKind = k => h => h.tier === 'moment' && momentsOf.has(h.season) && momentsOf.get(h.season).has(h.card) && k.has(momentsOf.get(h.season).get(h.card));
-      const his = holdings(b);
+      const his = holdings(b, listings);
       let only = ['have', 'missing'].includes(q.get('show')) ? q.get('show') : '';
       const link = o => `?${new URLSearchParams({ tab: 'binder', member: who, season: on, ...(only ? { show: only } : {}), ...o })}`;
       const owned = info.seasons.reduce((n, s) => n + has(s), 0);
@@ -542,9 +543,9 @@
           return `<section class="binder-moments"><div class="binder-team-head"><b>${k.name}s</b><small>${k.list.filter(m => held.has(m.key)).length} of ${k.list.length}. ${odds}</small></div>
           <div class="binder-wall">${list.map(m => {
             const h = his.filter(x => x.card === m.key).sort((x, y) => x.serial - y.serial)[0];
-            if (!h) return NbnCards.momentMissingHtml(m);
-            const pin = { season: on, card: m.key, tier: 'moment', serial: h.serial };
-            return `<div class="binder-showcase-slot">${NbnCards.html({ ...m, tier: 'moment', serial: h.serial })}${mine ? pinButton(pin) : ''}</div>`;
+            const pin = h && { season: on, card: m.key, tier: 'moment', serial: h.serial };
+            return `<div class="binder-showcase-slot">${h ? NbnCards.html({ ...m, tier: 'moment', serial: h.serial, selling: listings.some(x => x.seller === who && x.season === on && x.card === m.key) }) : NbnCards.momentMissingHtml(m)}
+              ${h && mine ? pinButton(pin) : ''}<small><a href="${esc(cardLink(m, who))}">${h && mine ? 'Sell it, or see who has one' : 'See who has one'}</a></small></div>`;
           }).join('')}</div></section>`;
         }).join('');
       }
@@ -573,25 +574,43 @@
 
     // ── One card ─────────────────────────────────────────────────────────────
 
-    /** A card, who has each Silver and Gold of it, and the player's others. */
+    /** A card: who has each numbered copy, what is for sale, every past sale, and
+     *  the player's others. A Moment has one too, with no Base, Silver or Gold. */
     async function showCard(q) {
       const on = q.get('season') || '', key = q.get('card') || '';
       const who = q.get('member') || (info.me && info.me.name);
-      const [d, b, all] = await Promise.all([
+      const [d, b, all, mkt] = await Promise.all([
         api(`/api/cards/sets/${encodeURIComponent(on)}/copies?card=${encodeURIComponent(key)}`),
         who ? api(`/api/cards/binder?member=${encodeURIComponent(who)}`) : null,
         Promise.all(newestFirst().map(s => deckFor(s.season))),
+        getMarket({ season: on, card: key }),
       ]);
-      const card = (await deckFor(on)).get(key);
-      const his = b && holdings(b), top = his && his.best(card);
-      const left = t => d.run[t] - d.copies.filter(c => c.tier === t).length;
-      const others = all.flatMap(deck => [...deck.values()]).filter(c => c.slug === card.slug && c !== card);
+      const deck = await deckFor(on), card = deck.get(key) || deck.moments.get(key);
+      const run = { ...d.run, moment: NbnCards.MOMENT_RUN }, tiers = card.moment ? ['moment'] : ['silver', 'gold'];
+      const left = t => run[t] - d.copies.filter(c => c.tier === t).length;
+      const others = all.flatMap(deck => [...deck.values()]).filter(c => c.slug === card.slug && c.key !== key);
       const you = info.me && info.me.name === who;
-      const home = `?${new URLSearchParams({ tab: 'binder', season: on, team: card.team, ...(who ? { member: who } : {}) })}`;
+      const home = `?${new URLSearchParams({ tab: 'binder', season: on, ...(card.moment ? {} : { team: card.team }), ...(who ? { member: who } : {}) })}`;
       // His copies of this card, best first, as showcase pins.
       const yours = b ? [...b.hits.filter(h => h.season === on && h.card === key).sort((x, y) => (x.tier !== 'gold') - (y.tier !== 'gold') || x.serial - y.serial)
         .map(h => ({ season: on, card: key, tier: h.tier, serial: h.serial })), ...((b.base[on] || {})[key] ? [{ season: on, card: key, tier: 'base' }] : [])] : [];
-      const copyName = p => (p.tier === 'base' ? 'Base' : `${p.tier === 'gold' ? 'Gold' : 'Silver'} ${p.serial}/${d.run[p.tier]}`);
+      const copyName = p => copyLabel(p, card);
+      const have = n => `${copyName(n)}${n.tier === 'base' && b.base[on][key] > 1 ? ` ×${b.base[on][key]}` : ''}`;
+      const top = yours.length ? { ...card, tier: yours[0].tier, serial: yours[0].serial } : null;
+      // What he could still put up: a Base for each one not up already.
+      const upFor = p => mkt.listings.filter(x => x.seller === who && samePin(x, p)).length;
+      const canSell = yours.filter(p => upFor(p) < (p.tier === 'base' ? b.base[on][key] : 1));
+      const total = yours.reduce((n, p) => n + (p.tier === 'base' ? b.base[on][key] : 1), 0), upForSale = yours.reduce((n, p) => n + upFor(p), 0);
+      const member = m => `<a href="?tab=binder&amp;member=${encodeURIComponent(m)}">${esc(m)}</a>`;
+      /** How a numbered copy got to its owner, if he didn't pull it himself. */
+      const chain = c => {
+        const sold = mkt.sales.filter(s => samePin(s, { ...c, season: on, card: key })).reverse();
+        return sold.length ? `<small class="card-chain">Pulled by ${esc(c.by)}. ${sold.map(s => `Sold to ${esc(s.buyer)} for ${nby(s.price)}, ${nbnFormatDate(new Date(s.at))}.`).join(' ')}</small>` : '';
+      };
+      function sellControl() {
+        return `<p class="card-pin">${canSell.length > 1 ? `<select class="ui-select" id="sell-copy" aria-label="Which copy to sell">${canSell.map((p, i) => `<option value="${i}">${copyName(p)}</option>`).join('')}</select>` : ''}
+          <button type="button" class="ui-btn ui-btn--sm" id="sell">Sell it${canSell.length > 1 ? '' : ` (${copyName(canSell[0])})`}</button></p>`;
+      }
       function pinControl() {
         const pinned = b.showcase.find(p => p.season === on && p.card === key);
         if (pinned) return `<p class="card-pin">In your showcase (${copyName(pinned)}). <button type="button" class="ui-btn ui-btn--sm" id="unpin">Remove it</button></p>`;
@@ -600,49 +619,184 @@
           <button type="button" class="ui-btn ui-btn--sm" id="pin">Showcase it${yours.length > 1 ? '' : ` (${copyName(yours[0])})`}</button></p>`;
       }
       $('card').innerHTML = `<div class="card-page">
-          ${NbnCards.html(top || { ...card, tier: 'base' })}
+          ${NbnCards.html(top || { ...card, tier: card.moment ? 'moment' : 'base' })}
           <div class="card-facts">
-            <h2 class="binder-year">${esc(NbnCards.fullName(card))}</h2>
-            <p><a href="${esc(home)}">${esc(yr(on))} ${esc(teamName(card.team))}</a>, No. ${card.no}${card.traded ? ', Traded card' : ''}${card.rookie ? ', rookie card' : ''}.
-              ${his ? `${you ? 'You have' : `${esc(who)} has`}: ${top ? his.copies(card) : 'none'}.` : ''}</p>
-            ${you && top ? pinControl() : ''}
+            <h2 class="binder-year">${esc(NbnCards.fullName(card) + (card.title ? `, ${card.title}` : ''))}</h2>
+            <p><a href="${esc(home)}">${esc(yr(on))} ${esc(teamName(card.team))}</a>, ${card.moment ? kindOf(card).name : 'No.'} ${card.no}${card.traded ? ', Traded card' : ''}${card.rookie ? ', rookie card' : ''}.
+              ${b ? `${you ? 'You have' : `${esc(who)} has`}: ${yours.map(have).join(', ') || 'none'}.` : ''}</p>
+            ${you && top ? pinControl() : ''}${you && canSell.length ? sellControl() : ''}
             <div class="ui-stats ui-stats--sm">
-              <div class="ui-stat"><b>${left('silver')}<small>of ${d.run.silver}</small></b><span>Silver left in packs</span></div>
-              <div class="ui-stat"><b>${left('gold')}<small>of ${d.run.gold}</small></b><span>Gold left in packs</span></div>
+              ${tiers.map(t => `<div class="ui-stat"><b>${left(t)}<small>of ${run[t]}</small></b><span>${card.moment ? 'Left' : `${NbnCards.TIER[t]} left`} in packs</span></div>`).join('')}
             </div>
+            ${mkt.listings.length ? `<h3 class="ui-section-title">For sale</h3><ul class="feed-list">${mkt.listings.map(x => `<li class="deal-row">
+              <div><b>${nby(x.price)}</b> ${esc(copyName(x))}, from ${member(x.seller)}</div>${dealHtml(x)}</li>`).join('')}</ul>` : ''}
             ${d.copies.length ? `<div class="ui-table-wrap"><table class="ui-table">
               <thead><tr><th>Copy</th><th>Owner</th><th class="num">Pulled</th></tr></thead>
-              <tbody>${d.copies.map(c => `<tr><td>${c.tier === 'gold' ? 'Gold' : 'Silver'} ${c.serial}/${d.run[c.tier]}</td>
-                <td><a href="?tab=binder&amp;member=${encodeURIComponent(c.owner)}">${esc(c.owner)}</a></td><td class="num">${nbnFormatDate(new Date(c.at))}</td></tr>`).join('')}</tbody></table></div>`
-              : '<div class="ui-empty">No Silver or Gold of this card has been pulled yet.</div>'}
+              <tbody>${d.copies.map(c => `<tr><td>${esc(copyName(c))}</td>
+                <td>${member(c.owner)}${chain(c)}</td><td class="num">${nbnFormatDate(new Date(c.at))}</td></tr>`).join('')}</tbody></table></div>`
+              : `<div class="ui-empty">${card.moment ? 'Nobody has pulled one yet.' : 'No Silver or Gold of this card has been pulled yet.'}</div>`}
+            ${mkt.sales.length ? `<h3 class="ui-section-title">Sales</h3><div class="ui-table-wrap"><table class="ui-table">
+              <thead><tr><th>Copy</th><th>From</th><th>To</th><th class="num">Price</th><th class="num">Sold</th></tr></thead>
+              <tbody>${mkt.sales.map(s => `<tr><td>${esc(copyName(s))}</td><td>${member(s.seller)}</td><td>${member(s.buyer)}</td>
+                <td class="num">${nby(s.price)}</td><td class="num">${nbnFormatDate(new Date(s.at))}</td></tr>`).join('')}</tbody></table></div>` : ''}
           </div></div>
         ${others.length ? `<div class="ui-section-head"><h2 class="ui-section-title">More ${esc(NbnCards.fullName(card))} cards</h2></div>
-          <div class="binder-wall">${others.map(c => NbnCards.slotHtml(c, his ? his.best(c) : { ...c, tier: 'base' }, cardLink(c, who))).join('')}</div>` : ''}`;
+          <div class="binder-wall">${others.map(c => NbnCards.slotHtml(c, b ? holdings(b).best(c) : { ...c, tier: 'base' }, cardLink(c, who))).join('')}</div>` : ''}`;
       if ($('pin')) $('pin').onclick = () => saveShowcase([...b.showcase, yours[$('pin-copy') ? +$('pin-copy').value : 0]], $('pin'));
+      if ($('sell')) $('sell').onclick = () => sell(canSell[$('sell-copy') ? +$('sell-copy').value : 0], card, mkt.sales, upForSale + 1 === total, $('sell'));
       if ($('unpin')) $('unpin').onclick = () => saveShowcase(b.showcase.filter(p => !(p.season === on && p.card === key)), $('unpin'));
     }
 
-    // ── Gallery ──────────────────────────────────────────────────────────────
+    // ── Market ───────────────────────────────────────────────────────────────
 
-    /** Every Moment and D'oh-ment there is, newest season first, whoever owns
-     *  them. Each turns over like any card. */
-    async function showGallery() {
-      const all = (await Promise.all(newestFirst().filter(s => s.moments).map(async ({ season }) => {
-        const [deck, set] = await Promise.all([deckFor(season), getSet(season)]);
-        return [...deck.moments.values()].map(m => ({ ...m, tier: 'moment', out: (set.pulled.moment || {})[m.key] || 0 }));
-      }))).flat();
-      const shelf = (title, list) => `<h2 class="ui-section-title">${title}</h2>
-        <div class="gallery-wall">${list.map(m => `<div>${NbnCards.html(m)}<small>${m.out ? `${m.out} of ${NbnCards.MOMENT_RUN} pulled` : 'Nobody has pulled one yet'}</small></div>`).join('')}</div>`;
-      $('gallery').innerHTML = all.length
-        ? byKind(all).map(k => shelf(`${k.name}s`, k.list)).join('')
-        : '<div class="ui-empty">No Moments yet.</div>';
+    const board = new Map();   // id → every listing drawn, for its buttons
+    let rules = { min: 10, fee: 0.05, packs: 5 };   // the server's, once asked
+
+    const kindOf = m => KINDS.find(k => k.has(m));
+    const copyLabel = (x, card) => (x.tier === 'base' ? 'Base'
+      : x.tier === 'moment' ? `${kindOf(card).name} ${x.serial}/${NbnCards.MOMENT_RUN}` : `${NbnCards.TIER[x.tier]} ${x.serial}/${NbnCards.RUN[x.tier]}`);
+    /** The card a listing, sale or pull is a copy of, from its season's deck. */
+    async function cardOf(x) {
+      const d = await deckFor(x.season), c = x.tier === 'moment' ? d.moments.get(x.card) : d.get(x.card);
+      return c && { ...c, tier: x.tier, serial: x.serial };
     }
 
-    // ── Stock ────────────────────────────────────────────────────────────────
+    async function getMarket(q = {}) {
+      const d = await api(`/api/cards/market?${new URLSearchParams(q)}`);
+      rules = d.rules;
+      if (d.me && info.me) info.me.nbyen = d.me.nbyen;
+      for (const x of d.listings) board.set(x.id, x);
+      return d;
+    }
 
-    /** Every numbered copy still in packs: each card a block of 99 Silver dots
-     *  over 10 Gold, filled in where that serial has been pulled. */
-    async function showStock(q) {
+    /** What the person looking can do with a listing: buy or haggle, or for his
+     *  own, answer offers and take it down. */
+    function dealHtml(x) {
+      const me = info.me && info.me.name;
+      const btn = (act, text, { main, buyer } = {}) => `<button type="button" class="ui-btn ui-btn--sm${main ? ' ui-btn--primary' : ''}" data-deal="${act}" data-id="${esc(x.id)}"${buyer ? ` data-buyer="${esc(buyer)}"` : ''}>${text}</button>`;
+      const row = (text, ...buttons) => `<div class="deal">${text ? `<p>${text}</p>` : ''}<span>${buttons.join('')}</span></div>`;
+      if (x.seller === me) {
+        return x.offers.map(({ buyer, bid, ask, turn }) => (turn === 'seller'
+          ? row(`<b>${esc(buyer)}</b> offers <b>${nby(bid)}</b>`, btn('accept', 'Accept', { main: true, buyer }), btn('counter', 'Counter', { buyer }), btn('decline', 'Decline', { buyer }))
+          : row(`You countered ${esc(buyer)}'s ${nby(bid)} with ${nby(ask)}`, btn('decline', 'Call it off', { buyer })))).join('')
+          + row('', btn('cancel', 'Take it down'));
+      }
+      const o = x.offers.find(y => y.buyer === me);
+      if (o && o.turn === 'buyer') return row(`You offered ${nby(o.bid)}. ${esc(x.seller)} will take <b>${nby(o.ask)}</b>`, btn('accept', 'Accept', { main: true }), btn('counter', 'Counter'), btn('decline', 'Decline'));
+      if (o) return row(`You offered ${nby(o.bid)}`, btn('buy', 'Buy', { main: true }), btn('counter', 'Change offer'), btn('decline', 'Withdraw'));
+      return row('', btn('buy', 'Buy', { main: true }), x.price > rules.min ? btn('counter', 'Offer') : '');
+    }
+
+    /** Ask for a whole price from `low` to `high`. Null if he backs out. */
+    async function askPrice({ low = rules.min, high = Infinity, ...dialog }) {
+      const v = await promptDialog({ ...dialog, field: { label: 'Price in NB¥', type: 'number' } });
+      if (v === null) return null;
+      const n = Number(v);
+      if (v && Number.isInteger(n) && n >= low && n <= high) return n;
+      toast(high === Infinity ? `The price has to be a whole number, ${nby(low)} or more.` : `It has to be a whole number from ${nby(low)} to ${nby(high)}.`, true);
+      return null;
+    }
+
+    const cut = price => Math.max(1, Math.floor(+(price * rules.fee).toFixed(6)));   // as routers/card_market.py's fee()
+    const feeNote = () => `${Math.round(rules.fee * 100)}% of the price is taken as a fee.`;
+
+    /** Send one market call, say what happened, and draw the page again. */
+    async function trade(btn, path, method, body, done) {
+      btn.disabled = true;
+      try {
+        const r = await api(`/api/cards/market${path}`, { method, body });
+        if (r.me) info.me.nbyen = r.me.nbyen;
+        toast(done);
+      } catch (e) {
+        toast(e.message, true);
+      }
+      btn.disabled = false;
+      await show();   // after a refusal too: the listing has likely changed
+    }
+
+    async function sell(copy, card, sales, last, btn) {
+      const sold = sales.find(s => s.tier === copy.tier);
+      const price = await askPrice({ title: `Sell ${NbnCards.fullName(card)}, ${copyLabel(copy, card)}`, confirmLabel: 'Put it up for sale',
+        body: `${feeNote()} You keep the card until it sells, and people can offer less.${sold ? ` The last one sold for ${nby(sold.price)}.` : ''}${last ? " You won't have one left after this." : ''}` });
+      if (price !== null) await trade(btn, '', 'POST', { season: copy.season, card: copy.card, tier: copy.tier, serial: copy.serial || null, price }, `Up for sale at ${nby(price)}.`);
+    }
+
+    async function deal(btn) {
+      if (!info.me) { if (await promptForToken()) location.reload(); return; }
+      const x = board.get(btn.dataset.id), { deal: act, buyer } = btn.dataset, selling = x.seller === info.me.name;
+      const o = x.offers.find(y => y.buyer === (buyer || info.me.name));
+      const card = await cardOf(x), what = `${yr(x.season)} ${NbnCards.fullName(card)}, ${copyLabel(x, card)}`;
+      const go_ = (verb, body, done) => trade(btn, `/${x.id}${verb && `/${verb}`}`, verb ? 'POST' : 'DELETE', body, done);
+      if (act === 'cancel') return go_('', undefined, 'Taken down.');
+      if (act === 'decline') return go_('decline', { buyer }, selling ? 'Offer declined.' : 'Offer dropped.');
+      if (act === 'counter') {
+        const answering = o && o.turn === 'buyer';
+        const price = await askPrice(selling
+          ? { title: `Counter ${buyer}'s ${nby(o.bid)}`, body: what, confirmLabel: 'Send', low: o.bid + 1, high: x.price }
+          : { title: 'Make an offer', confirmLabel: 'Send', high: (answering ? o.ask : x.price) - 1,
+            body: `${what}. ${x.seller} is asking ${nby(answering ? o.ask : x.price)}. You have ${nby(info.me.nbyen)}. If they accept, you've bought it.` });
+        return price === null ? undefined : go_('offer', { price, buyer }, selling ? `Countered with ${nby(price)}.` : `Offered ${nby(price)}.`);
+      }
+      const price = act === 'buy' ? x.price : selling ? o.bid : o.ask;
+      const sure = await confirmDialog(selling
+        ? { title: `Sell it to ${buyer} for ${nby(price)}?`, body: `${what}. You get ${nby(price - cut(price))} after the fee.`, confirmLabel: 'Sell it' }
+        : { title: `Buy it for ${nby(price)}?`, body: `${what}, from ${x.seller}. You have ${nby(info.me.nbyen)}.`, confirmLabel: 'Buy it' });
+      if (sure) await go_(act, { price, buyer }, selling ? `Sold for ${nby(price)}.` : "Bought. It's in your binder.");
+    }
+
+    // What the For sale wall is narrowed to. Kept while the page is open, so a
+    // purchase doesn't reset it.
+    const view = { q: '', kind: '', season: '', own: '', sort: 'new' };
+    const SORTS = { new: (x, y) => y.at.localeCompare(x.at), low: (x, y) => x.price - y.price, high: (x, y) => y.price - x.price };
+
+    async function showMarket() {
+      const me = info.me && info.me.name;
+      const [d, mine] = await Promise.all([getMarket({ limit: 20 }), me ? api(`/api/cards/binder?member=${encodeURIComponent(me)}`) : null]);
+      const all = (await Promise.all(d.listings.map(async x => ({ x, c: await cardOf(x) })))).filter(l => l.c);
+      const tile = ({ x, c }) => `<div class="market-item">${NbnCards.slotHtml(c, c, cardLink(c))}
+        <b>${nby(x.price)}</b><small>${esc(NbnCards.fullName(c))}<br>${esc(yr(x.season))} ${esc(c.team)}, ${esc(copyLabel(x, c))}${x.seller === me ? '' : `<br>from <a href="?tab=binder&amp;member=${encodeURIComponent(x.seller)}">${esc(x.seller)}</a>`}</small>${dealHtml(x)}</div>`;
+      const wall = list => `<div class="market-wall">${list.map(tile).join('')}</div>`;
+      const yours = all.filter(l => l.x.seller === me), asked = yours.filter(l => l.x.offers.length), idle = yours.filter(l => !l.x.offers.length);
+      const bids = all.filter(l => l.x.seller !== me && l.x.offers.length);
+      const rest = all.filter(l => l.x.seller !== me && !l.x.offers.length);
+      const got = ({ x }) => !!(mine.base[x.season] || {})[x.card] || mine.hits.some(h => h.season === x.season && h.card === x.card);
+      const pick = (id, label, options) => `<select class="ui-select" data-view="${id}" aria-label="${label}">${options.map(([v, t]) => `<option value="${esc(v)}"${v === view[id] ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
+      const sales = (await Promise.all(d.sales.map(feedItem))).join('');
+      $('market').innerHTML = `
+        ${d.me ? `<p class="stock-note">You have ${nby(d.me.nbyen)}.${d.me.can_trade ? ' To sell a card, open it from your binder.' : ` You can buy and sell after opening ${rules.packs} packs. You have opened ${d.me.opened}.`}</p>` : ''}
+        ${asked.length ? `<h2 class="ui-section-title">Offers on your cards</h2>${wall(asked)}` : ''}
+        ${bids.length ? `<h2 class="ui-section-title">Your offers</h2>${wall(bids)}` : ''}
+        <h2 class="ui-section-title">For sale</h2>
+        ${rest.length ? `<form class="binder-find" role="search"><input class="ui-input" type="search" data-view="q" placeholder="Find a player" aria-label="Find a player" autocomplete="off" value="${esc(view.q)}">
+          ${pick('kind', 'Kind of card', [['', 'All kinds'], ['base', 'Base'], ['silver', 'Silver'], ['gold', 'Gold'], ['moment', "Moments and D'oh-ments"]])}
+          ${pick('season', 'Season', [['', 'All seasons'], ...newestFirst().map(s => [s.season, yr(s.season)])])}
+          ${me ? pick('own', 'Which cards', [['', 'All cards'], ['missing', "Cards I don't have"]]) : ''}
+          ${pick('sort', 'Order', [['new', 'Newest'], ['low', 'Lowest price'], ['high', 'Highest price']])}</form>` : ''}
+        <div id="for-sale"></div>
+        ${idle.length ? `<h2 class="ui-section-title">Your cards for sale</h2>${wall(idle)}` : ''}
+        ${sales ? `<h2 class="ui-section-title">Latest sales</h2><ul class="feed-list">${sales}</ul>` : ''}`;
+      const draw = () => {
+        const term = plain(view.q.trim());
+        const list = rest.filter(l => (!term || plain(NbnCards.fullName(l.c)).includes(term)) && (!view.kind || l.x.tier === view.kind)
+          && (!view.season || l.x.season === view.season) && !(view.own && me && got(l))).sort((l, m) => SORTS[view.sort](l.x, m.x));
+        $('for-sale').innerHTML = list.length ? wall(list) : `<div class="ui-empty">${rest.length ? 'No cards match.' : 'Nothing for sale right now.'}</div>`;
+      };
+      $('market').oninput = $('market').onchange = e => {
+        if (!e.target.dataset.view) return;
+        view[e.target.dataset.view] = e.target.value;
+        draw();
+      };
+      const form = $('market').querySelector('form');
+      if (form) form.onsubmit = e => e.preventDefault();
+      draw();
+    }
+
+    // ── Checklist ────────────────────────────────────────────────────────────
+
+    /** A season's cards and the numbered copies still in packs. Each Moment and
+     *  D'oh-ment is drawn whole, whoever owns it. Every other card is a block of
+     *  99 Silver dots over 10 Gold, filled in where that serial has been pulled. */
+    async function showChecklist(q) {
       const sets = new Map(await Promise.all(info.seasons.map(async ({ season: s }) => [s, await getSet(s)])));
       const on = sets.has(q.get('season')) ? q.get('season') : newestFirst()[0].season;
       const set = sets.get(on), cards = await deckFor(on);
@@ -661,10 +815,10 @@
           <small>${esc(NbnCards.nameParts(c)[1] || c.player)}</small></a>`;
       };
       const kinds = byKind([...cards.moments.values()]);
-      $('stock').innerHTML = `
+      $('checklist').innerHTML = `
         <nav class="binder-seasons" aria-label="Season">${newestFirst().map(({ season: s }) => {
           const d = sets.get(s);
-          return `<a href="?tab=stock&amp;season=${encodeURIComponent(s)}"${s === on ? ' aria-current="page"' : ''}><b>${esc(yr(s))}</b>
+          return `<a href="?tab=checklist&amp;season=${encodeURIComponent(s)}"${s === on ? ' aria-current="page"' : ''}><b>${esc(yr(s))}</b>
             <span class="binder-hits"><span class="is-silver">${fmt(gone(d, 'silver'))} Silver pulled</span><span class="is-gold">${fmt(gone(d, 'gold'))} Gold pulled</span>${byKind(d.moments).map(k =>
               `<span class="${k.css}">${fmt(goneOf(d, k.list))} of ${fmt(k.list.length * NbnCards.MOMENT_RUN)} ${k.name}s</span>`).join('')}</span></a>`;
         }).join('')}</nav>
@@ -675,46 +829,40 @@
         </div>
         <p class="stock-note">Each block is one card: its ${set.run.silver} Silver on top and its ${set.run.gold} Gold below. A lit dot is a copy someone has pulled, at its serial number.</p>
         ${kinds.map(k => `<section class="binder-team"><div class="binder-team-head"><b>${k.name}s</b><small>${NbnCards.MOMENT_RUN} of each</small></div>
-          <div class="stock-moments">${k.list.map(m => `<div class="stock-moment">
-            <span class="stock-dots stock-dots--moment ${k.css}">${dots('moment', m.key)}</span><small>${esc(NbnCards.fullName(m))}</small>
-            <small>${NbnCards.MOMENT_RUN - taken('moment', m.key).length} left</small></div>`).join('')}</div></section>`).join('')}
+          <div class="gallery-wall">${k.list.map(m => `<div>${NbnCards.html({ ...m, tier: 'moment' })}
+            <small><span class="stock-dots stock-dots--moment ${k.css}">${dots('moment', m.key)}</span>${NbnCards.MOMENT_RUN - taken('moment', m.key).length} left. <a href="${esc(cardLink(m))}">See who has one</a></small></div>`).join('')}</div></section>`).join('')}
         ${[...teams].map(([t, list]) => `<section class="binder-team">
           <a class="binder-team-head" href="?${esc(new URLSearchParams({ tab: 'binder', season: on, team: t }).toString())}"><img src="/logos/sm/logo-${esc(t.toLowerCase())}.webp" alt="" loading="lazy">
             <b>${esc(teamName(t))}</b><small>${fmt(list.reduce((n, c) => n + taken('silver', c.key).length, 0))} Silver, ${fmt(list.reduce((n, c) => n + taken('gold', c.key).length, 0))} Gold pulled</small></a>
           <div class="stock-wall">${list.map(tile).join('')}</div></section>`).join('')}`;
     }
 
-    // ── Feed ─────────────────────────────────────────────────────────────────
+    // ── League ───────────────────────────────────────────────────────────────
 
-    /** Every Silver, Gold and Moment pulled, newest first, and who pulled it. */
-    async function showFeed() {
-      const d = await api('/api/cards/feed');
-      const decksBy = new Map(await Promise.all([...new Set(d.pulls.map(p => p.season))].map(async s => [s, await deckFor(s)])));
-      const item = p => {
-        const deck = decksBy.get(p.season), moment = p.tier === 'moment';
-        const c = moment ? deck.moments.get(p.card) : deck.get(p.card);
-        if (!c) return '';
-        const copy = { ...c, tier: p.tier, serial: p.serial };
-        const kind = moment && KINDS.find(k => k.has(c));
-        const href = moment ? `?${new URLSearchParams({ tab: 'binder', member: p.member, season: p.season })}` : cardLink(c, p.member);
-        return `<li class="feed-item">${NbnCards.slotHtml(c, copy, href)}
-          <div><a href="?tab=binder&amp;member=${encodeURIComponent(p.member)}"><b>${esc(p.member)}</b></a> pulled
-            <span class="${kind ? kind.css : `is-${p.tier}`}">${kind ? kind.name : NbnCards.TIER[p.tier]}</span> <a href="${esc(href)}">${esc(NbnCards.fullName(c) + (moment && c.title ? `, ${c.title}` : ''))}</a>
-            <small>${esc(c.team)} · ${esc(yr(p.season))} · ${p.serial} of ${fmt(moment ? NbnCards.MOMENT_RUN : d.run[p.tier])} · ${esc(nbnFormatDateTime(new Date(p.at)))}</small></div></li>`;
-      };
-      $('feed').innerHTML = d.pulls.length ? `<ul class="feed-list">${d.pulls.map(item).join('')}</ul>`
-        : '<div class="ui-empty">Nobody has pulled a Silver, Gold or Moment yet.</div>';
+    /** One line of the feed: a numbered card pulled, or any card sold. */
+    async function feedItem(p) {
+      const c = await cardOf(p);
+      if (!c) return '';
+      const who = p.buyer || p.member, href = cardLink(c, who), kind = c.moment && kindOf(c);
+      const member = m => `<a href="?tab=binder&amp;member=${encodeURIComponent(m)}"><b>${esc(m)}</b></a>`;
+      return `<li class="feed-item">${NbnCards.slotHtml(c, c, href)}
+        <div>${member(who)} ${p.buyer ? 'bought' : 'pulled'}
+          <span class="${kind ? kind.css : `is-${p.tier}`}">${kind ? kind.name : NbnCards.TIER[p.tier] || 'Base'}</span> <a href="${esc(href)}">${esc(NbnCards.fullName(c) + (c.title ? `, ${c.title}` : ''))}</a>
+          ${p.buyer ? `from ${member(p.seller)} for <b>${nby(p.price)}</b>` : ''}
+          <small>${esc(c.team)} · ${esc(yr(p.season))}${p.serial ? ` · ${p.serial} of ${fmt(c.moment ? NbnCards.MOMENT_RUN : NbnCards.RUN[p.tier])}` : ''} · ${esc(nbnFormatDateTime(new Date(p.at)))}</small></div></li>`;
     }
 
-    // ── Collectors ───────────────────────────────────────────────────────────
-
-    async function showCollectors() {
-      const d = await api('/api/cards/collectors');
-      $('collectors').innerHTML = d.collectors.length ? `<div class="ui-table-wrap"><table class="ui-table">
+    /** Who has collected the most, then every numbered pull and every sale,
+     *  newest first. */
+    async function showLeague() {
+      const [d, { pulls }, { sales }] = await Promise.all([api('/api/cards/collectors'), api('/api/cards/feed'), getMarket().catch(() => ({ sales: [] }))]);
+      const news = (await Promise.all([...pulls, ...sales].sort((x, y) => y.at.localeCompare(x.at)).map(feedItem))).join('');
+      $('league').innerHTML = (d.collectors.length ? `<div class="ui-table-wrap"><table class="ui-table">
         <thead><tr><th>Member</th><th class="num">Cards, of ${fmt(d.total)}</th><th class="num">Silver</th><th class="num">Gold</th><th class="num">Moments</th><th class="num">Teams finished</th><th class="num">Packs</th></tr></thead>
         <tbody>${d.collectors.map(r => `<tr><td><a href="?tab=binder&amp;member=${encodeURIComponent(r.member)}">${esc(r.member)}</a></td>
           <td class="num">${fmt(r.cards)}</td><td class="num">${fmt(r.silver)}</td><td class="num">${fmt(r.gold)}</td><td class="num">${fmt(r.moments || 0)}</td><td class="num">${fmt(r.teams)}</td><td class="num">${fmt(r.opened)}</td></tr>`).join('')}</tbody></table></div>`
-        : '<div class="ui-empty">Nobody has opened a pack yet.</div>';
+        : '<div class="ui-empty">Nobody has opened a pack yet.</div>')
+        + (news ? `<h2 class="ui-section-title card-collectors-gap">Pulls and sales</h2><ul class="feed-list">${news}</ul>` : '');
     }
 
     // ── Getting around ───────────────────────────────────────────────────────
@@ -729,14 +877,14 @@
 
     async function show() {
       const q = new URLSearchParams(location.search), mine = ++shown;
-      const tab = TABS.includes(q.get('tab')) ? q.get('tab') : 'packs';
+      const asked = MOVED[q.get('tab')] || q.get('tab'), tab = TABS.includes(asked) ? asked : 'packs';
       const lit = tab === 'card' ? 'binder' : tab;
       for (const a of $('tabs').children) {
         a.classList.toggle('active', a.dataset.tab === lit);
         if (a.dataset.tab === lit) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
       }
       try {
-        await { packs: showPack, feed: showFeed, binder: () => showBinder(q), gallery: showGallery, stock: () => showStock(q), collectors: showCollectors, card: () => showCard(q) }[tab]();
+        await { packs: showPack, binder: () => showBinder(q), market: showMarket, checklist: () => showChecklist(q), league: showLeague, card: () => showCard(q) }[tab]();
         if (mine === shown) $('loading').hidden = true;
       } catch (e) {
         if (mine === shown) failed(e);
@@ -753,6 +901,8 @@
     document.querySelector('.page').addEventListener('click', e => {
       const a = e.target.closest('a[href^="?"]');
       if (a && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) { e.preventDefault(); return go(a.getAttribute('href')); }
+      const btn = e.target.closest('[data-deal]');
+      if (btn) return deal(btn);
       const card = e.target.closest('.tc');
       if (card && card.matches('button') && !card.closest('.rip-stack')) card.classList.toggle('is-flipped');
     });

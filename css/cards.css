@@ -266,11 +266,11 @@
 /* ── Stock: every numbered copy as a dot, lit once it's pulled ─────────────── */
 .stock-note { margin: var(--space-4) 0 0; font-size: var(--text-sm); color: var(--text-secondary); }
 .stock-wall { display: flex; flex-wrap: wrap; gap: var(--space-2); }
-.stock-card, .stock-moment { display: flex; flex-direction: column; align-items: center; gap: 3px; width: 4.25rem; padding: var(--space-1) 0;
+.stock-card { display: flex; flex-direction: column; align-items: center; gap: 3px; width: 4.25rem; padding: var(--space-1) 0;
   color: var(--text-muted); border: 1px solid transparent; border-radius: var(--radius); text-decoration: none; }
 .stock-card:hover { border-color: var(--border); }
 .stock-card.is-hit { color: var(--text-primary); }
-.stock-card small, .stock-moment small { max-width: 100%; overflow: hidden; font-size: var(--text-xs); line-height: 1.2; text-overflow: ellipsis; white-space: nowrap; }
+.stock-card small { max-width: 100%; overflow: hidden; font-size: var(--text-xs); line-height: 1.2; text-overflow: ellipsis; white-space: nowrap; }
 /* A grid of --cols × --rows cells, --cell apart. The empty dots are ::before,
    cut to dots by a mask; a pulled serial is an <i> placed at its number,
    counted across the rows. */
@@ -284,9 +284,6 @@
 .stock-dots--gold { --cols: 5; --rows: 2; --lit: goldenrod; --empty: color-mix(in srgb, goldenrod 35%, transparent); }
 .stock-dots--moment { --cols: 10; --rows: 1; --cell: 9px; --dot-r: 2.6px; --lit: mediumslateblue; --empty: color-mix(in srgb, mediumslateblue 35%, transparent); }
 .stock-dots--moment.is-doh { --lit: peru; --empty: color-mix(in srgb, peru 35%, transparent); }
-.stock-moments { display: flex; flex-wrap: wrap; gap: var(--space-3); }
-.stock-moment { width: auto; min-width: 7rem; align-items: flex-start; padding: var(--space-2); border-color: var(--border); }
-.stock-moment small:first-of-type { color: var(--text-primary); }
 
 /* A member's showcase: up to five cards, big, at the top of the binder. */
 .binder-showcase { margin-top: var(--space-5); }
@@ -299,9 +296,32 @@
   font-size: var(--text-xs); color: var(--text-muted); border: 1px dashed var(--border); border-radius: var(--radius); }
 .card-pin { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin: 0 0 var(--space-3); font-size: var(--text-sm); color: var(--text-secondary); }
 
+/* ── Market ─────────────────────────────────────────────────────────────── */
+.market-wall { display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: var(--space-5) var(--space-4); margin-bottom: var(--space-6); }
+.market-item { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; }
+.market-item .tc { --card-w: 9rem; margin-bottom: var(--space-2); }
+.market-item .tc--moment { --card-w: 7rem; }   /* they lie on their side */
+.market-item > small { margin-bottom: var(--space-2); font-size: var(--text-xs); color: var(--text-muted); }
+#for-sale { margin-top: var(--space-4); }
+.deal { margin-bottom: var(--space-2); font-size: var(--text-sm); }
+.deal p { margin: 0 0 var(--space-1); }
+.deal > span { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+.deal-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-1) var(--space-3); padding: var(--space-2) 0; border-bottom: 1px solid var(--border); font-size: var(--text-sm); }
+.card-facts .feed-list { margin: 0 0 var(--space-4); }
+#market > .stock-note { margin: 0 0 var(--space-5); }
+.card-collectors-gap { margin-top: var(--space-6); }
+.card-facts h3 { margin-top: var(--space-4); }
+.card-chain { display: block; font-size: var(--text-xs); color: var(--text-muted); white-space: normal; }
+/* A card its owner has put up for sale, in their binder. */
+.is-selling::after {
+  content: 'For sale'; position: absolute; bottom: -0.4em; right: -0.4em; padding: 0.1em 0.5em;
+  font-size: 1.3em; font-weight: 700; color: var(--text-on-accent); background: var(--accent-fill); pointer-events: none;
+}
+
 /* ── One card's page ────────────────────────────────────────────────────── */
 .card-page { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--space-5) var(--space-6); margin-bottom: var(--space-6); }
 .card-page > .tc { --card-w: 17rem; }
+.card-page > .tc--moment { --card-w: min(17rem, (100vw - 2rem) / 1.4); }
 .card-facts { flex: 1 1 18rem; min-width: 0; }
 .card-facts > p { margin: var(--space-1) 0 var(--space-3); font-size: var(--text-sm); color: var(--text-secondary); }
 
@@ -399,7 +419,7 @@ a.tc--missing { cursor: pointer; }
     repeating-linear-gradient(midnightblue 0 100%) padding-box, repeating-linear-gradient(125deg, var(--metal)) border-box;
 }
 .rip-tray.is-done .tc--moment.is-new::after { top: auto; bottom: -0.5em; }
-/* Every moment there is, on the Gallery tab. */
+/* A season's moments, on the Checklist tab. */
 .gallery-wall { display: flex; flex-wrap: wrap; gap: var(--space-5) var(--space-4); margin-bottom: var(--space-6); }
 .gallery-wall .tc { --card-w: 14rem; }
 .gallery-wall > div > small { display: block; margin-top: var(--space-2); font-size: var(--text-sm); color: var(--text-secondary); }

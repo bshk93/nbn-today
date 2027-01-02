@@ -294,7 +294,7 @@ Where to start for a change. Each row names the files and symbols to open; **the
 | Change a player's Feats & Streaks or Most Games Together | `nbn-api/routers/player_insights.py`, `players/index.html` |
 | Add or change a player achievement (not the member NB¥ ones) | `nbn-api/stats_build/achievements.py`, `stats/achievements/index.html`, `players/index.html` |
 | Change Pick'em (the daily six-man lineup game: slots, eligibility, scoring, lock, standings, prizes) | `nbn-api/routers/pickem.py`, `tests/test_pickem.py`, `pickem-{season}.json` |
-| Change Trading Cards (`/cards/`: the daily pack, the rip, Silver and Gold, binders, Collectors) | `cards/index.html`, `cards/cards.js`, `nbn-api/routers/cards.py` |
+| Change Trading Cards (`/cards/`: the daily pack, the rip, Silver and Gold, binders, the Market, League) | `cards/index.html`, `cards/cards.js`, `nbn-api/routers/cards.py`, `card_market.py` |
 | Change what counts as "tonight" (a night's stream running past midnight) | `nbn-api/routers/game_day.py`, `tests/test_game_day.py`, `league-time.js` |
 | Change playoff odds (the model, the format, how often it runs) | `nbn-api/routers/playoff_odds.py`, `snapshot_playoff_odds.py`, `playoff-odds.json` |
 | Change standings display | `standings/index.html`, `clinch.js`, `tests/clinch.test.js` |

@@ -172,7 +172,7 @@
   function html(card, { reverse = 'back' } = {}) {
     const hidden = reverse === 'cover';
     const [face, other] = card.moment ? [momentFront, momentBack] : [front, back];
-    return `<button type="button" class="tc tc--${card.tier}${card.doh ? ' tc--doh' : ''}${hidden ? ' is-flipped' : ''}${card.isNew ? ' is-new' : ''}" data-team="${global.NBN.esc(card.team)}" aria-label="${hidden ? 'Turn over the next card' : global.NBN.esc(label(card))}">
+    return `<button type="button" class="tc tc--${card.tier}${card.doh ? ' tc--doh' : ''}${hidden ? ' is-flipped' : ''}${card.isNew ? ' is-new' : ''}${card.selling ? ' is-selling' : ''}" data-team="${global.NBN.esc(card.team)}" aria-label="${hidden ? 'Turn over the next card' : global.NBN.esc(label(card))}">
       <span class="tc-inner">${face(card)}${hidden ? cover() : other(card)}</span>
     </button>`;
   }
@@ -307,7 +307,7 @@
   /** A place on the season wall: the card's front or its silhouette, as a
    *  link. No back, so a whole season stays light to draw. */
   function slotHtml(card, owned, href) {
-    return `<a class="tc ${owned ? `tc--${owned.tier}` : 'tc--missing'}" data-team="${global.NBN.esc(card.team)}" href="${global.NBN.esc(href)}" aria-label="${global.NBN.esc(owned ? label(owned) : `${fullName(card)}, ${card.team}, not collected`)}"><span class="tc-inner">${owned ? (card.moment ? momentFront : front)(owned) : missing(card)}</span></a>`;
+    return `<a class="tc ${owned ? `tc--${owned.tier}${owned.selling ? ' is-selling' : ''}` : 'tc--missing'}" data-team="${global.NBN.esc(card.team)}" href="${global.NBN.esc(href)}" aria-label="${global.NBN.esc(owned ? `${label(owned)}${owned.selling ? ', for sale' : ''}` : `${fullName(card)}, ${card.team}, not collected`)}"><span class="tc-inner">${owned ? (card.moment ? momentFront : front)(owned) : missing(card)}</span></a>`;
   }
 
   global.NbnCards = Object.freeze({ PACK_SIZE, RUN, TIER, MOMENT_RUN, deck, moments, momentMissingHtml, pulled, coverCard, html, packHtml, best, emptyHtml, slotHtml, label, fullName, nameParts });
