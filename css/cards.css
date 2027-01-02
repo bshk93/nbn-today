@@ -79,6 +79,15 @@
   isolation: isolate; color: white; background: white; clip-path: var(--shield);
 }
 .tc-rc::before { content: ""; position: absolute; z-index: -1; inset: 0.1em 0.1em 0.13em; background: crimson; clip-path: var(--shield); }
+/* A champion's card: a gold laurel round the team's badge, and a gold line
+   over his name. The laurel is the Gold card's metal, whatever the card. */
+.tc .tc-champ {
+  --gilt: goldenrod, lemonchiffon 12%, darkgoldenrod 28%, gold 46%, lemonchiffon 55%, darkgoldenrod 78%, goldenrod;
+  position: absolute; right: 0.15em; bottom: 3.75em; display: grid; place-items: center; width: 4.9em; height: 4.9em; filter: drop-shadow(0 0.06em 0.1em black);
+}
+.tc-champ::before { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(125deg, var(--gilt)); mask: url("/cards/laurel.svg") center / contain no-repeat; }
+.tc .tc-champ .tc-badge { border-color: goldenrod; }
+.tc-front:has(.tc-champ) .tc-plate { border-top-color: goldenrod; }
 
 /* Foil: bands of light across the backdrop, sliding as the card is shown */
 .tc .tc-foil {

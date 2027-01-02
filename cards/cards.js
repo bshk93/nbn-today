@@ -132,7 +132,7 @@
         <span class="tc-team">${global.NBN.esc(global.NBN.TEAMS[card.team] || card.team)}</span>
         ${card.serial ? `<span class="tc-serial">${card.serial}/${RUN[card.tier]}</span>` : ''}
       </span>
-      ${badge(card.team)}
+      ${card.honors.includes('Champion') ? `<span class="tc-champ">${badge(card.team)}</span>` : badge(card.team)}
     </span>`;
   }
 

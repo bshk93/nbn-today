@@ -43,6 +43,8 @@ const lines = C.deck([['BKN', 'a', true], ['MIL', 'a', false], ['BKN', 'b', fals
   [{ SEASON: '21-22', ROUND: '4', WINNER: 'BKN' }]);
 assert.deepStrictEqual([...lines.values()].map(c => `${c.rookie} ${c.honors}`), ['true Champion', 'true MVP,All-Star', 'false ']);
 assert(C.html({ ...lines.get('MIL:a'), tier: 'base' }).includes('tc-rc'));
+assert(C.html({ ...lines.get('BKN:a'), tier: 'base' }).includes('tc-champ'), 'the title shows on the front of the card of the team that won it');
+assert(!C.html({ ...lines.get('MIL:a'), tier: 'base' }).includes('tc-champ'));
 
 const pack = C.pulled(deck, [{ card: 'MIL:a', tier: 'base', new: true }, { card: 'BKN:a', tier: 'gold', serial: 7 }]);
 assert.strictEqual(pack[0].isNew, true);
