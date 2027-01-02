@@ -118,6 +118,15 @@
 
     const newestFirst = () => info.seasons.slice().reverse();
 
+    // The two kinds of moment, which Binder, Stock and Gallery list apart.
+    // To the server both are the 'moment' tier, sharing one roll per pack.
+    const KINDS = [
+      { name: 'Moment', css: 'is-moment', has: m => !m.doh },
+      { name: "D'oh-ment", css: 'is-doh', has: m => !!m.doh },
+    ];
+    /** The kinds a list of moments has any of, each with its own `list`. */
+    const byKind = moments => KINDS.map(k => ({ ...k, list: moments.filter(k.has) })).filter(k => k.list.length);
+
     // ── Packs ────────────────────────────────────────────────────────────────
 
     // The pack brought to the front: {season, id, sure}, with no id until it is
@@ -434,6 +443,9 @@
       // With no season asked for, the one he has the most of.
       const on = (info.seasons.find(s => s.season === q.get('season')) || newestFirst().sort((x, y) => has(y) - has(x))[0]).season;
       const cards = await deckFor(on);
+      // Each season's moments, to tell a Moment he holds from a D'oh-ment.
+      const momentsOf = new Map(await Promise.all(info.seasons.filter(s => s.moments).map(async s => [s.season, (await deckFor(s.season)).moments])));
+      const isKind = k => h => h.tier === 'moment' && momentsOf.has(h.season) && momentsOf.get(h.season).has(h.card) && k.has(momentsOf.get(h.season).get(h.card));
       const his = holdings(b);
       let only = ['have', 'missing'].includes(q.get('show')) ? q.get('show') : '';
       const link = o => `?${new URLSearchParams({ tab: 'binder', member: who, season: on, ...(only ? { show: only } : {}), ...o })}`;
@@ -455,7 +467,7 @@
           <div class="ui-stat"><b>${fmt(owned)}<small>of ${fmt(total)}</small></b><span>Cards</span></div>
           <div class="ui-stat"><b>${fmt(count('silver'))}</b><span>Silver</span></div>
           <div class="ui-stat"><b>${fmt(count('gold'))}</b><span>Gold</span></div>
-          ${count('moment') ? `<div class="ui-stat"><b>${fmt(count('moment'))}</b><span>Moments</span></div>` : ''}
+          ${KINDS.map(k => [k, b.hits.filter(isKind(k)).length]).filter(([, n]) => n).map(([k, n]) => `<div class="ui-stat"><b>${fmt(n)}</b><span>${k.name}s</span></div>`).join('')}
           <div class="ui-stat"><b>${fmt(b.opened)}</b><span>Packs opened</span></div>
         </div>
         ${await showcaseHtml(b, mine)}
@@ -505,11 +517,11 @@
       function seasonNav() {
         return `<nav class="binder-seasons" aria-label="Season">${newestFirst().map(s => {
           const n = has(s), held = t => b.hits.filter(h => h.season === s.season && h.tier === t);
-          const moments = new Set(held('moment').map(h => h.card)).size;
+          const kinds = byKind(s.moments ? [...momentsOf.get(s.season).values()] : []);
           return `<a href="${esc(link({ season: s.season }))}"${s.season === on ? ' aria-current="page"' : ''}><b>${esc(yr(s.season))}</b>
             <progress max="${s.cards}" value="${n}" aria-hidden="true"></progress><small>${fmt(n)} of ${fmt(s.cards)}</small>
-            <span class="binder-hits"><span class="is-silver">${fmt(held('silver').length)} Silver</span><span class="is-gold">${fmt(held('gold').length)} Gold</span>${s.moments
-              ? `<span class="is-moment">${moments} of ${s.moments} ${s.moments === 1 ? 'Moment' : 'Moments'}</span>` : ''}</span></a>`;
+            <span class="binder-hits"><span class="is-silver">${fmt(held('silver').length)} Silver</span><span class="is-gold">${fmt(held('gold').length)} Gold</span>${kinds.map(k =>
+              `<span class="${k.css}">${new Set(held('moment').filter(isKind(k)).map(h => h.card)).size} of ${k.list.length} ${k.name}${k.list.length === 1 ? '' : 's'}</span>`).join('')}</span></a>`;
         }).join('')}</nav>`;
       }
 
@@ -518,24 +530,28 @@
         return `${n} of ${list.length}${place ? `, finished ${ordinal(place.place)}` : ''}`;
       }
 
-      // The season's moments: his best copy of each, the rest blacked out.
-      function momentsShelf() {
-        if (!cards.moments.size) return '';
+      // The season's moments, a shelf for each kind: his best copy of each, the
+      // rest blacked out.
+      function momentShelves() {
         const his = b.hits.filter(h => h.season === on && h.tier === 'moment');
-        const held = new Set(his.map(h => h.card)), n = held.size;
-        const list = [...cards.moments.values()].filter(m => !only || held.has(m.key) === (only === 'have'));
-        return `<section class="binder-moments"><div class="binder-team-head"><b>Moments</b><small>${n} of ${cards.moments.size}. One pack in 250 has one.</small></div>
+        const held = new Set(his.map(h => h.card));
+        const kinds = byKind([...cards.moments.values()]);
+        const odds = `One pack in 250 has ${kinds.length > 1 ? "a Moment or a D'oh-ment" : 'one'}.`;
+        return kinds.map(k => {
+          const list = k.list.filter(m => !only || held.has(m.key) === (only === 'have'));
+          return `<section class="binder-moments"><div class="binder-team-head"><b>${k.name}s</b><small>${k.list.filter(m => held.has(m.key)).length} of ${k.list.length}. ${odds}</small></div>
           <div class="binder-wall">${list.map(m => {
             const h = his.filter(x => x.card === m.key).sort((x, y) => x.serial - y.serial)[0];
             if (!h) return NbnCards.momentMissingHtml(m);
             const pin = { season: on, card: m.key, tier: 'moment', serial: h.serial };
             return `<div class="binder-showcase-slot">${NbnCards.html({ ...m, tier: 'moment', serial: h.serial })}${mine ? pinButton(pin) : ''}</div>`;
           }).join('')}</div></section>`;
+        }).join('');
       }
 
       function seasonPage() {
         const shown = [...teams].filter(([, list]) => list.some(wanted));
-        return `<h2 class="binder-year">${esc(yr(on))}</h2>${momentsShelf()}${shown.map(([t, list]) => `<section class="binder-team">
+        return `<h2 class="binder-year">${esc(yr(on))}</h2>${momentShelves()}${shown.map(([t, list]) => `<section class="binder-team">
           <a class="binder-team-head" href="${esc(link({ team: t }))}"><img src="/logos/sm/logo-${esc(t.toLowerCase())}.webp" alt="" loading="lazy">
             <b>${esc(teamName(t))}</b><small>${progress(t, list)}</small></a>
           ${wall(list.filter(wanted))}</section>`).join('') || '<div class="ui-empty">No cards match.</div>'}`;
@@ -615,10 +631,10 @@
         const [deck, set] = await Promise.all([deckFor(season), getSet(season)]);
         return [...deck.moments.values()].map(m => ({ ...m, tier: 'moment', out: (set.pulled.moment || {})[m.key] || 0 }));
       }))).flat();
-      const shelf = (title, list) => (list.length ? `<h2 class="ui-section-title">${title}</h2>
-        <div class="gallery-wall">${list.map(m => `<div>${NbnCards.html(m)}<small>${m.out ? `${m.out} of ${NbnCards.MOMENT_RUN} pulled` : 'Nobody has pulled one yet'}</small></div>`).join('')}</div>` : '');
+      const shelf = (title, list) => `<h2 class="ui-section-title">${title}</h2>
+        <div class="gallery-wall">${list.map(m => `<div>${NbnCards.html(m)}<small>${m.out ? `${m.out} of ${NbnCards.MOMENT_RUN} pulled` : 'Nobody has pulled one yet'}</small></div>`).join('')}</div>`;
       $('gallery').innerHTML = all.length
-        ? shelf('Moments', all.filter(m => !m.doh)) + shelf("D'oh-ments", all.filter(m => m.doh))
+        ? byKind(all).map(k => shelf(`${k.name}s`, k.list)).join('')
         : '<div class="ui-empty">No Moments yet.</div>';
     }
 
@@ -631,7 +647,8 @@
       const on = sets.has(q.get('season')) ? q.get('season') : newestFirst()[0].season;
       const set = sets.get(on), cards = await deckFor(on);
       const gone = (d, t) => Object.values(d.pulled[t] || {}).reduce((n, k) => n + k, 0);
-      const left = (d, t) => (t === 'moment' ? d.moments.length * NbnCards.MOMENT_RUN : d.cards.length * d.run[t]) - gone(d, t);
+      const left = (d, t) => d.cards.length * d.run[t] - gone(d, t);
+      const goneOf = (d, list) => list.reduce((n, m) => n + ((d.pulled.moment || {})[m.id] || 0), 0);
       const taken = (t, key) => ((set.taken || {})[t] || {})[key] || [];
       const COLS = { silver: 11, gold: 5, moment: 10 };   // as the grids in cards.css are drawn
       const dots = (t, key) => taken(t, key).map(n => `<i style="--x:${(n - 1) % COLS[t]};--y:${Math.floor((n - 1) / COLS[t])}"></i>`).join('');
@@ -643,24 +660,24 @@
           <span class="stock-dots stock-dots--silver">${dots('silver', c.key)}</span><span class="stock-dots stock-dots--gold">${dots('gold', c.key)}</span>
           <small>${esc(NbnCards.nameParts(c)[1] || c.player)}</small></a>`;
       };
-      const moments = [...cards.moments.values()];
+      const kinds = byKind([...cards.moments.values()]);
       $('stock').innerHTML = `
         <nav class="binder-seasons" aria-label="Season">${newestFirst().map(({ season: s }) => {
           const d = sets.get(s);
           return `<a href="?tab=stock&amp;season=${encodeURIComponent(s)}"${s === on ? ' aria-current="page"' : ''}><b>${esc(yr(s))}</b>
-            <span class="binder-hits"><span class="is-silver">${fmt(gone(d, 'silver'))} Silver pulled</span><span class="is-gold">${fmt(gone(d, 'gold'))} Gold pulled</span>${d.moments.length
-              ? `<span class="is-moment">${fmt(gone(d, 'moment'))} of ${fmt(d.moments.length * NbnCards.MOMENT_RUN)} Moments</span>` : ''}</span></a>`;
+            <span class="binder-hits"><span class="is-silver">${fmt(gone(d, 'silver'))} Silver pulled</span><span class="is-gold">${fmt(gone(d, 'gold'))} Gold pulled</span>${byKind(d.moments).map(k =>
+              `<span class="${k.css}">${fmt(goneOf(d, k.list))} of ${fmt(k.list.length * NbnCards.MOMENT_RUN)} ${k.name}s</span>`).join('')}</span></a>`;
         }).join('')}</nav>
         <div class="ui-stats">
           <div class="ui-stat"><b>${fmt(left(set, 'silver'))}<small>of ${fmt(set.cards.length * set.run.silver)}</small></b><span>Silver left</span></div>
           <div class="ui-stat"><b>${fmt(left(set, 'gold'))}<small>of ${fmt(set.cards.length * set.run.gold)}</small></b><span>Gold left</span></div>
-          ${moments.length ? `<div class="ui-stat"><b>${fmt(left(set, 'moment'))}<small>of ${fmt(moments.length * NbnCards.MOMENT_RUN)}</small></b><span>Moments left</span></div>` : ''}
+          ${kinds.map(({ name, list, n = list.length * NbnCards.MOMENT_RUN }) => `<div class="ui-stat"><b>${fmt(n - goneOf(set, list))}<small>of ${fmt(n)}</small></b><span>${name}s left</span></div>`).join('')}
         </div>
         <p class="stock-note">Each block is one card: its ${set.run.silver} Silver on top and its ${set.run.gold} Gold below. A lit dot is a copy someone has pulled, at its serial number.</p>
-        ${moments.length ? `<section class="binder-team"><div class="binder-team-head"><b>Moments</b><small>${NbnCards.MOMENT_RUN} of each</small></div>
-          <div class="stock-moments">${moments.map(m => `<div class="stock-moment">
-            <span class="stock-dots stock-dots--moment">${dots('moment', m.key)}</span><small>${esc(NbnCards.fullName(m))}</small>
-            <small>${NbnCards.MOMENT_RUN - taken('moment', m.key).length} left</small></div>`).join('')}</div></section>` : ''}
+        ${kinds.map(k => `<section class="binder-team"><div class="binder-team-head"><b>${k.name}s</b><small>${NbnCards.MOMENT_RUN} of each</small></div>
+          <div class="stock-moments">${k.list.map(m => `<div class="stock-moment">
+            <span class="stock-dots stock-dots--moment ${k.css}">${dots('moment', m.key)}</span><small>${esc(NbnCards.fullName(m))}</small>
+            <small>${NbnCards.MOMENT_RUN - taken('moment', m.key).length} left</small></div>`).join('')}</div></section>`).join('')}
         ${[...teams].map(([t, list]) => `<section class="binder-team">
           <a class="binder-team-head" href="?${esc(new URLSearchParams({ tab: 'binder', season: on, team: t }).toString())}"><img src="/logos/sm/logo-${esc(t.toLowerCase())}.webp" alt="" loading="lazy">
             <b>${esc(teamName(t))}</b><small>${fmt(list.reduce((n, c) => n + taken('silver', c.key).length, 0))} Silver, ${fmt(list.reduce((n, c) => n + taken('gold', c.key).length, 0))} Gold pulled</small></a>
@@ -678,10 +695,11 @@
         const c = moment ? deck.moments.get(p.card) : deck.get(p.card);
         if (!c) return '';
         const copy = { ...c, tier: p.tier, serial: p.serial };
+        const kind = moment && KINDS.find(k => k.has(c));
         const href = moment ? `?${new URLSearchParams({ tab: 'binder', member: p.member, season: p.season })}` : cardLink(c, p.member);
         return `<li class="feed-item">${NbnCards.slotHtml(c, copy, href)}
           <div><a href="?tab=binder&amp;member=${encodeURIComponent(p.member)}"><b>${esc(p.member)}</b></a> pulled
-            <span class="is-${p.tier}">${NbnCards.TIER[p.tier]}</span> <a href="${esc(href)}">${esc(NbnCards.fullName(c) + (moment && c.title ? `, ${c.title}` : ''))}</a>
+            <span class="${kind ? kind.css : `is-${p.tier}`}">${kind ? kind.name : NbnCards.TIER[p.tier]}</span> <a href="${esc(href)}">${esc(NbnCards.fullName(c) + (moment && c.title ? `, ${c.title}` : ''))}</a>
             <small>${esc(c.team)} · ${esc(yr(p.season))} · ${p.serial} of ${fmt(moment ? NbnCards.MOMENT_RUN : d.run[p.tier])} · ${esc(nbnFormatDateTime(new Date(p.at)))}</small></div></li>`;
       };
       $('feed').innerHTML = d.pulls.length ? `<ul class="feed-list">${d.pulls.map(item).join('')}</ul>`

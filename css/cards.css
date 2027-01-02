@@ -250,16 +250,18 @@
 .is-silver { --dot: darkgray; }
 .is-gold { --dot: goldenrod; }
 .is-moment { --dot: mediumslateblue; }
+.is-doh { --dot: peru; }
 
 /* ── Feed: the newest hits ─────────────────────────────────────────────────── */
 .feed-list { list-style: none; margin: var(--space-4) 0 0; padding: 0; max-width: 40rem; }
 .feed-item { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) 0; border-bottom: 1px solid var(--border); }
 .feed-item .tc { --card-w: 3.5rem; flex: none; }
 .feed-item small { display: block; font-size: var(--text-xs); color: var(--text-muted); }
-.feed-item .is-silver, .feed-item .is-gold, .feed-item .is-moment { font-weight: 700; }
+.feed-item .is-silver, .feed-item .is-gold, .feed-item .is-moment, .feed-item .is-doh { font-weight: 700; }
 .feed-item .is-silver { color: var(--text-secondary); }
 .feed-item .is-gold { color: goldenrod; }
 .feed-item .is-moment { color: mediumslateblue; }
+.feed-item .is-doh { color: peru; }
 
 /* ── Stock: every numbered copy as a dot, lit once it's pulled ─────────────── */
 .stock-note { margin: var(--space-4) 0 0; font-size: var(--text-sm); color: var(--text-secondary); }
@@ -281,6 +283,7 @@
 .stock-dots--silver { --cols: 11; --rows: 9; --lit: color-mix(in srgb, silver 55%, var(--text-primary)); }
 .stock-dots--gold { --cols: 5; --rows: 2; --lit: goldenrod; --empty: color-mix(in srgb, goldenrod 35%, transparent); }
 .stock-dots--moment { --cols: 10; --rows: 1; --cell: 9px; --dot-r: 2.6px; --lit: mediumslateblue; --empty: color-mix(in srgb, mediumslateblue 35%, transparent); }
+.stock-dots--moment.is-doh { --lit: peru; --empty: color-mix(in srgb, peru 35%, transparent); }
 .stock-moments { display: flex; flex-wrap: wrap; gap: var(--space-3); }
 .stock-moment { width: auto; min-width: 7rem; align-items: flex-start; padding: var(--space-2); border-color: var(--border); }
 .stock-moment small:first-of-type { color: var(--text-primary); }
