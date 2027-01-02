@@ -45,6 +45,8 @@ assert.deepStrictEqual([...lines.values()].map(c => `${c.rookie} ${c.honors}`), 
 assert(C.html({ ...lines.get('MIL:a'), tier: 'base' }).includes('tc-rc'));
 assert(C.html({ ...lines.get('BKN:a'), tier: 'base' }).includes('tc-champ'), 'the title shows on the front of the card of the team that won it');
 assert(!C.html({ ...lines.get('MIL:a'), tier: 'base' }).includes('tc-champ'));
+const all = C.html({ ...lines.get('MIL:a'), honors: ['Champion', 'MVP', 'DPOY', 'All-NBN 1st', 'All-Star'], tier: 'base' });
+assert(['tc-champ', 'tc-star', 'tc-seals"><span><b>MVP</b></span><span><b>DPOY</b></span></span>'].every(x => all.includes(x)), 'a title, two awards and All-Star all fit on one front');
 
 const pack = C.pulled(deck, [{ card: 'MIL:a', tier: 'base', new: true }, { card: 'BKN:a', tier: 'gold', serial: 7 }]);
 assert.strictEqual(pack[0].isNew, true);

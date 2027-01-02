@@ -48,6 +48,9 @@
     'All-Defense': 'All-Defense', 'All-Rookie': 'All-Rookie',
   };
 
+  // The ones with a seal on the front. The rest are only on the back.
+  const SEALS = ['MVP', 'DPOY', 'ROTY', '6MOY', 'MIP'];
+
   /** Who won what in a season: (team, slug, traded) → the lines on that card.
    *  A title goes on the champion's card. Everything else goes on his main
    *  card, not a Traded one. */
@@ -116,14 +119,16 @@
 
   function front(card) {
     const [first, last] = nameParts(card);
-    // Long surnames shrink to stay on one line.
-    const fit = Math.min(1, 9 / Math.max(last.length, 1)).toFixed(3);
+    const seals = card.honors.filter(h => SEALS.includes(h));
+    // Long surnames shrink to stay on one line, and clear of the serial number.
+    const fit = Math.min(1, (card.serial ? 8.5 : 9) / Math.max(last.length, 1)).toFixed(3);
     return `<span class="tc-face tc-front">
       <span class="tc-art">
         ${card.tier === 'base' ? '' : '<span class="tc-foil"></span>'}
         <img class="tc-photo" src="/api/players/${encodeURIComponent(card.slug)}/cutout?clear=1" alt="" loading="lazy" onerror="this.remove()">
       </span>
-      <span class="tc-season"><img src="/cards/mark.webp" alt="">${global.NBN.esc(fullSeason(card.season))}</span>
+      <span class="tc-season"><img src="/cards/mark.webp" alt="">${global.NBN.esc(fullSeason(card.season))}${card.honors.includes('All-Star') ? '<span class="tc-star"></span>' : ''}</span>
+      ${seals.length ? `<span class="tc-seals">${seals.map(h => `<span><b>${h}</b></span>`).join('')}</span>` : ''}
       ${card.traded ? '<span class="tc-traded">Traded</span>' : ''}
       ${card.rookie ? '<span class="tc-rc">RC</span>' : ''}
       <span class="tc-plate">
