@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <!-- NBN:preload (build/head_preloads.py) -->
+  <link rel="preload" href="/css/theme.css" as="style" data-nbn-preload>
+  <link rel="preload" href="/css/nav-chrome.css" as="style" data-nbn-preload>
+  <link rel="preload" href="/css/fonts.css" as="style" data-nbn-preload>
+  <link rel="preload" href="/css/dialogs.css" as="style" data-nbn-preload>
+  <link rel="preload" href="/css/components.css" as="style" data-nbn-preload>
+  <link rel="preload" href="/css/sidebar.css" as="style" data-nbn-preload>
+  <link rel="preload" href="/css/team-colors.css" as="style" data-nbn-preload>
+  <link rel="preload" href="/css/ui-icons.css" as="style" data-nbn-preload>
+  <link rel="preload" href="/fonts/InterVariable.subset.woff2" as="font" type="font/woff2" crossorigin data-nbn-preload>
+  <link rel="preload" href="/fonts/BarlowCondensed-700-latin.woff2" as="font" type="font/woff2" crossorigin data-nbn-preload>
+  <link rel="preload" href="/fonts/BarlowCondensed-600-latin.woff2" as="font" type="font/woff2" crossorigin data-nbn-preload>
+  <!-- /NBN:preload -->
+  <script src="/theme-boot.js"></script>
+  <script src="/nbn-data.js"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="/css/shared.css">
+  <title>NBN | Card Game</title>
+  <!-- NBN:og -->
+  <meta name="description" content="Two fives of NBN trading cards play a game of basketball.">
+  <meta name="robots" content="noindex">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="NBN">
+  <meta property="og:title" content="NBN | Card Game">
+  <meta property="og:description" content="Two fives of NBN trading cards play a game of basketball.">
+  <meta property="og:url" content="https://nbn.today/cards/game/">
+  <meta property="og:image" content="https://nbn.today/og-default.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Nothing But Net — fantasy basketball GM simulation league">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#0d0e11">
+  <link rel="icon" href="/icons/favicon.png">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <link rel="manifest" href="/site.webmanifest">
+  <!-- /NBN:og -->
+  <style>
+    /* The test page for the card game engine (nbn-api/routers/card_game.py):
+       pick two fives, play, read the box score. */
+    .cg-sides { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+    @media (max-width: 760px) { .cg-sides { grid-template-columns: 1fr; } }
+    .cg-side { display: flex; flex-direction: column; gap: .5rem; }
+    .cg-side-head { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
+    .cg-side-head h2 { margin: 0; font-size: var(--text-lg); flex: 1; }
+    .cg-slot { display: grid; grid-template-columns: 1fr 6.5rem; gap: .4rem; }
+    .cg-slot input.is-bad { border-color: var(--danger); }
+    .cg-actions { display: flex; gap: .5rem; flex-wrap: wrap; margin: 1rem 0; align-items: center; }
+    .cg-err { color: var(--danger); }
+    .cg-score { display: flex; align-items: center; justify-content: center; gap: 1.5rem; margin: 1rem 0 .5rem; }
+    .cg-score .cg-num { font-size: var(--text-2xl); font-weight: 700; font-variant-numeric: tabular-nums; }
+    .cg-score .cg-win { color: var(--accent); }
+    .cg-score .cg-lbl { text-align: center; color: var(--text-muted); font-size: var(--text-sm); }
+    .cg-line { margin: 0 auto .75rem; width: auto; }
+    .cg-line td, .cg-line th { text-align: center; padding: .2rem .6rem; font-variant-numeric: tabular-nums; }
+    .cg-tally { text-align: center; margin: .25rem 0 1rem; }
+    .cg-mods { display: flex; gap: .4rem; flex-wrap: wrap; margin: .25rem 0 .5rem; }
+    .cg-box { margin-bottom: 1.25rem; }
+    .cg-box h3 { margin: .5rem 0; font-size: var(--text-base); }
+    .cg-box td.num, .cg-box th.num { text-align: right; font-variant-numeric: tabular-nums; }
+    .cg-tier { font-size: var(--text-xs); text-transform: uppercase; letter-spacing: .04em; margin-left: .35rem; }
+    .cg-tier--silver { color: var(--cat-silver); } .cg-tier--gold { color: var(--gold); } .cg-tier--moment { color: var(--purple); }
+    .cg-log { max-height: 28rem; overflow: auto; font-size: var(--text-sm); line-height: 1.5; }
+    .cg-log p { margin: 0; }
+    .cg-log .cg-q { font-weight: 600; margin-top: .5rem; }
+  </style>
+</head>
+<body>
+  <div class="page ui-page ui-page--wide">
+    <nav class="nav"></nav>
+    <header class="ui-header">
+      <h1 class="ui-title">Card Game</h1>
+      <div class="ui-header-actions"><a class="ui-btn ui-btn--ghost ui-btn--sm" href="/cards/">Trading Cards</a></div>
+    </header>
+
+    <div class="ui-loading" id="loading">Loading…</div>
+    <section id="app" hidden>
+      <datalist id="cg-cards"></datalist>
+      <div class="cg-sides">
+        <div class="cg-side ui-card" data-side="home"></div>
+        <div class="cg-side ui-card" data-side="away"></div>
+      </div>
+      <div class="cg-actions">
+        <button class="ui-btn ui-btn--primary" id="play">Play</button>
+        <button class="ui-btn" id="play100">Play 100</button>
+        <span class="cg-err" id="err" aria-live="polite"></span>
+      </div>
+      <div id="result"></div>
+    </section>
+  </div>
+
+  <script src="/names.js"></script>
+  <script src="/nav.js"></script>
+  <script>
+  (async () => {
+    const esc = NBN.esc;
+    const num = v => { const n = parseFloat(v); return Number.isFinite(n) ? n : 0; };
+    const get = async url => {
+      const r = await fetch(url);
+      if (!r.ok) throw new Error(`${url}: ${r.status}`);
+      return url.endsWith('.csv') ? NBN.parseCSV(await r.text()) : r.json();
+    };
+
+    const [meta, rows, collectors] = await Promise.all([get('/api/cards'), get('/players/player_seasons.csv'),
+      get('/api/cards/collectors').catch(() => ({ collectors: [] }))]);
+    const sets = await Promise.all(meta.seasons.map(s => get(`/api/cards/sets/${encodeURIComponent(s.season)}`)));
+
+    // Every card in every set, by the label the search shows, and by its id.
+    const names = new Map(), lines = new Map();
+    for (const r of rows) {
+      names.set(r.SLUG, nbnPlayerName(r.PLAYER));
+      lines.set(`${r.SEASON}|${r.TEAM}:${r.SLUG}`, r);
+    }
+    const byLabel = new Map(), byId = new Map();
+    for (const set of sets.slice().reverse()) {
+      for (const [team, slug, traded] of set.cards) {
+        const card = `${team}:${slug}`, r = lines.get(`${set.season}|${card}`) || {};
+        const g = num(r.G) || 1;
+        const label = `${names.get(slug) || slug} · ${set.season} ${team}${traded ? ' (Traded)' : ''} · ${(num(r.PTS) / g).toFixed(1)} / ${(num(r.REB) / g).toFixed(1)} / ${(num(r.AST) / g).toFixed(1)}`;
+        const c = { season: set.season, card, moment: false, label, slug };
+        byLabel.set(label, c); byId.set(`${set.season}~${card}`, c);
+      }
+      for (const m of set.moments || []) {
+        const label = `Moment: ${names.get(m.slug) || m.slug} · ${set.season} · ${m.title}`;
+        const c = { season: set.season, card: m.id, moment: true, label, slug: m.slug };
+        byLabel.set(label, c); byId.set(`${set.season}~${m.id}`, c);
+      }
+    }
+    document.getElementById('cg-cards').innerHTML =
+      [...byLabel.keys()].map(l => `<option value="${esc(l)}"></option>`).join('');
+    const all = [...byLabel.values()].filter(c => !c.moment);
+
+    const TIERS = ['base', 'silver', 'gold'];
+    function sideHtml(side) {
+      const opts = collectors.collectors.map(c => `<option value="${esc(c.member)}">${esc(c.member)}</option>`).join('');
+      return `<div class="cg-side-head"><h2>${side === 'home' ? 'Home' : 'Away'}</h2>
+          <select class="ui-select" data-showcase aria-label="Load a showcase"><option value="">Load a showcase…</option>${opts}</select>
+          <button class="ui-btn ui-btn--ghost ui-btn--sm" data-random>Random</button></div>
+        ${[0, 1, 2, 3, 4].map(i => `<div class="cg-slot">
+          <input class="ui-input" list="cg-cards" placeholder="Card ${i + 1}: search a player" aria-label="Card ${i + 1}">
+          <select class="ui-select" aria-label="Tier ${i + 1}">${TIERS.map(t => `<option value="${t}">${t[0].toUpperCase() + t.slice(1)}</option>`).join('')}</select>
+        </div>`).join('')}`;
+    }
+    const sides = {};
+    for (const el of document.querySelectorAll('.cg-side')) {
+      el.innerHTML = sideHtml(el.dataset.side);
+      sides[el.dataset.side] = el;
+    }
+
+    function setSlot(slotEl, c, tier) {
+      const input = slotEl.querySelector('input'), sel = slotEl.querySelector('select');
+      input.value = c ? c.label : '';
+      input.classList.remove('is-bad');
+      syncTier(slotEl, c ? (c.moment ? 'moment' : tier || 'base') : 'base');
+    }
+    function syncTier(slotEl, tier) {
+      const c = byLabel.get(slotEl.querySelector('input').value), sel = slotEl.querySelector('select');
+      const opts = c && c.moment ? ['moment'] : TIERS;
+      const keep = opts.includes(tier) ? tier : (opts.includes(sel.value) ? sel.value : opts[0]);
+      sel.innerHTML = opts.map(t => `<option value="${t}">${t[0].toUpperCase() + t.slice(1)}</option>`).join('');
+      sel.value = keep;
+    }
+    for (const el of Object.values(sides)) {
+      el.querySelectorAll('.cg-slot').forEach(s => s.querySelector('input').addEventListener('change', () => syncTier(s)));
+      el.querySelector('[data-random]').addEventListener('click', () => {
+        const picked = [], seen = new Set();
+        while (picked.length < 5) {
+          const c = all[Math.floor(Math.random() * all.length)];
+          if (!seen.has(c.slug)) { seen.add(c.slug); picked.push(c); }
+        }
+        el.querySelectorAll('.cg-slot').forEach((s, i) => setSlot(s, picked[i], 'base'));
+      });
+      el.querySelector('[data-showcase]').addEventListener('change', async e => {
+        const member = e.target.value;
+        e.target.value = '';
+        if (!member) return;
+        const b = await get(`/api/cards/binder?member=${encodeURIComponent(member)}`);
+        const pins = b.showcase.map(p => [byId.get(`${p.season}~${p.card}`), p.tier]).filter(([c]) => c);
+        if (!pins.length) { err(`${member} has no showcase yet.`); return; }
+        el.querySelectorAll('.cg-slot').forEach((s, i) => setSlot(s, pins[i] ? pins[i][0] : null, pins[i] ? pins[i][1] : 'base'));
+        if (pins.length < 5) err(`${member}'s showcase has ${pins.length} cards: fill the rest.`);
+      });
+    }
+
+    const errEl = document.getElementById('err');
+    const err = msg => { errEl.textContent = msg || ''; };
+
+    function lineup(side) {
+      const out = [];
+      let ok = true;
+      sides[side].querySelectorAll('.cg-slot').forEach(s => {
+        const input = s.querySelector('input'), c = byLabel.get(input.value);
+        input.classList.toggle('is-bad', !c);
+        if (!c) ok = false;
+        else out.push({ season: c.season, card: c.card, tier: s.querySelector('select').value });
+      });
+      return ok ? out : null;
+    }
+
+    // The two fives live in the URL, so a matchup can be shared.
+    const enc = five => five.map(c => `${c.season}~${c.card}~${c.tier}`).join(',');
+    function fromUrl() {
+      const q = new URLSearchParams(location.search);
+      for (const side of ['home', 'away']) {
+        const parts = (q.get(side === 'home' ? 'h' : 'a') || '').split(',').filter(Boolean);
+        const slots = sides[side].querySelectorAll('.cg-slot');
+        parts.slice(0, 5).forEach((p, i) => {
+          const [season, card, tier] = p.split('~');
+          const c = byId.get(`${season}~${card}`);
+          if (c) setSlot(slots[i], c, tier);
+        });
+      }
+    }
+
+    async function play(games) {
+      err('');
+      const home = lineup('home'), away = lineup('away');
+      if (!home || !away) { err('Pick five cards from the list for each side.'); return; }
+      const q = new URLSearchParams(location.search);
+      q.set('h', enc(home)); q.set('a', enc(away));
+      history.replaceState(null, '', `?${q}`);
+      const btns = document.querySelectorAll('.cg-actions button');
+      btns.forEach(b => { b.disabled = true; });
+      try {
+        const r = await fetch('/api/cards/game', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ home, away, games }) });
+        const body = await r.json();
+        if (!r.ok) throw new Error(typeof body.detail === 'string' ? body.detail : 'That matchup was refused.');
+        render(body);
+      } catch (e) {
+        err(e.message);
+      } finally {
+        btns.forEach(b => { b.disabled = false; });
+      }
+    }
+    document.getElementById('play').addEventListener('click', () => play(1));
+    document.getElementById('play100').addEventListener('click', () => play(100));
+
+    const sign = v => (v > 0 ? '+' : '') + v;
+    const pct = v => `${sign(Math.round(v * 1000) / 10)}%`;
+    const BOX = [['PTS', 'PTS'], ['FG', p => `${p.FGM}-${p.FGA}`], ['3P', p => `${p['3PM']}-${p['3PA']}`],
+      ['FT', p => `${p.FTM}-${p.FTA}`], ['OREB', 'OREB'], ['REB', 'REB'], ['AST', 'AST'], ['STL', 'STL'],
+      ['BLK', 'BLK'], ['TOV', 'TOV'], ['PF', 'PF']];
+
+    function boxHtml(label, s) {
+      const total = k => s.players.reduce((n, p) => n + p[k], 0);
+      const tot = Object.fromEntries(['PTS', 'FGM', 'FGA', '3PM', '3PA', 'FTM', 'FTA', 'OREB', 'REB', 'AST', 'STL', 'BLK', 'TOV', 'PF'].map(k => [k, total(k)]));
+      const cell = (p, f) => typeof f === 'function' ? f(p) : p[f];
+      const fg = tot.FGA ? (100 * tot.FGM / tot.FGA).toFixed(1) : '0.0', tp = tot['3PA'] ? (100 * tot['3PM'] / tot['3PA']).toFixed(1) : '0.0';
+      return `<div class="cg-box"><h3>${esc(label)} · ${s.score}</h3>
+        <div class="cg-mods">
+          <span class="ui-chip ui-chip--sm" title="How much the five's natural usage adds up to, and what it does to their shooting">Usage ${Math.round(s.natural_usage * 100)}% · ${pct(s.fit)}</span>
+          <span class="ui-chip ui-chip--sm" title="Passing against an average five">Passing ${pct(s.passing)}</span>
+          <span class="ui-chip ui-chip--sm" title="The five's DBPM added up: points per 100 possessions saved">Defense ${sign(s.dbpm)}</span>
+          <span class="ui-chip ui-chip--sm">FG ${fg}% · 3P ${tp}%</span>
+        </div>
+        <div class="ui-table-wrap"><table class="ui-table ui-table--dense">
+          <thead><tr><th>Player</th>${BOX.map(([h]) => `<th class="num">${h}</th>`).join('')}</tr></thead>
+          <tbody>${s.players.map(p => `<tr><td><a href="/players/?slug=${encodeURIComponent(p.slug)}">${esc(names.get(p.slug) || p.name)}</a>
+              <span class="ui-kicker">${esc(p.season)} ${esc(p.team)}</span>${p.tier !== 'base' ? `<span class="cg-tier cg-tier--${p.tier}">${p.tier}</span>` : ''}</td>
+              ${BOX.map(([, f]) => `<td class="num">${cell(p, f)}</td>`).join('')}</tr>`).join('')}
+            <tr><th>Team</th>${BOX.map(([, f]) => `<th class="num">${cell(tot, f)}</th>`).join('')}</tr>
+          </tbody></table></div></div>`;
+    }
+
+    function render(g) {
+      const hw = g.winner === 'home';
+      const qh = g.quarters.map((_, i) => `<th>${i < 4 ? `Q${i + 1}` : `OT${g.quarters.length > 5 ? i - 3 : ''}`}</th>`).join('');
+      const tally = g.tally ? `<p class="cg-tally">Over ${g.tally.games} games: Home won <strong>${g.tally.home_wins}</strong>,
+          Away won <strong>${g.tally.games - g.tally.home_wins}</strong>. Average score ${g.tally.home_avg} to ${g.tally.away_avg}.
+          The box score below is game 1.</p>` : '';
+      const log = g.log.map(l => `<p>${esc(l)}</p>`).join('');
+      document.getElementById('result').innerHTML = `
+        ${tally}
+        <div class="cg-score">
+          <div><div class="cg-num ${hw ? 'cg-win' : ''}">${g.home.score}</div><div class="cg-lbl">Home</div></div>
+          <div class="cg-lbl">${g.overtimes ? `Final/${g.overtimes > 1 ? g.overtimes : ''}OT` : 'Final'}</div>
+          <div><div class="cg-num ${hw ? '' : 'cg-win'}">${g.away.score}</div><div class="cg-lbl">Away</div></div>
+        </div>
+        <table class="ui-table ui-table--dense cg-line"><thead><tr><th></th>${qh}<th>T</th></tr></thead><tbody>
+          <tr><td>Home</td>${g.quarters.map(q => `<td>${q[0]}</td>`).join('')}<td><strong>${g.home.score}</strong></td></tr>
+          <tr><td>Away</td>${g.quarters.map(q => `<td>${q[1]}</td>`).join('')}<td><strong>${g.away.score}</strong></td></tr>
+        </tbody></table>
+        <p class="cg-tally ui-kicker">Played at ${esc(g.era)} pace and scoring · seed ${g.seed}</p>
+        ${boxHtml('Home', g.home)}
+        ${boxHtml('Away', g.away)}
+        <details class="ui-card"><summary>Play-by-play (${g.log.length} plays)</summary><div class="cg-log">${log}</div></details>`;
+    }
+
+    fromUrl();
+    document.getElementById('loading').hidden = true;
+    document.getElementById('app').hidden = false;
+  })().catch(e => {
+    const l = document.getElementById('loading');
+    l.textContent = `Couldn't load the card game: ${e.message}`;
+  });
+  </script>
+  <script src="/token-badge.js"></script>
+</body>
+</html>

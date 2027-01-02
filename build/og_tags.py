@@ -79,6 +79,7 @@ PAGES = {
  '/boxscores/submit/': (None, 'Submit a box score to the NBN stats database.'),
  '/cards/': (None, 'NBN trading cards: a card for every player season, opened a pack at a time.'),
  '/cards/render/': ('NBN | Card', 'One NBN trading card, front and back, drawn for the Discord /card command.'),
+ '/cards/game/': ('NBN | Card Game', 'Two fives of NBN trading cards play a game of basketball.'),
  '/calendar/': (None, 'Key dates in the NBN league year — free agency, the draft, deadlines and windows.'),
  '/cap-settings/': (None, 'League-wide cap, apron and minimum-salary settings by season, and the § 7.1 rookie scale.'),
  '/cap-summary/': (None, 'Where all 30 NBN teams sit against the cap, the aprons and the roster floor.'),
@@ -173,7 +174,7 @@ NOINDEX = {
     '/404.html', '/backlog/', '/boxscores/submit/', '/committees/', '/committees/pdc/',
     '/committees/recruiting/', '/committees/rosters/', '/committees/stats/', '/committees/stream/', '/committees/trc/',
     '/draft/pick/', '/inbox/', '/news/new/', '/proposals/new/', '/teams/notifications/',
-    '/transactions/', '/cards/render/',
+    '/transactions/', '/cards/render/', '/cards/game/',
 } | {u for u in PAGES if re.match(r'^/awards/[^/]+/vote/$', u)}
 
 # Pages where the query string picks the item: path -> the parameters that do.
@@ -205,7 +206,7 @@ ITEM_PARAMS = {
 # Empty without an item, or just a redirect (/awards/{season}/), so the bare URL
 # stays out of the sitemap.
 UNLISTED = {
-    '/cards/render/', '/members/profile/', '/news/rankings/', '/news/view/', '/players/contract/',
+    '/cards/render/', '/cards/game/', '/members/profile/', '/news/rankings/', '/news/view/', '/players/contract/',
     '/players/history/', '/players/injuries/', '/players/ratings/', '/preview/',
     '/proposals/view/', '/recap/', '/trades/tree/', '/trades/view/',
 } | {u for u in PAGES if re.match(r'^/awards/[0-9-]+/$', u)}
