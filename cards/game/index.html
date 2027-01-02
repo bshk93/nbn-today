@@ -43,10 +43,11 @@
        pick two fives, play, read the box score. */
     .cg-sides { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
     @media (max-width: 760px) { .cg-sides { grid-template-columns: 1fr; } }
-    .cg-side { display: flex; flex-direction: column; gap: .5rem; }
+    .cg-side { display: flex; flex-direction: column; gap: .5rem; min-width: 0; }
     .cg-side-head { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
     .cg-side-head h2 { margin: 0; font-size: var(--text-lg); flex: 1; }
-    .cg-slot { display: grid; grid-template-columns: 1fr 6.5rem; gap: .4rem; }
+    .cg-slot { display: grid; grid-template-columns: minmax(0, 1fr) 6.5rem; gap: .4rem; }
+    .cg-slot input { width: 100%; min-width: 0; }
     .cg-slot input.is-bad { border-color: var(--danger); }
     .cg-actions { display: flex; gap: .5rem; flex-wrap: wrap; margin: 1rem 0; align-items: center; }
     .cg-err { color: var(--danger); }
@@ -176,6 +177,7 @@
       el.querySelector('[data-showcase]').addEventListener('change', async e => {
         const member = e.target.value;
         e.target.value = '';
+        err('');
         if (!member) return;
         const b = await get(`/api/cards/binder?member=${encodeURIComponent(member)}`);
         const pins = b.showcase.map(p => [byId.get(`${p.season}~${p.card}`), p.tier]).filter(([c]) => c);
