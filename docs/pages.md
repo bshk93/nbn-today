@@ -277,7 +277,7 @@ One page, six views: the Performances list, the Series list (`#series`), the Pla
 
 ## Trading Cards
 
-`/cards/` has three tabs, all in the URL: Packs, Binder (`?tab=binder&member=&season=&team=&show=&q=`) and Collectors. A card's own page is `?tab=card&season=&card=MIL:slug`, reached from the binder.
+`/cards/` has six tabs, all in the URL: Packs, Feed, Binder (`?tab=binder&member=&season=&team=&show=&q=`), Gallery (every Moment and D'oh-ment, owned or not), Stock and Collectors. A D'oh-ment is a moment with `doh: true` in the API's `moments.json`; its other fields are described above `LINE` in `cards/cards.js`. A card's own page is `?tab=card&season=&card=MIL:slug`, reached from the binder.
 
 - **The server rolls.** The Packs tab opens on a rack of every season's pack, newest first, with saved packs above it. A gift pack (`POST /api/cards/gift`) is a saved pack, and says "Guaranteed Gold" if its `sure` is set. Clicking one only brings it to the front. Tearing it claims it (`POST /api/cards/claim`) if it isn't a saved one, then calls `POST /api/cards/packs/{id}/open`. That call can be repeated safely: a rip that lost its connection gets the same cards back. Never roll in the browser.
 - **A card's numbers come from the published stats,** not the cards API. `NbnCards.deck` joins the frozen card list to `player_seasons.csv` by `TEAM:slug`, so a corrected box score corrects the card, but no card appears or disappears.

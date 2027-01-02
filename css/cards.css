@@ -376,9 +376,14 @@ a.tc--missing { cursor: pointer; }
 .tc .tc-mo-when { margin-left: auto; text-align: right; white-space: nowrap; font-size: 0.75em; font-weight: 600; line-height: 1.2; text-transform: uppercase; letter-spacing: 0.05em; }
 .tc-mo-when > span:first-child { color: var(--team-accent); }
 [data-team="UTA"] .tc-mo-when > span:first-child { color: white; }
+/* A D'oh-ment, a moment for a terrible game: a brown edge in place of the
+   holo, and its emblem stuck on the still, away from the numbers. */
+.tc--doh { --metal: saddlebrown, peru 20%, sienna 45%, burlywood 70%, saddlebrown; }
+.tc .tc-mo-doh { position: absolute; right: 0.5em; bottom: 3.7em; width: 4em; height: 4em; rotate: 10deg; filter: drop-shadow(0 0.12em 0.2em black); }
+.tc .tc-mo--right .tc-mo-doh { right: auto; left: 0.5em; rotate: -10deg; }
 /* Back: the story, with the line beside it. */
 .tc .tc-mo-back { --paper: color-mix(in srgb, antiquewhite 70%, lightgray); }
-.tc .tc-mo-body { display: grid; grid-template-columns: 11em 1fr; gap: 0.9em; padding: 0.5em 0.9em 0; }
+.tc .tc-mo-body { display: grid; grid-template-columns: 11em 1fr; gap: 0.9em; padding: 0.1em 0.9em 0; }
 .tc-mo-body .tc-stats { margin: 0; }
 .tc-mo-body .tc-stat b { font-size: 1.2em; }
 .tc .tc-mo-blurb { font-family: var(--font-body, inherit); font-size: 0.85em; line-height: 1.35; max-height: 8.2em; overflow: hidden; }
@@ -391,6 +396,10 @@ a.tc--missing { cursor: pointer; }
     repeating-linear-gradient(midnightblue 0 100%) padding-box, repeating-linear-gradient(125deg, var(--metal)) border-box;
 }
 .rip-tray.is-done .tc--moment.is-new::after { top: auto; bottom: -0.5em; }
+/* Every moment there is, on the Gallery tab. */
+.gallery-wall { display: flex; flex-wrap: wrap; gap: var(--space-5) var(--space-4); margin-bottom: var(--space-6); }
+.gallery-wall .tc { --card-w: 14rem; }
+.gallery-wall > div > small { display: block; margin-top: var(--space-2); font-size: var(--text-sm); color: var(--text-secondary); }
 /* The season's moments in a binder. */
 .binder-moments { margin-top: var(--space-5); }
 .binder-moments .binder-wall .tc { --card-w: 9rem; }
@@ -400,7 +409,7 @@ a.tc--missing { cursor: pointer; }
 
 @media (max-width: 480px) {
   .rip-tray .tc { --card-w: 4.9rem; }
-  .binder-moments .binder-wall .tc { --card-w: calc((100vw - 2rem) / 1.4); }
+  .gallery-wall .tc, .binder-moments .binder-wall .tc { --card-w: calc((100vw - 2rem) / 1.4); }
   .rip-tray.is-done .tc, .binder-slot .tc { --card-w: 10rem; }
   .binder-slot { width: 10rem; }
   .binder-showcase-row { gap: var(--space-3); }

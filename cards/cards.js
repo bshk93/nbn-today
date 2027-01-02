@@ -114,7 +114,7 @@
   function label(card) {
     const serial = card.serial ? ` ${card.serial} of ${runOf(card.tier)}` : '';
     if (card.moment) {
-      return `Moment: ${[fullName(card), card.title, card.opp ? `${card.team} vs ${card.opp}` : card.team, card.date].filter(Boolean).join(', ')}${serial}${card.isNew ? ', new' : ''}`;
+      return `${momentName(card)}: ${[fullName(card), card.title, card.opp ? `${card.team} vs ${card.opp}` : card.team, card.when || card.date].filter(Boolean).join(', ')}${serial}${card.isNew ? ', new' : ''}`;
     }
     return `${fullName(card)}, ${card.team} ${card.season}, ${TIER[card.tier]}${serial}${card.traded ? ', Traded' : ''}${card.rookie ? ', rookie card' : ''}${card.honors.map(h => `, ${h}`).join('')}${card.isNew ? ', new' : ''}`;
   }
@@ -172,7 +172,7 @@
   function html(card, { reverse = 'back' } = {}) {
     const hidden = reverse === 'cover';
     const [face, other] = card.moment ? [momentFront, momentBack] : [front, back];
-    return `<button type="button" class="tc tc--${card.tier}${hidden ? ' is-flipped' : ''}${card.isNew ? ' is-new' : ''}" data-team="${global.NBN.esc(card.team)}" aria-label="${hidden ? 'Turn over the next card' : global.NBN.esc(label(card))}">
+    return `<button type="button" class="tc tc--${card.tier}${card.doh ? ' tc--doh' : ''}${hidden ? ' is-flipped' : ''}${card.isNew ? ' is-new' : ''}" data-team="${global.NBN.esc(card.team)}" aria-label="${hidden ? 'Turn over the next card' : global.NBN.esc(label(card))}">
       <span class="tc-inner">${face(card)}${hidden ? cover() : other(card)}</span>
     </button>`;
   }
@@ -182,13 +182,21 @@
   // A moment's `align: "right"` puts the numbers on the right, for a still
   // with the player on the left.
   // The stats a moment can print, in order. Its `big` one (points unless it
-  // says) is the headline; the next three with a number go under it.
+  // says) is the headline; the next three with a number go under it, or the
+  // ones in its `rest`. Both can name a shooting line: FG, 3P or FT.
+  //
+  // A moment with `doh` is a D'oh-ment, for a terrible game: a brown edge and an
+  // emblem. One for a whole series has the games won as its `score` and its
+  // dates in `when`.
   const LINE = ['PTS', 'REB', 'AST', 'STL', 'BLK', '3PM'];
+  const SHOTS = { FG: ['FGM', 'FGA'], '3P': ['3PM', '3PA'], FT: ['FTM', 'FTA'] };
+  const stat = (l, k) => (SHOTS[k] ? SHOTS[k].map(x => num(l[x])).join('-') : num(l[k]));
+  const momentName = card => (card.doh ? "D'oh-ment" : 'Moment');
   const shortDate = d => (d ? new Date(`${d}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '');
 
   function momentFront(card) {
     const [first, last] = nameParts(card), l = card.line, big = card.big || 'PTS';
-    const rest = LINE.filter(k => k !== big && num(l[k]) > 0).slice(0, 3);
+    const rest = card.rest || LINE.filter(k => k !== big && num(l[k]) > 0).slice(0, 3);
     const score = card.score || [];
     const fit = Math.min(1, 8 / Math.max(last.length, 1)).toFixed(3);
     return `<span class="tc-face tc-front tc-mo${card.align === 'right' ? ' tc-mo--right' : ''}">
@@ -198,17 +206,18 @@
         <span class="tc-mo-shade"></span>
         <span class="tc-mo-holo"></span>
       </span>
-      <span class="tc-mo-brand"><img src="/cards/mark.webp" alt=""><span>Moments<small>${global.NBN.esc(fullSeason(card.season))}</small></span></span>
+      <span class="tc-mo-brand"><img src="/cards/mark.webp" alt=""><span>${momentName(card)}s<small>${global.NBN.esc(fullSeason(card.season))}</small></span></span>
       ${card.serial ? `<span class="tc-mo-serial">${card.serial}/${MOMENT_RUN}</span>` : ''}
       <span class="tc-mo-stat">
-        <span class="tc-mo-big"><b>${global.NBN.esc(num(l[big]))}</b><i>${global.NBN.esc(big)}</i></span>
-        ${rest.length ? `<span class="tc-mo-rest">${rest.map(k => `<span><b>${global.NBN.esc(num(l[k]))}</b> ${global.NBN.esc(k)}</span>`).join('')}</span>` : ''}
+        <span class="tc-mo-big"><b>${global.NBN.esc(stat(l, big))}</b><i>${global.NBN.esc(big)}</i></span>
+        ${rest.length ? `<span class="tc-mo-rest">${rest.map(k => `<span><b>${global.NBN.esc(stat(l, k))}</b> ${global.NBN.esc(k)}</span>`).join('')}</span>` : ''}
         <span class="tc-mo-first">${global.NBN.esc(first)}</span>
         <span class="tc-mo-last" style="--fit:${fit}">${global.NBN.esc(last)}</span>
       </span>
+      ${card.doh ? '<img class="tc-mo-doh" src="/cards/doh.svg" alt="">' : ''}
       <span class="tc-mo-board">
         ${badge(card.team)}<span class="tc-mo-score"><b>${global.NBN.esc(card.team)} ${global.NBN.esc(score[0] ?? '')}</b><span>–</span><b>${global.NBN.esc(score[1] ?? '')} ${global.NBN.esc(card.opp || '')}</b></span>${card.opp ? badge(card.opp) : ''}
-        <span class="tc-mo-when"><span>${global.NBN.esc(card.game || '')}</span><span>${global.NBN.esc(shortDate(card.date))}</span></span>
+        <span class="tc-mo-when"><span>${global.NBN.esc(card.game || '')}</span><span>${global.NBN.esc(card.when || shortDate(card.date))}</span></span>
       </span>
     </span>`;
   }
@@ -220,23 +229,23 @@
     return `<span class="tc-face tc-back tc-mo-back">
       <span class="tc-back-head">
         <span><span class="tc-back-name">${global.NBN.esc(card.title || fullName(card))}</span>
-        <span class="tc-back-sub">${global.NBN.esc([fullName(card), score.length ? `${card.team} ${score[0]}, ${card.opp} ${score[1]}` : '', shortDate(card.date)].filter(Boolean).join(' · '))}</span></span>
+        <span class="tc-back-sub">${global.NBN.esc([fullName(card), score.length ? `${card.team} ${score[0]}, ${card.opp} ${score[1]}` : '', card.when || shortDate(card.date)].filter(Boolean).join(' · '))}</span></span>
         ${badge(card.team)}
       </span>
       <span class="tc-mo-body">
         <span class="tc-stats">${LINE.map(k => row(k, num(l[k]))).join('')}${row('FG', shot('FGM', 'FGA'))}${row('3P', shot('3PM', '3PA'))}${row('FT', shot('FTM', 'FTA'))}</span>
         ${card.blurb ? `<span class="tc-mo-blurb">${global.NBN.esc(card.blurb)}</span>` : ''}
       </span>
-      <span class="tc-back-foot"><span>Moment${card.serial ? ` ${card.serial}/${MOMENT_RUN}` : ''}</span><span>${global.NBN.esc(card.game || '')}</span><span>${card.no} of ${card.of}</span></span>
+      <span class="tc-back-foot"><span>${momentName(card)}${card.serial ? ` ${card.serial}/${MOMENT_RUN}` : ''}</span><span>${global.NBN.esc(card.game || '')}</span><span>${card.no} of ${card.of}</span></span>
     </span>`;
   }
 
   /** A moment not owned yet: the still blacked out, with its headline. */
   function momentMissingHtml(card) {
     const l = card.line, big = card.big || 'PTS';
-    return `<span class="tc tc--moment tc--missing" data-team="${global.NBN.esc(card.team)}"><span class="tc-face tc-missing tc-mo">
+    return `<span class="tc tc--moment${card.doh ? ' tc--doh' : ''} tc--missing" data-team="${global.NBN.esc(card.team)}"><span class="tc-face tc-missing tc-mo">
       <span class="tc-mo-art">${card.image ? `<img class="tc-mo-still" src="/cards/moments/${encodeURIComponent(card.image)}" alt="" loading="lazy">` : ''}</span>
-      <span class="tc-mo-stat"><span class="tc-mo-big"><b>${global.NBN.esc(num(l[big]))}</b><i>${global.NBN.esc(big)}</i></span>
+      <span class="tc-mo-stat"><span class="tc-mo-big"><b>${global.NBN.esc(stat(l, big))}</b><i>${global.NBN.esc(big)}</i></span>
         <span class="tc-mo-last">${global.NBN.esc(fullName(card))}</span></span>
     </span></span>`;
   }

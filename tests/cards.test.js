@@ -69,7 +69,12 @@ assert.strictEqual(C.label(withMoment[1]), 'Moment: Al a, 50 in Game 7, MIL vs B
 assert(C.html(withMoment[1]).includes('tc--moment') && C.html(withMoment[1]).includes('3/10'));
 assert(!deck.moments.get('m1').tier, 'a pack must not mark the moments');
 assert(C.html({ ...withMoment[1], align: 'right' }).includes('tc-mo--right') && !C.html(withMoment[1]).includes('tc-mo--right'));
-pack.push(withMoment[1], { ...deck.moments.get('m2'), tier: 'moment' });
+// A D'oh-ment: a moment for a terrible game, here a whole series, with a
+// shooting line as its headline.
+const doh = { ...withMoment[1], doh: true, big: 'FG', rest: ['PTS', '3P'], when: 'May 21-25, 2022', line: { PTS: 12, FGM: 4, FGA: 37, '3PM': 3, '3PA': 17 } };
+assert(C.label(doh).startsWith("D'oh-ment: ") && C.label(doh).includes('May 21-25, 2022'));
+assert(['tc--doh', '<b>4-37</b>', '<b>3-17</b> 3P', 'May 21-25, 2022'].every(x => C.html(doh).includes(x)) && !C.html(withMoment[1]).includes('tc--doh'));
+pack.push(doh, withMoment[1], { ...deck.moments.get('m2'), tier: 'moment' });
 
 const cover = C.coverCard(deck, [{ SEASON: '21-22', AWARD: 'Most Valuable Player', SLUG: 'a' }], '21-22');
 assert.strictEqual(cover.team, 'MIL');
